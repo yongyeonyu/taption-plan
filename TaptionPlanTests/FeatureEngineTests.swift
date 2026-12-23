@@ -395,6 +395,70 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
     }
 
     @MainActor
+    func testMinuteHistoryPreviewIsDeferredUntilRequestedAndCancelledOnSwitch() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lazy-minute-preview-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock {
+            do {
+                if FileManager.default.fileExists(atPath: folder.path) {
+                    try FileManager.default.removeItem(at: folder)
+                }
+            } catch {
+                XCTFail("\(error)")
+            }
+        }
+        let archive = try SensorReadingArchive(fileURL: folder.appendingPathComponent("readings.jsonl"))
+        let day = Calendar.current.startOfDay(for: Date.now.addingTimeInterval(-11 * 86_400))
+        let other = day.addingTimeInterval(-86_400)
+        let start = day.addingTimeInterval(3_600)
+        let point = GeoPoint(latitude: 0.01, longitude: 0.02, altitude: 0,
+                             horizontalAccuracy: 5, verticalAccuracy: 5)
+        let rows = (0..<600).map { index in
+            SensorReading(timestamp: start.addingTimeInterval(Double(index * 15)), point: point,
+                          speedMetersPerSecond: 1, stepCount: index)
+        }
+        try await archive.append(rows)
+        let repository = IndexedReadCounter()
+        let model = AppModel(repository: repository,
+                             sensorService: AppleSensorDataService(archive: archive),
+                             cloudSyncService: nil, registersHealthBackgroundHandler: false)
+        model.isBootstrapped = true
+        model.isSceneActive = true
+
+        model.selectedDate = day
+        let initialRead = try XCTUnwrap(model.historyReadAhead)
+        XCTAssertTrue(initialRead.allowsMinutePreview)
+        XCTAssertNil(initialRead.minutePreview)
+
+        // 본 조회가 미리보기 요청 전에 끝나면 분 단위 미리보기 작업은 시작되지 않는다.
+        let complete = await model.selectedHistorySnapshot(for: day)
+        XCTAssertEqual(complete?.readings.count, rows.count)
+        XCTAssertNil(initialRead.minutePreview)
+
+        // 재방문에서는 미리보기 캐시가 이미 있어 분 단위 미리보기를 허용하지 않는다.
+        model.selectedDate = other
+        let otherPreviewTask = Task { @MainActor in
+            await model.selectedMinuteHistoryPreview(for: other)
+        }
+        await Task.yield()
+        let abandoned = model.historyReadAhead?.minutePreview
+        model.selectedDate = day
+        if let abandoned { XCTAssertTrue(abandoned.isCancelled) }
+        let cancelledPreview = await otherPreviewTask.value
+        XCTAssertNil(cancelledPreview)
+
+        let revisitRead = try XCTUnwrap(model.historyReadAhead)
+        XCTAssertFalse(revisitRead.allowsMinutePreview)
+        let nilPreview = await model.selectedMinuteHistoryPreview(for: day)
+        XCTAssertNil(nilPreview)
+        let coldReads = await repository.count
+        let verified = await model.selectedHistorySnapshot(for: day)
+        XCTAssertEqual(verified?.readings.count, rows.count)
+        let warmReads = await repository.count
+        XCTAssertEqual(warmReads, coldReads)
+    }
+
+    @MainActor
     func testFinishedReadAheadIsConsumedOnceAndInvalidatedOnChange() async throws {
         let model = await makeActiveIntegrationModel()
         let ready = await model.waitForFullHistory()

@@ -58,19 +58,20 @@ extension MapHomeView {
             #endif
             let calendar = Calendar.autoupdatingCurrent
             let dayChanged = !calendar.isDate(oldDate, inSameDayAs: newDate)
-            stopDayPlayback(resetProgress: true)
-            selectedTimelineMinute = nil
-            isTimelineSelectionPinned = false
-
+            if isDayPlaybackRunning || playbackDriver != nil || dayPlaybackCurrentMinute != nil {
+                stopDayPlayback(resetProgress: true)
+            }
+            if selectedTimelineMinute != nil { selectedTimelineMinute = nil }
+            if isTimelineSelectionPinned { isTimelineSelectionPinned = false }
+            let waitsForHistory = dayChanged && model.isBootstrapped
+                && newDate < calendar.startOfDay(for: .now)
             if dayChanged {
                 resetDayScopedMapState(for: newDate)
-                hasUserAdjustedMap = false
-                routeReadingsLoadState = .loading(
-                    MapHomeRouteReadingsPolicy.dayKey(for: newDate)
-                )
-                lastTransitBoardingLiveRefreshAt = nil
-                transitBoardingReadingsRevision &+= 1
-                nearbyTransitPlacesRevision &+= 1
+                if hasUserAdjustedMap { hasUserAdjustedMap = false }
+                if !waitsForHistory {
+                    routeReadingsLoadState = .loading(MapHomeRouteReadingsPolicy.dayKey(for: newDate))
+                }
+                if lastTransitBoardingLiveRefreshAt != nil { lastTransitBoardingLiveRefreshAt = nil }
             } else {
                 prepareRouteProjectionReadings()
                 refreshRouteProjection()
@@ -79,8 +80,6 @@ extension MapHomeView {
 
             let shouldFitRoutes = shouldFitRoutesAfterDateChange
             shouldFitRoutesAfterDateChange = false
-            let waitsForHistory = dayChanged && model.isBootstrapped
-                && newDate < calendar.startOfDay(for: .now)
             if waitsForHistory {
                 // 새 날짜의 위치가 준비될 때까지 현재 시점을 유지한다.
                 return
@@ -222,7 +221,7 @@ extension MapHomeView {
             resetDayScopedMapState(for: date)
             routeReadingsLoadState = .loading(MapHomeRouteReadingsPolicy.dayKey(for: date))
         }
-        appliedPhotoRevision = photoRevision
+        if appliedPhotoRevision != photoRevision { appliedPhotoRevision = photoRevision }
         let isHistory = model.isBootstrapped && date < Calendar.autoupdatingCurrent.startOfDay(for: .now)
         // 첫 조회가 방금 채운 캐시를 미리보기로 다시 그리지 않는다.
         let needsPreview = !isHistory || model.dayLoadCoordinator?.hasPreview(for: date) == true
@@ -230,10 +229,8 @@ extension MapHomeView {
         MapHomePerfBench.stage(needsPreview ? "preview_eligible" : "preview_skipped")
         MapHomePerfBench.stage("route_begin")
         #endif
-        if !routeReadingsLoadState.isLoaded(for: date) {
-            routeReadingsLoadState = .loading(
-                MapHomeRouteReadingsPolicy.dayKey(for: date)
-            )
+        if (!isHistory || model.historyReadAhead == nil), !routeReadingsLoadState.isLoaded(for: date) {
+            routeReadingsLoadState = .loading(MapHomeRouteReadingsPolicy.dayKey(for: date))
         }
         if !isHistory { applyInitialMapFocusIfNeeded() }
         reportInitialMapShellReadyIfNeeded(for: date)
@@ -251,13 +248,16 @@ extension MapHomeView {
         let rawRevision = model.rawDataRevision(for: date)
         // 분 단위 미리보기는 본 조회가 느릴 때만 쓰인다. 본 조회와 독립적으로 기다린다.
         let previewTask = Task { @MainActor in
-            await MapHomeDayPreview.load(delayForFullLoad: isHistory && needsPreview, isCurrent: {
+            await MapHomeDayPreview.load(delayForFullLoad: isHistory, isCurrent: {
                 scenePhase == .active && !model.isAppLocked &&
                     selection == model.selectedDateRefreshGeneration &&
                     (!isHistory || rawRevision == model.rawDataRevision(for: date)) &&
                     TaptionDataDeletionFence.allows(generation: previewGeneration) &&
                     Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate)
             }, read: {
+                if isHistory, !routeReadingsLoadState.isLoaded(for: date) {
+                    routeReadingsLoadState = .loading(MapHomeRouteReadingsPolicy.dayKey(for: date))
+                }
                 if needsPreview { return await model.cachedPlanDayDataSnapshot(for: date) }
                 return await model.selectedMinuteHistoryPreview(for: date)
             }, apply: { preview in
@@ -283,14 +283,9 @@ extension MapHomeView {
         #endif
         let mapCacheStartedAt = ProcessInfo.processInfo.systemUptime
         let cachedMapDay = await loadMapDayCache(for: date)
-        let mapCacheDuration = ProcessInfo.processInfo.systemUptime
-            - mapCacheStartedAt
+        let mapCacheDuration = ProcessInfo.processInfo.systemUptime - mapCacheStartedAt
         if !isHistory { applyInitialMapFocusIfNeeded() }
-        guard !Task.isCancelled,
-              Calendar.autoupdatingCurrent.isDate(
-                  date,
-                  inSameDayAs: model.selectedDate
-              ) else { return }
+        guard !Task.isCancelled, Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         let snapshotWaitStartedAt = ProcessInfo.processInfo.systemUptime
         let completed: PlanDayDataSnapshot
         if isHistory, let verified = await model.selectedHistorySnapshot(for: date) {
@@ -298,6 +293,9 @@ extension MapHomeView {
         } else {
             guard !Task.isCancelled, scenePhase == .active,
                   Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
+            if !routeReadingsLoadState.isLoaded(for: date) {
+                routeReadingsLoadState = .loading(MapHomeRouteReadingsPolicy.dayKey(for: date))
+            }
             completed = await model.planDayDataSnapshot(
                 for: date, forceReload: false, reuseVerifiedHistory: true, refreshRawReadings: true
             )
@@ -311,11 +309,7 @@ extension MapHomeView {
               TaptionDataDeletionFence.allows(generation: previewGeneration),
               Calendar.autoupdatingCurrent.isDate(date, inSameDayAs: model.selectedDate) else { return }
         let refreshStartedAt = ProcessInfo.processInfo.systemUptime
-        await refreshRouteReadings(
-            for: date,
-            preloadedDayData: completed,
-            cachedMapDay: cachedMapDay
-        )
+        await refreshRouteReadings(for: date, preloadedDayData: completed, cachedMapDay: cachedMapDay)
         #if DEBUG
         if Bundle.main.bundleIdentifier == "com.taption.plan.querycheck",
            ProcessInfo.processInfo.arguments.contains("-checkRestoredDay"),
@@ -348,17 +342,13 @@ extension MapHomeView {
         TaptionDiagnosticsLog.record(
             "map_date_load_finished",
             fields: [
-                "duration_ms": String(Int((
-                    ProcessInfo.processInfo.systemUptime - loadStartedAt
-                ) * 1_000)),
+                "duration_ms": String(Int((ProcessInfo.processInfo.systemUptime - loadStartedAt) * 1_000)),
                 "map_cache_ms": String(Int(mapCacheDuration * 1_000)),
-                "snapshot_wait_ms": String(Int((
-                    ProcessInfo.processInfo.systemUptime - snapshotWaitStartedAt
-                ) * 1_000)),
+                "snapshot_wait_ms": String(Int((snapshotReadyAt - snapshotWaitStartedAt) * 1_000)),
             ]
         )
         applyInitialMapFocusIfNeeded()
-            }
+    }
 
     var routeReadingsTaskKey: MapHomeRouteReadingsTaskKey {
         let date = model.selectedDate

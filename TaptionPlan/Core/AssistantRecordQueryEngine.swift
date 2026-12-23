@@ -792,10 +792,14 @@ enum AssistantRecordQueryEngine {
             return language.text("\(most) 날은 \(day(item.date))이에요(\(measure(value, result.unit))).", "\(most) day was \(day(item.date)) (\(measure(value, result.unit))).")
         case .sum:
             guard let value = result.value else { break }
-            return language.text("합계 \(measure(value, result.unit))예요(\(result.total)건).", "Total \(measure(value, result.unit)) (\(result.total) items).")
+            let text = measure(value, result.unit)
+            let ending = copula(after: text)
+            return language.text("합계 \(text)\(ending)(\(result.total)건).", "Total \(text) (\(result.total) items).")
         case .avg:
             guard let value = result.value else { break }
-            return language.text("평균 \(measure(value, result.unit))예요.", "Average \(measure(value, result.unit)).")
+            let text = measure(value, result.unit)
+            let ending = copula(after: text)
+            return language.text("평균 \(text)\(ending).", "Average \(text).")
         case .count:
             return language.text("\(result.total)건이에요.", "\(result.total) found.")
         case .dday:
@@ -831,11 +835,21 @@ enum AssistantRecordQueryEngine {
 
     /// 낱말 뒤 목적격 조사(을/를): 받침이 있으면 「을」. 숫자는 읽는 소리로, 그 밖(영문 등)은 「를」.
     static func objectParticle(after word: String) -> String {
-        guard let last = word.unicodeScalars.last(where: { CharacterSet.alphanumerics.contains($0) }) else { return "를" }
+        hasFinalConsonant(after: word) ? "을" : "를"
+    }
+
+    /// 낱말·단위 뒤 서술격 조사(이에요/예요): 받침이 있으면 「이에요」. 숫자는 읽는 소리로, 「km」 등 영문은 「예요」.
+    static func copula(after text: String) -> String {
+        hasFinalConsonant(after: text) ? "이에요" : "예요"
+    }
+
+    private static func hasFinalConsonant(after text: String) -> Bool {
+        if text.trimmingCharacters(in: CharacterSet.alphanumerics.inverted).lowercased().hasSuffix("km") { return false }
+        guard let last = text.unicodeScalars.last(where: { CharacterSet.alphanumerics.contains($0) }) else { return false }
         switch last.value {
-        case 0xAC00...0xD7A3: return (last.value - 0xAC00) % 28 == 0 ? "를" : "을"
-        case 0x30...0x39: return "013678".unicodeScalars.contains(last) ? "을" : "를"
-        default: return "를"
+        case 0xAC00...0xD7A3: return (last.value - 0xAC00) % 28 != 0
+        case 0x30...0x39: return "013678".unicodeScalars.contains(last)
+        default: return false
         }
     }
 }

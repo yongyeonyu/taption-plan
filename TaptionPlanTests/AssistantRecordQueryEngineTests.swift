@@ -654,6 +654,46 @@ final class AssistantRecordQueryEngineTests: XCTestCase {
                                                           language: .korean, calendar: calendar, now: now), "기록에서 「천안」을 찾지 못했어요.")
     }
 
+    func testCopulaFollowsTheFinalConsonantForSumAndAverageSentences() {
+        typealias Engine = AssistantRecordQueryEngine
+        XCTAssertEqual(Engine.copula(after: "38,000원"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "18,234걸음"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "30분"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "1시간 30분"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "4일"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "12.5 km"), "예요")
+        XCTAssertEqual(Engine.copula(after: "10"), "이에요")
+        XCTAssertEqual(Engine.copula(after: "12"), "예요")
+        XCTAssertEqual(Engine.copula(after: "cafe"), "예요")
+
+        func sumSentence(_ value: Double, unit: String?, total: Int = 2, language: MapHomeLanguage = .korean) -> String {
+            Engine.sentence(.init(kind: .ledger, aggregation: .sum, total: total, value: value, unit: unit),
+                            query: .init(kind: .ledger, aggregation: .sum), language: language, calendar: calendar, now: now)
+        }
+        func avgSentence(_ value: Double, unit: String?, language: MapHomeLanguage = .korean) -> String {
+            Engine.sentence(.init(kind: .activity, aggregation: .avg, total: 2, value: value, unit: unit),
+                            query: .init(kind: .activity, aggregation: .avg), language: language, calendar: calendar, now: now)
+        }
+
+        XCTAssertEqual(sumSentence(38_000, unit: "KRW", total: 3), "합계 38,000원이에요(3건).")
+        XCTAssertEqual(avgSentence(38_000, unit: "KRW"), "평균 38,000원이에요.")
+        XCTAssertEqual(sumSentence(18_234, unit: "steps"), "합계 18,234걸음이에요(2건).")
+        XCTAssertEqual(avgSentence(18_234, unit: "steps"), "평균 18,234걸음이에요.")
+        XCTAssertEqual(sumSentence(30, unit: "minutes"), "합계 30분이에요(2건).")
+        XCTAssertEqual(avgSentence(90, unit: "minutes"), "평균 1시간 30분이에요.")
+        XCTAssertEqual(sumSentence(4, unit: "days"), "합계 4일이에요(2건).")
+        XCTAssertEqual(avgSentence(4, unit: "days"), "평균 4일이에요.")
+        XCTAssertEqual(sumSentence(12_500, unit: "meters"), "합계 12.5 km예요(2건).")
+        XCTAssertEqual(avgSentence(12_500, unit: "meters"), "평균 12.5 km예요.")
+        XCTAssertEqual(avgSentence(10, unit: nil), "평균 10이에요.")
+        XCTAssertEqual(avgSentence(12, unit: nil), "평균 12예요.")
+
+        XCTAssertEqual(sumSentence(38_000, unit: "KRW", total: 3, language: .english), "Total ₩38,000 (3 items).")
+        XCTAssertEqual(avgSentence(38_000, unit: "KRW", language: .english), "Average ₩38,000.")
+        XCTAssertEqual(sumSentence(12_500, unit: "meters", language: .english), "Total 12.5 km (2 items).")
+        XCTAssertEqual(avgSentence(12_500, unit: "meters", language: .english), "Average 12.5 km.")
+    }
+
     func testResultIsCappedAtTenItemsWithTheFullCount() {
         var many = sources
         many.ledger = (1...25).map { LedgerEntry(occurredAt: at(11, 1, 0, $0), amount: 1_000, title: "가짜 간식") }

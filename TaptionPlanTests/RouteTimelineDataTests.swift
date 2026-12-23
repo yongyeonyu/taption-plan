@@ -124,6 +124,39 @@ final class RouteTimelineDataTests: XCTestCase {
         XCTAssertEqual(displayed, 2)
     }
 
+    @MainActor
+    func testRouteReadingsLoadStateHidesPreviousDayRoutesDuringSwitch() {
+        let dayA = Calendar.autoupdatingCurrent.startOfDay(for: date(0))
+        let dayB = dayA.addingTimeInterval(-86_400)
+        let state = MapHomeRouteReadingsLoadState.loaded(dayA)
+        XCTAssertTrue(state.belongs(to: dayA))
+        XCTAssertFalse(state.belongs(to: dayB))
+        XCTAssertFalse(state.isLoaded(for: dayB))
+        XCTAssertFalse(state.isResolved(for: dayB))
+    }
+
+    @MainActor
+    func testFastMergedDayReadingsMatchesPolicyOrderAndDeduplication() {
+        let span = TimeSpan(start: date(0), end: date(1440))
+        let first = reading(10, latitude: 37.1)
+        let second = reading(20, latitude: 37.2)
+        let ordered = [first, second]
+        XCTAssertEqual(
+            MapHomeView.fastMergedDayReadings(existing: [], loaded: ordered, in: span, replacingPhotoLocations: true),
+            MapHomeRouteReadingsPolicy.merging(existing: [], loaded: ordered, in: span, replacingPhotoLocations: true)
+        )
+        let reversed = [second, first]
+        XCTAssertEqual(
+            MapHomeView.fastMergedDayReadings(existing: [], loaded: reversed, in: span, replacingPhotoLocations: true),
+            MapHomeRouteReadingsPolicy.merging(existing: [], loaded: reversed, in: span, replacingPhotoLocations: true)
+        )
+        let duplicated = [first, first, second]
+        XCTAssertEqual(
+            MapHomeView.normalizedTransitBoardingReadings(stored: duplicated, live: [], latest: nil),
+            [first, second]
+        )
+    }
+
     func testPlaybackAndScrubbingStayAtOfficeAfterEarlierHomeMovement() throws {
         let readings = [reading(30, latitude: 37), reading(31, latitude: 37.0001),
             reading(600, latitude: 37.1), reading(601, latitude: 37.1)]
@@ -4956,5 +4989,118 @@ private struct RouteMergeSeededGenerator: RandomNumberGenerator {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
+    }
+}
+
+final class RestoredDayRouteDiagnosticsTests: XCTestCase {
+    private var calendar: Calendar {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        return value
+    }
+    private var day: Date { Date(timeIntervalSince1970: 1_791_244_800) }
+
+    private func fix(
+        _ seconds: TimeInterval,
+        latitude: Double,
+        longitude: Double = 127,
+        accuracy: Double = 10,
+        quality: LocationFixQuality? = .precise,
+        gpsAvailable: Bool = true
+    ) -> SensorReading {
+        var reading = SensorReading(
+            timestamp: day.addingTimeInterval(seconds),
+            point: GeoPoint(
+                latitude: latitude,
+                longitude: longitude,
+                altitude: 0,
+                horizontalAccuracy: accuracy,
+                verticalAccuracy: 5
+            ),
+            locationFixQuality: quality,
+            motion: .walking
+        )
+        reading.gpsAvailable = gpsAvailable
+        return reading
+    }
+
+    func testDiagnosticClassifiesSegmentGapAndSinglePointSegments() throws {
+        let report = try RestoredDayRouteDiagnostics.analyze(
+            readings: [fix(0, latitude: 37.0), fix(1_200, latitude: 37.001)],
+            day: day,
+            calendar: calendar
+        )
+        XCTAssertEqual(report.rawCount, 2)
+        XCTAssertEqual(report.withPointCount, 2)
+        XCTAssertEqual(report.preciseCandidateCount, 2)
+        XCTAssertEqual(report.changedAdjacentPairCount, 1)
+        XCTAssertEqual(report.changedPairGapSecondsSorted, [1_200])
+        XCTAssertEqual(report.changedPairTimeGapBuckets["le3600s"], 1)
+        XCTAssertEqual(report.accuracyBuckets["le20"], 2)
+        XCTAssertEqual(report.filteredSegmentCount, 2)
+        XCTAssertEqual(report.filteredSegmentPointCounts, [1, 1])
+        XCTAssertEqual(report.segmentCount, 0)
+        XCTAssertEqual(report.continuityRejectedPairCount, 1)
+        XCTAssertEqual(report.continuityRejectionReasons["segmentGap"], 1)
+        XCTAssertEqual(report.continuityRejectionReasons["trackingSessionEnded"], 1)
+        XCTAssertEqual(report.continuityRejectionReasons["singlePointSegment"], 2)
+    }
+
+    func testDiagnosticClassifiesLowAccuracyAndApproximateSamples() throws {
+        let report = try RestoredDayRouteDiagnostics.analyze(
+            readings: [
+                fix(0, latitude: 37.0, accuracy: 10, quality: .precise, gpsAvailable: true),
+                fix(60, latitude: 37.001, accuracy: 300, quality: .approximate, gpsAvailable: false),
+                fix(120, latitude: 37.002, accuracy: 300, quality: .precise, gpsAvailable: true),
+            ],
+            day: day,
+            calendar: calendar
+        )
+        XCTAssertEqual(report.rawCount, 3)
+        XCTAssertEqual(report.approximateCount, 1)
+        XCTAssertEqual(report.preciseCandidateCount, 1)
+        XCTAssertEqual(report.accuracyBuckets["le20"], 1)
+        XCTAssertEqual(report.accuracyBuckets["le500"], 2)
+        XCTAssertEqual(report.decisionCounts["acceptedPath"], 1)
+        XCTAssertEqual(report.decisionCounts["lowConfidenceBoundary"], 2)
+        XCTAssertEqual(report.continuityRejectionReasons["isPrecisePathSample_false"], 2)
+    }
+
+    func testDiagnosticClassifiesImpossibleSpeedAndSinglePointSegment() throws {
+        let report = try RestoredDayRouteDiagnostics.analyze(
+            readings: [fix(0, latitude: 37.0), fix(10, latitude: 37.1)],
+            day: day,
+            calendar: calendar
+        )
+        XCTAssertEqual(report.changedPairSpeedBuckets["gt40"], 1)
+        XCTAssertEqual(report.decisionCounts["impossibleSpeed"], 1)
+        XCTAssertEqual(report.filteredSegmentCount, 1)
+        XCTAssertEqual(report.filteredSegmentPointCounts, [1])
+        XCTAssertEqual(report.segmentCount, 0)
+        XCTAssertEqual(report.continuityRejectionReasons["isPlausible_impossibleSpeed"], 1)
+        XCTAssertEqual(report.continuityRejectionReasons["singlePointSegment"], 1)
+    }
+
+    func testDiagnosticClassifiesSparseGapAndPreservesContinuousRoute() throws {
+        let sparse = try RestoredDayRouteDiagnostics.analyze(
+            readings: [fix(0, latitude: 37.0), fix(400, latitude: 37.01)],
+            day: day,
+            calendar: calendar
+        )
+        XCTAssertEqual(sparse.filteredSegmentCount, 1)
+        XCTAssertEqual(sparse.filteredSegmentPointCounts, [2])
+        XCTAssertEqual(sparse.segmentCount, 0)
+        XCTAssertEqual(sparse.continuityRejectedPairCount, 1)
+        XCTAssertEqual(sparse.continuityRejectionReasons["sparseGapAndDistance"], 1)
+
+        let continuous = try RestoredDayRouteDiagnostics.analyze(
+            readings: [fix(0, latitude: 37.0), fix(60, latitude: 37.001), fix(120, latitude: 37.002)],
+            day: day,
+            calendar: calendar
+        )
+        XCTAssertEqual(continuous.continuityRejectedPairCount, 0)
+        XCTAssertTrue(continuous.continuityRejectionReasons.isEmpty)
+        XCTAssertEqual(continuous.segmentCount, 1)
+        XCTAssertEqual(continuous.segmentPointCounts, [3])
     }
 }

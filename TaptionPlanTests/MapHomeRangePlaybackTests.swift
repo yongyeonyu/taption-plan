@@ -412,13 +412,59 @@ final class MapHomeRangePlaybackTests: XCTestCase {
         let size = CGSize(width: 360, height: 640)
         let center = CLLocationCoordinate2D(latitude: 0, longitude: 179.9)
         let camera = CLLocationCoordinate2D(latitude: 0.1, longitude: -179.9)
-        let rect = try XCTUnwrap(Renderer.mapRect(center: center, zoom: 6, target: camera, targetZoom: 6.25, size: size))
-        let offset = Renderer.projectedOffset(camera, from: center, zoom: 6)
-        let ratio = rect.width / (1.5 * size.width)
-        XCTAssertGreaterThan(offset.x, 0)
-        XCTAssertLessThan(offset.y, 0)
-        XCTAssertEqual(rect.midX + offset.x * ratio, size.width / 2, accuracy: 0.001)
-        XCTAssertEqual(rect.midY + offset.y * ratio, size.height / 2, accuracy: 0.001)
+        let landmark = CLLocationCoordinate2D(latitude: 0.15, longitude: -179.85)
+        for snapScale in [CGFloat(1.5), CGFloat(2.0)] {
+            let rect = try XCTUnwrap(Renderer.mapRect(
+                center: center, zoom: 6, target: camera, targetZoom: 6.25, size: size, snapshotScale: snapScale
+            ))
+            let offset = Renderer.projectedOffset(camera, from: center, zoom: 6)
+            let ratio = rect.width / (snapScale * size.width)
+            XCTAssertGreaterThan(offset.x, 0)
+            XCTAssertLessThan(offset.y, 0)
+            XCTAssertEqual(rect.midX + offset.x * ratio, size.width / 2, accuracy: 0.001)
+            XCTAssertEqual(rect.midY + offset.y * ratio, size.height / 2, accuracy: 0.001)
+            let projectedCamera = Renderer.overlayProject(
+                camera, center: center, zoom: 6, projectedRect: rect, size: size, snapshotScale: snapScale
+            )
+            XCTAssertEqual(projectedCamera.x, size.width / 2, accuracy: 0.001)
+            XCTAssertEqual(projectedCamera.y, size.height / 2, accuracy: 0.001)
+            let projectedLandmark = Renderer.overlayProject(
+                landmark, center: center, zoom: 6, projectedRect: rect, size: size, snapshotScale: snapScale
+            )
+            let expectedOffset = Renderer.projectedOffset(landmark, from: camera, zoom: 6.25)
+            XCTAssertEqual(projectedLandmark.x, size.width / 2 + expectedOffset.x, accuracy: 0.01)
+            XCTAssertEqual(projectedLandmark.y, size.height / 2 + expectedOffset.y, accuracy: 0.01)
+        }
+    }
+
+    func testSnapshotScaleRespects4096PixelLimit() {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 360, height: 640), scale: 3), 2.0)
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 682, height: 682), scale: 3), 2.0)
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 683, height: 682), scale: 3), 1.5)
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 1024, height: 1024), scale: 2), 2.0)
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 1025, height: 1024), scale: 2), 1.5)
+        XCTAssertEqual(Renderer.snapshotScale(size: CGSize(width: 720, height: 1280), scale: 3), 1.5)
+    }
+
+    func testMapPlanTwoXReducesSnapshotsAndCoversEveryView() {
+        typealias Renderer = MapHomePlaybackVideoRenderer
+        let size = CGSize(width: 360, height: 640)
+        let views = (0..<24).map { i in
+            Renderer.MapViewpoint(center: .init(latitude: 0, longitude: Double(i) * 0.25), distance: 100, zoom: 6)
+        }
+        let plan15 = Renderer.mapPlan(views, size: size, snapshotScale: 1.5)
+        let plan20 = Renderer.mapPlan(views, size: size, snapshotScale: 2.0)
+        XCTAssertLessThanOrEqual(plan20.count, plan15.count)
+        XCTAssertLessThan(plan20.count, plan15.count)
+        var cursor = plan20[...]
+        for view in views {
+            while let first = cursor.first, Renderer.mapRect(
+                center: first.center, zoom: first.zoom, target: view.center, targetZoom: view.zoom,
+                size: size, snapshotScale: 2.0
+            ) == nil { cursor.removeFirst() }
+            XCTAssertFalse(cursor.isEmpty)
+        }
     }
 
     func testArrivalPhotoFinishesBeforeOverview() throws {

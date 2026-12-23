@@ -2,6 +2,7 @@ import Accelerate
 import AVFoundation
 import CoreLocation
 import CoreVideo
+import os
 import VideoToolbox
 @preconcurrency import Photos
 @preconcurrency import MapLibre
@@ -21,20 +22,375 @@ final class MapHomePlaybackVideoWriter {
     private var conversion: (pool: CVPixelBufferPool, session: VTPixelTransferSession)?
     private let fps: Int
     private var musicFeeder: MapHomePlaybackMusicFeeder?
-    private var frameCount = 0
-    private var pendingFrame: (buffer: CVPixelBuffer, index: Int)?
-    #if BENCH
-    private var inputWait = 0.0
-    private var longestWait = 0.0
-    private var deferredFrames = 0
-    #endif
+    private let pipe: WriterPipe
     private var cancellation: Task<Void, Never>?
 
-    // 저장을 중단한 뒤 한 번만 넘긴다. 다른 작업에는 AVAssetWriter를 노출하지 않는다.
-    private struct Cancellation: @unchecked Sendable {
+    /// 유한 FIFO 큐와 `requestMediaDataWhenReady` 전용 직렬 큐로 인코딩을 프레임 합성과 겹친다.
+    private struct WriterPipe: @unchecked Sendable {
+        struct QueuedFrame {
+            let buffer: CVPixelBuffer
+            let index: Int
+        }
+
+        struct DrainWaiter {
+            let id: UInt64
+            let continuation: CheckedContinuation<Void, Error>
+        }
+
+        struct State {
+            var queue: [QueuedFrame] = []
+            var isDraining = false
+            var isFinishing = false
+            var markedFinished = false
+            var isClosed = false
+            var failure: Error?
+            var spaceWaiter: CheckedContinuation<Void, Error>?
+            var drainWaiters: [DrainWaiter] = []
+            var nextWaiterID: UInt64 = 0
+            var frameCount = 0
+            var statusObserver: NSKeyValueObservation?
+            #if BENCH
+            var inputWait = 0.0
+            var longestWait = 0.0
+            var deferredFrames = 0
+            #endif
+        }
+
+        private enum EnqueueStep {
+            case enqueued(kick: Bool)
+            case wait
+            case fail(Error)
+        }
+
+        private enum DrainStep {
+            case append(QueuedFrame)
+            case markFinished
+            case idle
+            case notReady
+            case stop
+            case fail(Error)
+        }
+
+        static let capacity = 5
+
         let writer: AVAssetWriter
-        func run() {
+        let input: AVAssetWriterInput
+        let adaptor: AVAssetWriterInputPixelBufferAdaptor
+        let fps: Int
+        let queue = DispatchQueue(label: "com.taption.plan.playback-video-writer", qos: .userInitiated)
+        let state = OSAllocatedUnfairLock<State>(uncheckedState: State())
+
+        func start() {
+            let observer = writer.observe(\.status, options: [.new]) { _, _ in
+                queue.async { checkWriterStatus() }
+            }
+            state.withLockUnchecked {
+                $0.queue.reserveCapacity(Self.capacity)
+                $0.statusObserver = observer
+            }
+            input.requestMediaDataWhenReady(on: queue) {
+                drain()
+            }
+        }
+
+        func invalidateObserver() {
+            let observer = state.withLockUnchecked { s -> NSKeyValueObservation? in
+                let existing = s.statusObserver
+                s.statusObserver = nil
+                return existing
+            }
+            observer?.invalidate()
+        }
+
+        var frameCount: Int {
+            state.withLockUnchecked { $0.frameCount }
+        }
+
+        #if BENCH
+        func benchStats() -> (wait: Double, longest: Double, deferred: Int) {
+            state.withLockUnchecked { ($0.inputWait, $0.longestWait, $0.deferredFrames) }
+        }
+        #endif
+
+        private func writerError() -> MapHomePlaybackVideoError {
+            .writerFailed(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)")
+        }
+
+        @MainActor
+        func enqueue(_ buffer: CVPixelBuffer, frameIndex: Int, allowLookahead: Bool) async throws {
+            try Task.checkCancellation()
+            #if BENCH
+            var totalWait = 0.0
+            #endif
+            while true {
+                let step: EnqueueStep = state.withLockUnchecked { s in
+                    if let failure = s.failure { return .fail(failure) }
+                    if s.isClosed || s.isFinishing { return .fail(CancellationError()) }
+                    guard writer.status == .writing else {
+                        let error = writerError()
+                        s.failure = error
+                        return .fail(error)
+                    }
+                    if s.queue.count < Self.capacity {
+                        s.queue.append(QueuedFrame(buffer: buffer, index: frameIndex))
+                        #if BENCH
+                        if !input.isReadyForMoreMediaData || s.queue.count > 1 {
+                            s.deferredFrames += 1
+                        }
+                        #endif
+                        return .enqueued(kick: !s.isDraining)
+                    }
+                    return .wait
+                }
+                switch step {
+                case .fail(let error):
+                    throw error
+                case .wait:
+                    #if BENCH
+                    let waitStart = ProcessInfo.processInfo.systemUptime
+                    #endif
+                    try await awaitSpace()
+                    #if BENCH
+                    totalWait += ProcessInfo.processInfo.systemUptime - waitStart
+                    #endif
+                case .enqueued(let kick):
+                    #if BENCH
+                    if totalWait > 0 {
+                        state.withLockUnchecked { s in
+                            s.inputWait += totalWait
+                            s.longestWait = max(s.longestWait, totalWait)
+                        }
+                    }
+                    #endif
+                    if kick { queue.async { drain() } }
+                    if !allowLookahead {
+                        try await awaitDrain(untilFinished: false)
+                    }
+                    return
+                }
+            }
+        }
+
+        private func awaitSpace() async throws {
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    enum Resume { case none, ready, fail(Error) }
+                    let resume: Resume = state.withLockUnchecked { s in
+                        if let failure = s.failure { return .fail(failure) }
+                        if s.isClosed || s.isFinishing || Task.isCancelled { return .fail(CancellationError()) }
+                        guard writer.status == .writing else {
+                            let error = writerError()
+                            s.failure = error
+                            return .fail(error)
+                        }
+                        if s.queue.count < Self.capacity { return .ready }
+                        s.spaceWaiter = continuation
+                        return .none
+                    }
+                    switch resume {
+                    case .none: break
+                    case .ready: continuation.resume()
+                    case .fail(let error): continuation.resume(throwing: error)
+                    }
+                }
+            } onCancel: {
+                let waiter = state.withLockUnchecked { s -> CheckedContinuation<Void, Error>? in
+                    let existing = s.spaceWaiter
+                    s.spaceWaiter = nil
+                    return existing
+                }
+                waiter?.resume(throwing: CancellationError())
+            }
+        }
+
+        private func awaitDrain(untilFinished: Bool) async throws {
+            let waiterID = state.withLockUnchecked { s -> UInt64 in
+                s.nextWaiterID &+= 1
+                return s.nextWaiterID
+            }
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    enum Resume { case none, ready, fail(Error) }
+                    let resume: Resume = state.withLockUnchecked { s in
+                        if let failure = s.failure { return .fail(failure) }
+                        if s.isClosed || Task.isCancelled { return .fail(CancellationError()) }
+                        if untilFinished {
+                            if s.markedFinished { return .ready }
+                        } else {
+                            if (s.queue.isEmpty && !s.isDraining) || s.markedFinished { return .ready }
+                        }
+                        guard writer.status == .writing else {
+                            let error = writerError()
+                            s.failure = error
+                            return .fail(error)
+                        }
+                        s.drainWaiters.append(DrainWaiter(id: waiterID, continuation: continuation))
+                        return .none
+                    }
+                    switch resume {
+                    case .none: break
+                    case .ready: continuation.resume()
+                    case .fail(let error): continuation.resume(throwing: error)
+                    }
+                }
+            } onCancel: {
+                let waiter = state.withLockUnchecked { s -> CheckedContinuation<Void, Error>? in
+                    guard let idx = s.drainWaiters.firstIndex(where: { $0.id == waiterID }) else { return nil }
+                    return s.drainWaiters.remove(at: idx).continuation
+                }
+                waiter?.resume(throwing: CancellationError())
+            }
+        }
+
+        func finish() async throws {
+            try Task.checkCancellation()
+            let (failure, isClosed, alreadyFinished, kick) = state.withLockUnchecked { s -> (Error?, Bool, Bool, Bool) in
+                if let failure = s.failure { return (failure, false, false, false) }
+                if s.isClosed { return (nil, true, false, false) }
+                s.isFinishing = true
+                return (nil, false, s.markedFinished, !s.isDraining)
+            }
+            if let failure { throw failure }
+            if isClosed { throw CancellationError() }
+            if kick { queue.async { drain() } }
+            if !alreadyFinished {
+                try await awaitDrain(untilFinished: true)
+            }
+            invalidateObserver()
+        }
+
+        private static func takeWaiters(_ s: inout State) -> (CheckedContinuation<Void, Error>?, [DrainWaiter]) {
+            let sw = s.spaceWaiter
+            s.spaceWaiter = nil
+            let dw = s.drainWaiters
+            s.drainWaiters.removeAll()
+            return (sw, dw)
+        }
+
+        private func resumeWaiters(space: CheckedContinuation<Void, Error>?, drain: [DrainWaiter], error: Error?) {
+            if let error {
+                space?.resume(throwing: error)
+                for w in drain { w.continuation.resume(throwing: error) }
+            } else {
+                space?.resume()
+                for w in drain { w.continuation.resume() }
+            }
+        }
+
+        func cancelImmediately() {
+            let (observer, spaceW, drainW) = state.withLockUnchecked { s -> (NSKeyValueObservation?, CheckedContinuation<Void, Error>?, [DrainWaiter]) in
+                s.isClosed = true
+                s.queue.removeAll()
+                let obs = s.statusObserver
+                s.statusObserver = nil
+                let (sw, dw) = Self.takeWaiters(&s)
+                return (obs, sw, dw)
+            }
+            observer?.invalidate()
+            resumeWaiters(space: spaceW, drain: drainW, error: CancellationError())
+        }
+
+        func drainForCancel() async {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                queue.async { continuation.resume() }
+            }
+        }
+
+        func cancelWriting() {
             if writer.status == .writing { writer.cancelWriting() }
+        }
+
+        func checkWriterStatus() {
+            guard writer.status != .writing else { return }
+            let (spaceW, drainW, error) = state.withLockUnchecked { s -> (CheckedContinuation<Void, Error>?, [DrainWaiter], Error?) in
+                if s.isClosed || s.markedFinished { return (nil, [], nil) }
+                let err = s.failure ?? (writer.status == .cancelled ? CancellationError() : writerError())
+                s.failure = err
+                s.queue.removeAll()
+                let (sw, dw) = Self.takeWaiters(&s)
+                return (sw, dw, err)
+            }
+            if let error { resumeWaiters(space: spaceW, drain: drainW, error: error) }
+        }
+
+        private func drain() {
+            let shouldRun = state.withLockUnchecked { s -> Bool in
+                if s.isDraining || s.isClosed || s.failure != nil || s.markedFinished { return false }
+                s.isDraining = true
+                return true
+            }
+            guard shouldRun else { return }
+
+            while true {
+                var spaceToResume: CheckedContinuation<Void, Error>?
+                let step: DrainStep = state.withLockUnchecked { s in
+                    if s.isClosed { s.isDraining = false; return .stop }
+                    if let failure = s.failure { s.isDraining = false; return .fail(failure) }
+                    guard writer.status == .writing else {
+                        let error = writerError()
+                        s.failure = error
+                        s.queue.removeAll()
+                        s.isDraining = false
+                        return .fail(error)
+                    }
+                    if s.queue.isEmpty {
+                        if s.isFinishing, !s.markedFinished { return .markFinished }
+                        s.isDraining = false
+                        return .idle
+                    }
+                    guard input.isReadyForMoreMediaData else { s.isDraining = false; return .notReady }
+                    let next = s.queue.removeFirst()
+                    if s.queue.count < Self.capacity, let waiter = s.spaceWaiter {
+                        s.spaceWaiter = nil
+                        spaceToResume = waiter
+                    }
+                    return .append(next)
+                }
+
+                spaceToResume?.resume()
+
+                switch step {
+                case .append(let frame):
+                    let time = CMTime(value: CMTimeValue(frame.index), timescale: CMTimeScale(fps))
+                    guard adaptor.append(frame.buffer, withPresentationTime: time) else {
+                        let error = writerError()
+                        let (spaceW, drainW) = state.withLockUnchecked { s in
+                            s.failure = error
+                            s.queue.removeAll()
+                            s.isDraining = false
+                            return Self.takeWaiters(&s)
+                        }
+                        resumeWaiters(space: spaceW, drain: drainW, error: error)
+                        return
+                    }
+                    state.withLockUnchecked { $0.frameCount = frame.index + 1 }
+                case .markFinished:
+                    input.markAsFinished()
+                    let drainW = state.withLockUnchecked { s in
+                        s.markedFinished = true
+                        s.isDraining = false
+                        return Self.takeWaiters(&s).1
+                    }
+                    resumeWaiters(space: nil, drain: drainW, error: nil)
+                    return
+                case .idle:
+                    let drainW = state.withLockUnchecked { s -> [DrainWaiter] in
+                        guard s.queue.isEmpty, !s.isDraining, !s.isFinishing else { return [] }
+                        return Self.takeWaiters(&s).1
+                    }
+                    resumeWaiters(space: nil, drain: drainW, error: nil)
+                    return
+                case .notReady, .stop:
+                    return
+                case .fail(let error):
+                    let (spaceW, drainW) = state.withLockUnchecked { s in
+                        s.queue.removeAll()
+                        return Self.takeWaiters(&s)
+                    }
+                    resumeWaiters(space: spaceW, drain: drainW, error: error)
+                    return
+                }
+            }
         }
     }
 
@@ -102,12 +458,18 @@ final class MapHomePlaybackVideoWriter {
         }
         adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: attributes)
         self.fps = fps
+        pipe = WriterPipe(writer: writer, input: input, adaptor: adaptor, fps: fps)
         guard writer.canAdd(input) else { throw MapHomePlaybackVideoError.writerFailed("cannot add input") }
         writer.add(input)
         if let music { try addMusic(music, durationSeconds: durationSeconds) }
         guard writer.startWriting() else { throw failure() }
         writer.startSession(atSourceTime: .zero)
+        pipe.start()
         musicFeeder?.start()
+    }
+
+    deinit {
+        pipe.invalidateObserver()
     }
 
     private func addMusic(_ url: URL, durationSeconds: Double) throws {
@@ -133,7 +495,7 @@ final class MapHomePlaybackVideoWriter {
         return buffer
     }
 
-    private let poolLimit = [kCVPixelBufferPoolAllocationThresholdKey as String: 4] as CFDictionary
+    private let poolLimit = [kCVPixelBufferPoolAllocationThresholdKey as String: 8] as CFDictionary
 
     private func nextVideoBuffer() async throws -> CVPixelBuffer {
         guard let pool = adaptor.pixelBufferPool else { throw failure() }
@@ -163,52 +525,12 @@ final class MapHomePlaybackVideoWriter {
     }
 
     func append(_ buffer: CVPixelBuffer, frameIndex: Int, allowLookahead: Bool = false) async throws {
-        try await appendPendingFrame()
         try Task.checkCancellation()
         guard cancellation == nil else { throw CancellationError() }
         let encoded = try await prepareFrame(buffer)
         try Task.checkCancellation()
         guard cancellation == nil else { throw CancellationError() }
-        // 한 장만 보류해 다음 지도 프레임을 그리는 동안 인코더가 이전 프레임을 처리하게 한다.
-        // 호출자는 넘긴 픽셀 버퍼를 수정하지 않는다.
-        if allowLookahead, !input.isReadyForMoreMediaData {
-            guard writer.status == .writing else { throw failure() }
-            pendingFrame = (encoded, frameIndex)
-            #if BENCH
-            deferredFrames += 1
-            #endif
-            return
-        }
-        try await appendPreparedFrame(encoded, frameIndex: frameIndex)
-    }
-
-    private func appendPendingFrame() async throws {
-        guard let pendingFrame else { return }
-        try await appendPreparedFrame(pendingFrame.buffer, frameIndex: pendingFrame.index)
-        self.pendingFrame = nil
-    }
-
-    private func appendPreparedFrame(_ buffer: CVPixelBuffer, frameIndex: Int) async throws {
-        try Task.checkCancellation()
-        guard cancellation == nil else { throw CancellationError() }
-        let time = CMTime(value: CMTimeValue(frameIndex), timescale: CMTimeScale(fps))
-        #if BENCH
-        let started = ProcessInfo.processInfo.systemUptime
-        #endif
-        while !input.isReadyForMoreMediaData {
-            try Task.checkCancellation()
-            // 쓰기가 실패하면 준비 상태가 영영 오지 않는다.
-            guard writer.status == .writing else { throw failure() }
-            try await Task.sleep(nanoseconds: 2_000_000)
-            guard cancellation == nil else { throw CancellationError() }
-        }
-        #if BENCH
-        let elapsed = ProcessInfo.processInfo.systemUptime - started
-        inputWait += elapsed
-        longestWait = max(longestWait, elapsed)
-        #endif
-        guard adaptor.append(buffer, withPresentationTime: time) else { throw failure() }
-        frameCount = frameIndex + 1
+        try await pipe.enqueue(encoded, frameIndex: frameIndex, allowLookahead: allowLookahead)
     }
 
     private func endConversion() {
@@ -220,9 +542,8 @@ final class MapHomePlaybackVideoWriter {
     func finish() async throws {
         try Task.checkCancellation()
         guard cancellation == nil else { throw CancellationError() }
-        try await appendPendingFrame()
+        try await pipe.finish()
         endConversion()
-        input.markAsFinished()
         try await finishMusic()
         guard cancellation == nil else { throw CancellationError() }
         let writer = writer
@@ -231,8 +552,9 @@ final class MapHomePlaybackVideoWriter {
         }
         guard writer.status == .completed else { throw failure() }
         #if BENCH
-        MapHomePerfBench.emit("encoder", ["wait_ms": inputWait * 1000, "max_wait_ms": longestWait * 1000,
-                                          "deferred_frames": Double(deferredFrames)])
+        let stats = pipe.benchStats()
+        MapHomePerfBench.emit("encoder", ["wait_ms": stats.wait * 1000, "max_wait_ms": stats.longest * 1000,
+                                          "deferred_frames": Double(stats.deferred)])
         #endif
     }
 
@@ -246,19 +568,20 @@ final class MapHomePlaybackVideoWriter {
             guard cancellation == nil else { throw CancellationError() }
         }
         if let reason = musicFeeder.failure { throw MapHomePlaybackVideoError.writerFailed(reason) }
-        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(frameCount), timescale: CMTimeScale(fps)))
+        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(pipe.frameCount), timescale: CMTimeScale(fps)))
     }
 
     func cancel() async {
         // 취소된 작업에서도 정리가 끝난 뒤에만 호출자가 임시 파일을 정리한다.
         if let cancellation { return await cancellation.value }
-        pendingFrame = nil
+        pipe.cancelImmediately()
         endConversion()
-        let job = Cancellation(writer: writer)
+        let pipe = self.pipe
         let feeder = musicFeeder
         let task = Task.detached(priority: .utility) {
+            await pipe.drainForCancel()
             await feeder?.stopAndDrain()
-            job.run()
+            pipe.cancelWriting()
         }
         cancellation = task
         await task.value

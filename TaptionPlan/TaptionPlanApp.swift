@@ -815,6 +815,7 @@ private struct RestoredDayCheck: View {
                     if let day = requestedRouteDay(args) {
                         model.selectedDate = day
                     }
+                    await RestoredDayRouteDiagnostics.writeIfRequested(for: model.selectedDate)
                     ready = true
                 }
             }
@@ -885,6 +886,110 @@ private struct PlanReadinessView: View {
                 status = "검증 준비 상태 확인 완료"
             } catch { status = "검증 상태 저장 실패" }
         }
+    }
+}
+
+enum RestoredDayRouteDiagnostics {
+    struct Report: Codable, Equatable, Sendable {
+        let rawCount, withPointCount, approximateCount, preciseCandidateCount, changedAdjacentPairCount: Int
+        let segmentCount, filteredSegmentCount, displayCount, normalizedCount, continuityRejectedPairCount: Int
+        let changedPairGapSecondsSorted, segmentPointCounts, filteredSegmentPointCounts: [Int]
+        let accuracyBuckets, changedPairTimeGapBuckets, changedPairSpeedBuckets, decisionCounts, continuityRejectionReasons: [String: Int]
+    }
+
+    static func writeIfRequested(for day: Date) async {
+        guard let range = Calendar.autoupdatingCurrent.dateInterval(of: .day, for: day) else { return }
+        do {
+            let readings = try await TaptionStoreV2.applicationSupport().readings(from: range.start, to: range.end)
+            let url = URL.cachesDirectory.appendingPathComponent("RouteDiag-" + UUID().uuidString + ".json")
+            try JSONEncoder().encode(try analyze(readings: readings, day: day)).write(to: url, options: .atomic)
+        } catch {
+            TaptionDiagnosticsLog.record("route_diag_write_failed")
+        }
+    }
+
+    static func analyze(readings: [SensorReading], day: Date, calendar: Calendar = .autoupdatingCurrent) throws -> Report {
+        let dayStart = calendar.startOfDay(for: day)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        let ordered = readings.filter { RouteTimelineTimestamp.isValid($0.timestamp) && $0.timestamp >= dayStart && $0.timestamp < dayEnd }
+            .sorted { $0.timestamp != $1.timestamp ? $0.timestamp < $1.timestamp : $0.id.uuidString < $1.id.uuidString }
+        var accBuckets = ["le20": 0, "le50": 0, "le100": 0, "le500": 0, "gt500": 0, "invalid": 0]
+        var preciseCount = 0
+        var withPoint: [SensorReading] = []
+        for r in ordered {
+            guard let p = r.point else { accBuckets["invalid", default: 0] += 1; continue }
+            withPoint.append(r)
+            let a = p.horizontalAccuracy
+            let accKey = (!a.isFinite || a < 0) ? "invalid" : a <= 20 ? "le20" : a <= 50 ? "le50" : a <= 100 ? "le100" : a <= 500 ? "le500" : "gt500"
+            accBuckets[accKey, default: 0] += 1
+            if isPreciseCandidate(r) { preciseCount += 1 }
+        }
+        var gapBuckets = ["le10s": 0, "le60s": 0, "le300s": 0, "le900s": 0, "le3600s": 0, "gt3600s": 0]
+        var speedBuckets = ["le1": 0, "le5": 0, "le15": 0, "le40": 0, "gt40": 0]
+        var gaps: [Int] = []
+        for (lhs, rhs) in zip(withPoint, withPoint.dropFirst()) {
+            guard let pa = lhs.point, let pb = rhs.point, pa.latitude != pb.latitude || pa.longitude != pb.longitude else { continue }
+            let gap = rhs.timestamp.timeIntervalSince(lhs.timestamp)
+            gaps.append(Int(gap.rounded()))
+            gapBuckets[gap <= 10 ? "le10s" : gap <= 60 ? "le60s" : gap <= 300 ? "le300s" : gap <= 900 ? "le900s" : gap <= 3600 ? "le3600s" : "gt3600s", default: 0] += 1
+            let mps = gap > 0 ? distanceMeters(pa, pb) / gap : .infinity
+            speedBuckets[!mps.isFinite || mps > 40 ? "gt40" : mps <= 1 ? "le1" : mps <= 5 ? "le5" : mps <= 15 ? "le15" : "le40", default: 0] += 1
+        }
+        let filtered = try TaptionRouteEngineAdapter.prepareFilteredReadings(from: ordered, cancellationCheck: {})
+        let prepared = try MapHomeRouteReadingsPreparation.prepare(routeReadings: ordered, liveReadings: [], latestReading: nil, dayStart: dayStart, dayEnd: dayEnd, cancellationCheck: {})
+        let projection = RouteTimelineDataEngine.project(selectedDate: day, actuals: [], readings: prepared.display, readingsAreNormalized: true, filtersSparseRouteConnections: true, calendar: calendar)
+        let index = RouteTimelineDataEngine.CoordinateIndex(readings: prepared.display, includesApproximateLocations: true, filtersSparseConnections: true)
+        let filteredSegCounts = filteredSegmentCounts(from: filtered.readings)
+        var rejectedPairs = 0, reasons: [String: Int] = [:]
+        for (lhs, rhs) in zip(projection.samples, projection.samples.dropFirst()) where lhs.point.latitude != rhs.point.latitude || lhs.point.longitude != rhs.point.longitude {
+            guard !index.isContinuous(from: lhs.timestamp, to: rhs.timestamp) else { continue }
+            rejectedPairs += 1
+            for (b, a) in zip(prepared.display, prepared.display.dropFirst()) where b.timestamp < rhs.timestamp && a.timestamp > lhs.timestamp {
+                if b.trackingSessionEnded == true { reasons["trackingSessionEnded", default: 0] += 1 }
+                let gap = a.timestamp.timeIntervalSince(b.timestamp)
+                if gap > RouteTimelineDataEngine.maximumInterpolationGap { reasons["segmentGap", default: 0] += 1 }
+                if gap > 300, let pb = b.point, let pa = a.point {
+                    let dist = distanceMeters(pb, pa)
+                    if dist > 1_000 { reasons["sparseGapAndDistance", default: 0] += 1 }
+                    if gap > 0, dist / gap > 55 { reasons["impossibleSpeed_sparse", default: 0] += 1 }
+                }
+            }
+        }
+        let singlePoints = filteredSegCounts.filter { $0 == 1 }.count
+        if singlePoints > 0 { reasons["singlePointSegment", default: 0] += singlePoints }
+        if filtered.impossibleLocationCount > 0 { reasons["isPlausible_impossibleSpeed", default: 0] += filtered.impossibleLocationCount }
+        if filtered.innovationOutlierCount > 0 { reasons["innovationOutlier", default: 0] += filtered.innovationOutlierCount }
+        if filtered.ghostExcursionCount > 0 { reasons["ghostExcursion", default: 0] += filtered.ghostExcursionCount }
+        if withPoint.count > preciseCount { reasons["isPrecisePathSample_false", default: 0] += (withPoint.count - preciseCount) }
+        let accepted = filtered.readings.filter(isPreciseCandidate).count
+        let decisions = [
+            "acceptedPath": accepted, "lowConfidenceBoundary": filtered.readings.count - accepted,
+            "impossibleSpeed": filtered.impossibleLocationCount, "innovationOutlier": filtered.innovationOutlierCount,
+            "ghostExcursion": filtered.ghostExcursionCount,
+            "excludedOther": max(0, withPoint.count - filtered.readings.count - filtered.impossibleLocationCount - filtered.innovationOutlierCount - filtered.ghostExcursionCount)
+        ]
+        return Report(
+            rawCount: ordered.count, withPointCount: withPoint.count, approximateCount: ordered.filter { $0.locationFixQuality == .approximate }.count,
+            preciseCandidateCount: preciseCount, changedAdjacentPairCount: gaps.count, segmentCount: projection.segments.count,
+            filteredSegmentCount: filteredSegCounts.count, displayCount: prepared.display.count, normalizedCount: prepared.normalized.count,
+            continuityRejectedPairCount: rejectedPairs, changedPairGapSecondsSorted: Array(gaps.sorted().prefix(16)),
+            segmentPointCounts: projection.segments.map(\.coordinates.count), filteredSegmentPointCounts: filteredSegCounts,
+            accuracyBuckets: accBuckets, changedPairTimeGapBuckets: gapBuckets, changedPairSpeedBuckets: speedBuckets,
+            decisionCounts: decisions, continuityRejectionReasons: reasons
+        )
+    }
+
+    private static func isPreciseCandidate(_ r: SensorReading) -> Bool {
+        guard r.gpsAvailable, r.locationFixQuality != .approximate, let p = r.point else { return false }
+        return p.latitude.isFinite && (-90...90).contains(p.latitude) && p.longitude.isFinite && (-180...180).contains(p.longitude)
+            && p.horizontalAccuracy.isFinite && p.horizontalAccuracy >= 0 && p.horizontalAccuracy <= 150
+    }
+
+    private static func filteredSegmentCounts(from readings: [SensorReading]) -> [Int] {
+        var counts: [Int] = [], current = 0
+        for r in readings { current += 1; if r.trackingSessionEnded == true { counts.append(current); current = 0 } }
+        if current > 0 { counts.append(current) }
+        return counts
     }
 }
 #endif

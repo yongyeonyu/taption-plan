@@ -10,7 +10,6 @@
 - QRY1222A05 · 후속·복합·예상액 실장부 대조 대기 · 분석과 이동은 QRY1222A06에서 구현
 - MCP1222T01 · 단일 MCP에서 기존 Plan과 별도 승인된 Talk·BYOA 도구 통합 · 운영 계정과 Claude 무료 플랜 검증 대기
 - QRY1222A04 · 금액 날짜 검색 구현·합성 검증 완료, 실제 장부·마이크·외부 응답 대기 · 아래 상세
-- KOR1222A01 · 장부 합계의 ‘원예요’ 조사 교정 · QRY1222A03 실기기 응답에서 발견 · 아래 상세
 - BYM1219A04 · 관리 앱에서 Plan AI 설정으로 돌아오는 링크 · 지정 시뮬레이터에서 OS 열기·설정 시트 확인, 잠금 해제·실기기 확인 대기 · 아래 상세
 - BYM1219A02 · BYOA-MANAGER-02 등록·권한 표시와 Plan 설정 통합 · 개발 서버 전용 · 아래 상세
 - BYM1219A01 · BYOA-MANAGER-01 관리 앱 진입과 로컬 승인 분리 · Plan 제품 연결의 사용자 확인 진입점·합성 시험 완료, 최종 IPA에 App Attest 권한 없음·실기기 위임 미확인 · 아래 상세
@@ -187,7 +186,6 @@
 
 - MCP1222T01 (2026-12-22) · “BOKKI BYOA랑 협의해서 하나의 MCP 커넥터로 모든 앱을 사용할 수 있게 통합하고 클로드 무료 플랜에서 기존 Plan 유지하면서 Talk 단톡방 읽기랑 답장까지 실제 검증해줘.” 기존 Plan 보존, 별도 권한 없는 도구 비노출 및 실제 답장 확인이 완료 기준.
 - QRY1222A04 · 금액·기간·대상·비교·질문 어미 분리와 경계 회귀 통과. 최신 코드가 포함된 설치본에서 실제 장부 및 직접 발화 대조, 사용자가 연결한 외부 AI에서 여행 응답 수신이 남았다.
-- KOR1222A01 · AssistantRecordQueryEngine.sentence의 합계 단위 뒤 조사가 고정돼 ‘원예요’가 출력된다. 단위별 자연스러운 문장이나 조사 없는 표현으로 바꾸고 금액·걸음·시간과 번역 회귀를 확인한다. 시험 중 발견, 미수정.
 - OPT1222A01 · 대표 결정 2026-12-22. 430을 유지하고 별도 합성 측정 앱만 시험 후 제거한다. 날짜별 시간표 첫 주사 100ms와 무손실 프레임 순서, 영상 총시간 단축을 따로 검증한다. 다음 측정은 첫 방문 스냅샷 대기와 지도 본문 재계산을 분리하고, 같은 자료로 100ms 초과 횟수를 다시 센다. 실제 사용자 기록 확인은 VER1221A01과 함께 진행한다.
 - VER1221A01 · 대표 결정 2026-12-21. 430 푸시·CI와 11 Pro 설치본·실행·화면 기능을 따로 확인하고 남은 구현을 분리 검증한다. 11 Pro에서 한글 질문과 실제 경로 저장은 아래 검증 기록의 제약을 해소한 뒤 재확인한다.
 - ICO1221A01 · 76d1c3a3에서 지도 칩을 사각형으로 공통화하며 크기와 모양이 바뀌었다. 기존 알약·원과 간격, 선택 테두리를 복원하고 이전 소스 및 레이아웃 시험으로 확인한다.
@@ -606,6 +604,28 @@
 | DRL1213A03·DRL1213A05·DRL1213A01 | 다시 낼 빌드를 아이폰 11에 깔고 ① 처음 실행 끝까지 ② 재생·달력·클립·메모·요약·카운터를 처음 열기 ③ 설정 › Pro | 카드 그림 막대가 지금 막대(AI 강조)와 같고 카드마다 뜨고 닫힘, 구매 문구에 「영구」 없음 | |
 
 ## 검증 기록
+
+### DEV1223A01 · CI 51121294983 복구, KOR1222A01 완료, 날짜·영상·경로 진단 개선 및 BYOA 점검 (2026-12-23, GitHub Actions·로컬·지정 시뮬레이터·11 Pro 기준 확인)
+
+- **원격 CI (`51121294983`, `47fd5369`)**: 최초 실패 원인은 코드 오류가 아니라 `packages` 작업(`157867330415`)의 GitHub 호스팅 macOS arm64 러너 미배정(`cancelled`)이었다. 실패 작업만 재실행(`Attempt 2`)해 `packages`·`app`·`app-tests`·`relay`·`architecture` **5개 작업 전부 `success`** 확인.
+- **로컬 패키지·서버·구조·현지화 검사**:
+  - `check-app-engine-import-boundary.sh` 통과, `architecture-metrics.py --check docs/architecture-baseline.json` 통과(기준선 변경 없음, `@unchecked Sendable` 18·`Task.detached` 30·`try?` 1,087 등 증가 0).
+  - 공유 패키지 17개 `swift test` (`TZ=Asia/Seoul`): **1,136건 통과, 0건 실패**.
+  - 서버·운영 도구: `airkorea-proxy` **6/6**, `trip-relay` **646/646**, `admin-console`(`server.test.mjs`·`ai-learning.test.mjs`) **63/63** 통과.
+  - 12개 언어 팩: `KOR1222A01` 새 키 2건(`평균 {0}{1}.|Average {0}.`, `합계 {0}{1}({2}건).|Total {0} ({1} items).`)과 기존 `10a31801`에서 누락돼 있던 2건(`새 비밀번호 확인|Confirm new password`, `이어지는 이동 구간이 없어요|No continuous route`)을 12개 언어 JSON에 반영 후 `extract.py → check.py → generate.py` 완료(`실패 0, 긴 문구 0`, `unread-report.json` 복원).
+- **`KOR1222A01` (완료)**: `AssistantRecordQueryEngine.swift`에 받침 판별 `hasFinalConsonant(after:)`·`copula(after:)`를 추가해 `.sum`·`.avg` 조사(`이에요`/`예요`, `km예요` 포함)를 교정. `AssistantRecordQueryEngineTests` 회귀 시험, 12개 언어 팩, Debug 빌드 통과로 열린 작업에서 닫음(실기기 발화·실장부 문장 대조는 `QRY1222A06`에서 계속 확인).
+- **`OPT1222A01` (날짜 전환 코드 개선, 실기기 재측정 미검증)**: `AppModel+DayData.swift`(963줄)에서 `minuteHistoryPreview`를 `t=0` 즉시 시작 대신 120ms 대기 후 `selectedMinuteHistoryPreview` 호출 시에만 지연 시작하도록 바꿔 SQLite 경합을 줄이고, 캐시 후보 시 `HistoryStampRead` 선제 시작과 `resolveDaySource`/`resolveHistoryStamp` 단일 `await` 합치기를 적용. `MapHomeView+Routes.swift`(1,189줄)·`Routes2.swift`(1,198줄)·`Routes3.swift`(262줄)·`Timeline.swift`(841줄)에서 과거 날짜 전환 시 중복 `.loading`·revision 갱신·불필요한 정렬을 정리하고 기존 날짜 격리 계약을 유지. 11 Pro 실자료/합성 100ms 이내 재측정은 미검증.
+- **`OPT1222A01` (영상 파이프라인 코드 개선, 실기기 재측정 미검증)**: `MapHomePlaybackVideoMedia.swift`(964줄)의 2ms 폴링과 1프레임 보류를 `OSAllocatedUnfairLock` 기반 5프레임 유한 FIFO 큐 + `requestMediaDataWhenReady(on:)` 전용 직렬 큐(`WriterPipe`, 기존 `Cancellation` 대체로 `@unchecked Sendable` 증가 0, `enqueue`에 `@MainActor` 격리)로 교체. `MapHomePlaybackVideoRenderer.swift`(1,163줄)의 지도 스냅샷 여유 배율을 4096px 이하에서 `1.5× → 2.0×`로 확장하고 `overlayProject` 투영식을 통일했으며 `makeMapSurface`를 백그라운드 선행 변환(`@concurrent nonisolated static`)으로 이동. `MapHomeRangePlaybackTests`·`TravelMapVideoRenderTests` 보강. 11 Pro 12초 인코딩 시간·인코더 대기 재측정 및 사진 앱 전체 재생은 미검증.
+- **`RTE1223A01` (탈락 진단 구현, 실기기 진단 수집 미검증)**: `TaptionPlanApp.swift`(995줄)에 `-checkRestoredDay` 실행 시 좌표·장소명 없이 표본/정확도/시간 간격/속도 버킷과 연속성 탈락 사유(`segmentGap`, `sparseGapAndDistance`, `isPlausible_impossibleSpeed`, `singlePointSegment`, `isPrecisePathSample_false` 등)를 `Caches/RouteDiag-<UUID>.json`에 기록하는 `RestoredDayRouteDiagnostics` 추가. 가짜 경로 생성·기준 완화는 하지 않음. `RouteTimelineDataTests.swift` 단위 시험 4건 추가(초기 `37.02`는 걷기 속도 상한에 먼저 걸려 `37.01`로 조정).
+- **`BYM1219A01` (읽기 전용 점검)**: `TaptionPlan/Info.plist`에 `PlanBYOADeviceEnabled`·`PlanBYOADeviceHost`가 없고 양쪽 `*.entitlements`에 `com.apple.developer.devicecheck.appattest-environment`가 없음을 확인. 로컬 프로비저닝 프로파일 확인 결과 `TaptionPlan App Store 20260927` 및 보관된 430 IPA는 `AppAttest: None`(반면 `BOKKI CAM`·`BOKKI Filter`는 `['development', 'production']` 보유). Apple Developer Portal에서 `com.taption.plan` App Attest 활성화·프로파일 재발급, 운영 호스트 확정 및 사용자 승인이 필요.
+- **로컬 iOS Debug 빌드 및 시뮬레이터 시험 (`/tmp/taptionplan-dd/DEV1223A01`, `/tmp/taptionplan-validation/DEV1223A01`)**:
+  - 1차 빌드: `MapHomePlaybackVideoMedia.swift:532` Swift 6 sending 오류 1건 → `@MainActor` 추가. 2차 빌드: `AppModel+DayData.swift` 오타 2건 수정. 3차 generic iOS Debug 빌드(`debug-build-2.log`): **`BUILD SUCCEEDED`**.
+  - 지정 시뮬레이터(`99AC6F35-6B50-4741-A11D-1A46E1F7F4BD`, `BOKKI-STL`, `-parallel-testing-enabled NO`, `ko/KR`): `unit-1.xcresult` 10개 클래스 **1,222건 통과, 1건 실패, 0건 건너뜀**(실패 1건은 새 진단 시험 입력값 `37.02 → 37.01` 수정). 수정 후 `diag-1.xcresult` `RestoredDayRouteDiagnosticsTests` **4/4 통과, 0건 실패, 0건 건너뜀**, `music-1.xcresult` `MapHomePlaybackMusicTests` **14/14 통과, 0건 실패, 0건 건너뜀**(11개 클래스 합산 **1,237건 통과, 0건 실패, 0건 건너뜀**).
+- **11 Pro 상태 및 보존 확인 (`fcntl.flock` 배타 잠금)**:
+  - `com.taption.plan` 1.0 (430)과 `com.taption.plan.querycheck` 1.0 (430) 모두 변경 없이 유지 확인.
+  - 기존 컨테이너 `Caches/` 기준 비식별 진단 확인: `PlanReadiness`(`ledgerReadable:true`, `hasExpenses:true`, `backupsReadable:true`, `hasBackup:true`, `micGranted:true`, `speechGranted:true`, `aiRegistered:true`, `aiListReceived:true`, `aiWritable:false`), `ProjectionCheck`(`samples:15`, `display:15`, `distinctPairs:4`, `continuous:0`, `segments:0`, `overlays:0`, `fitted:1`, `projectionMS:25`), `RouteCheck`(`samples:345`, `overlays:0`, `appleSegments:0`, `durationMS:210`).
+  - `devicectl device process launch`는 기기 잠금 추정으로 30초 시간 초과가 발생해 반복 실행하지 않음. 실기기 새 `RouteDiag` 수집, 실제 장부 키보드/음성 대조, 내장 마이크 무음 원인 분리, 430 원본 지도 대조·실제 하루 영상 저장/재생, 날짜 100ms·영상 12초 재측정, 데이터 보호 터치/숫자 패드/연봉 간격 눈 확인은 **미검증**.
+- **외장 볼륨 공간 경고**: `/Volumes/TaptionPlanBuild` 여유 **343 MiB**(48Gi 중 47Gi 사용). 파일 삭제 없이 로컬 `/tmp/taptionplan-dd/DEV1223A01` 및 `/tmp/taptionplan-validation/DEV1223A01`을 사용함. 푸시·서버 배포·TestFlight·파일 삭제 미실행.
 
 ### DOC1223A01 · main 동기화와 검증 대상 대조 (2026-12-23, Git)
 

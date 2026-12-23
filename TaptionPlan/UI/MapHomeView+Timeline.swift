@@ -15,6 +15,8 @@ extension MapHomeView {
             return playbackProgress.selectedMinute
         }
         nonmutating set {
+            guard playbackProgress.rawSelectedMinute != newValue
+                    || playbackProgress.selectedMinute != newValue else { return }
             playbackProgress.rawSelectedMinute = newValue
             playbackProgress.selectedMinute = newValue
             // 핸들·재생이 보여 주는 시각의 AI 말풍선을 고른다(BUB1110A02). 같은 분이면 아무것도 안 한다.
@@ -71,11 +73,11 @@ extension MapHomeView {
         )
     }
 
-    /// 시간 막대에 무늬로 표시할 회의 구간. 일정이나 그날 기록이 바뀔 때만 다시 계산한다.
+    /// 시간 막대에 무늬로 표시할 회의 구간. 일정이나 날짜가 바뀔 때만 다시 계산한다.
     var meetingRailSpans: [Range<Int>] {
         let dayStart = Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate)
         let events = model.snapshot.calendarEvents
-        let key = "\(dayStart.timeIntervalSinceReferenceDate)|\(events.count)|\(currentDayDataSnapshot?.sourceRevision ?? 0)"
+        let key = "\(dayStart.timeIntervalSinceReferenceDate)|\(events.count)|\(events.first?.id ?? "")|\(events.last?.id ?? "")"
         return meetingRailSpansMemo.value(for: key) {
             MapHomeMeetingPolicy.minuteSpans(events: events, dayStart: dayStart)
         }

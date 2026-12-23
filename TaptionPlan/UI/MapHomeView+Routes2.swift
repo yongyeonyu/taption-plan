@@ -23,17 +23,9 @@ extension MapHomeView {
     }
 
     var transitBoardingReadings: [SensorReading] {
-        var seen = Set<UUID>()
-        return (
-            routeReadings
-                + homeLiveRoute.readings
-                + (homeLatestReading.map { [$0] } ?? [])
+        Self.normalizedTransitBoardingReadings(
+            stored: routeReadings, live: homeLiveRoute.readings, latest: homeLatestReading
         )
-        .filter {
-            RouteTimelineTimestamp.isValid($0.timestamp)
-                && seen.insert($0.id).inserted
-        }
-        .sorted { $0.timestamp < $1.timestamp }
     }
 
     var transitBoardingCandidates: [TransitBoardingCandidate] {
@@ -58,10 +50,11 @@ extension MapHomeView {
         )
         let step = MapHomeTransitBoardingRefreshPolicy.cutoffBucket(cutoff)
         // 분이 바뀔 때마다 후보를 다시 찾으면 한 번에 50ms씩 메인 스레드를 막았다. 같은 묶음 안에서는 이전 값을 먼저 보여 주고
-        // 새 분의 값은 뒤에서 만든다(ARC1030A01). 하루 기록 정리도 묶음이 바뀔 때만 한다.
-        let readings = transitBoardingReadingsMemo.value(
-            for: readingsSignature(sourceRevision: group.readingsRevision)
-        ) { transitBoardingReadings }
+        // 새 분의 값은 뒤에서 만든다(ARC1030A01). 하루 기록 정리도 과거 날짜에서는 백그라운드로 미룬다.
+        let stored = routeReadings
+        let live = homeLiveRoute.readings
+        let latest = homeLatestReading
+        let readingsSignature = readingsSignature(sourceRevision: group.readingsRevision)
         // 진단 기록은 재생 중이 아닐 때 그 자리 계산분에만 남긴다(기록용 계산도 하루 기록을 여러 번 훑는다).
         let isPlaying = isDayPlaybackRunning
         transitBoardingDerived.onFresh = { candidates in
@@ -69,6 +62,9 @@ extension MapHomeView {
             guard isHomeLive, group.day == Calendar.autoupdatingCurrent.startOfDay(for: model.selectedDate) else { return }
             AssistantBoardingCandidates.current = candidates
             guard !isPlaying else { return }
+            let readings = transitBoardingReadingsMemo.value(for: readingsSignature) {
+                Self.normalizedTransitBoardingReadings(stored: stored, live: live, latest: latest)
+            }
             var fields = transitBoardingDiagnostics(
                 readings: readings,
                 registeredLocations: registeredLocations,
@@ -90,7 +86,8 @@ extension MapHomeView {
         return transitBoardingDerived.value(group: group, step: step, placeholder: placeholder, onReset: {
             AssistantBoardingCandidates.current = []
         }) {
-            TransitBoardingCandidateEngine.candidates(
+            let readings = Self.normalizedTransitBoardingReadings(stored: stored, live: live, latest: latest)
+            return TransitBoardingCandidateEngine.candidates(
                 readings: readings,
                 registeredLocations: registeredLocations,
                 nearbyPlaces: nearbyPlaces,
@@ -936,26 +933,28 @@ extension MapHomeView {
         )
         dayReadingsCache.invalidate()
         dayDataSnapshot = dayData
-        reportInitialMapShellReadyIfNeeded(for: model.selectedDate)
         #if DEBUG || BENCH
         MapHomePerfBench.stage(isPreview ? "day_snapshot_preview" : "day_snapshot_loaded")
         #endif
         routeActualIndex = nil
-        dayDataIsPreview = showsCachedPreview
+        if dayDataIsPreview != showsCachedPreview { dayDataIsPreview = showsCachedPreview }
         // 저장해 둔 오늘은 미리 보기 표시가 켜진 뒤에야 준비된 것으로 본다.
         reportInitialMapShellReadyIfNeeded(for: model.selectedDate)
-        let merged = MapHomeRouteReadingsPolicy.merging(
+        let merged = Self.fastMergedDayReadings(
             existing: routeReadings,
             loaded: dayData.readings,
             in: TimeSpan(start: dayStart, end: dayEnd),
             replacingPhotoLocations: dayData.isComplete
         )
-        routeReadingsLoadState = isPreview ? .loading(dayStart) : dayData.isComplete
-            ? .loaded(dayStart)
-            : .failed(dayStart)
+        let nextLoadState: MapHomeRouteReadingsLoadState = isPreview ? .loading(dayStart)
+            : dayData.isComplete ? .loaded(dayStart) : .failed(dayStart)
+        if routeReadingsLoadState != nextLoadState { routeReadingsLoadState = nextLoadState }
         if merged != routeReadings {
             routeReadings = merged
             transitBoardingReadingsRevision &+= 1
+        }
+        if !showsCachedPreview, dayData.isComplete, photosNeedReadingRetry {
+            Task { await loadPhotoMoments(asksPermission: false) }
         }
         if showsCachedPreview {
             refreshTimeRailSegments()

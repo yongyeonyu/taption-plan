@@ -194,7 +194,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
                 return MapViewpoint(center: center, distance: frame.cameraDistance,
                     zoom: min(20, max(2, MLNZoomLevelForAltitude(frame.cameraDistance, pitch, center.latitude, size))))
             }
-            pendingViews = Self.mapPlan(views, size: size)[...]
+            pendingViews = Self.mapPlan(views, size: size, snapshotScale: snapshotScale)[...]
             prefetchNext()
         } else { try await prepareMap() }
         if let opening = Self.openingBackground(frames), steps.first?.photo == nil {
@@ -407,15 +407,45 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     // 북쪽이 위인 평면 지도는 한 장만 조금 넓게 그린 뒤 실제 카메라 위치에 맞춰 잘라 쓴다.
     // 화면이 이 범위를 벗어나거나 글자 배율이 크게 달라지면 즉시 새 지도를 받는다.
+    private struct MapSurface: Sendable {
+        let data: Data
+        let width: Int
+        let height: Int
+        let bytesPerRow: Int
+
+        func makeImage(colorSpace: CGColorSpace) -> UIImage? {
+            guard let provider = CGDataProvider(data: data as CFData),
+                  let cgImage = CGImage(
+                      width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                      bytesPerRow: bytesPerRow, space: colorSpace,
+                      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+                      provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent
+                  ) else { return nil }
+            return UIImage(cgImage: cgImage)
+        }
+    }
+
+    private struct PreparedMap: Sendable {
+        let image: UIImage?
+        let surface: MapSurface?
+    }
+
+    nonisolated static func snapshotScale(size: CGSize, scale: CGFloat = 3) -> CGFloat {
+        let pixelWidth = (size.width * scale).rounded()
+        let pixelHeight = (size.height * scale).rounded()
+        return pixelWidth * 2 <= 4096 && pixelHeight * 2 <= 4096 ? 2.0 : 1.5
+    }
+
+    private var snapshotScale: CGFloat { Self.snapshotScale(size: size, scale: scale) }
     private var usesProjectedMap: Bool { pitch == 0 && heading == 0 }
     private var projectedMap: (center: CLLocationCoordinate2D, zoom: Double, fallback: UIImage?)?
     private var projectedRect = CGRect.zero
     private var facing = PlaybackVideoFacing()
-    private var mapSurface: CGContext?
+    private var mapSurface: MapSurface?
 
     // BGRA 네 채널을 같은 순서로 보간한다. 카메라가 보는 사각형만 읽고 출력 버퍼에 쓴다.
     private func copyViewport(to buffer: CVPixelBuffer) -> Bool {
-        guard projectedMap != nil, let source = mapSurface, let base = source.data,
+        guard projectedMap != nil, let source = mapSurface,
               let output = CVPixelBufferGetBaseAddress(buffer),
               projectedRect.width > 0, projectedRect.height > 0 else { return false }
         let xScale = CGFloat(source.width) / projectedRect.width
@@ -425,27 +455,45 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         let width = min(source.width - x, Int((size.width * xScale).rounded()))
         let height = min(source.height - y, Int((size.height * yScale).rounded()))
         guard width > 0, height > 0 else { return false }
-        var region = vImage_Buffer(data: base.advanced(by: y * source.bytesPerRow + x * 4),
-                                   height: vImagePixelCount(height), width: vImagePixelCount(width),
-                                   rowBytes: source.bytesPerRow)
-        var dest = vImage_Buffer(data: output, height: vImagePixelCount(CVPixelBufferGetHeight(buffer)),
-                                 width: vImagePixelCount(CVPixelBufferGetWidth(buffer)),
-                                 rowBytes: CVPixelBufferGetBytesPerRow(buffer))
-        return vImageScale_ARGB8888(&region, &dest, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+        return source.data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return false }
+            var region = vImage_Buffer(
+                data: UnsafeMutableRawPointer(mutating: base.advanced(by: y * source.bytesPerRow + x * 4)),
+                height: vImagePixelCount(height), width: vImagePixelCount(width),
+                rowBytes: source.bytesPerRow
+            )
+            var dest = vImage_Buffer(
+                data: output, height: vImagePixelCount(CVPixelBufferGetHeight(buffer)),
+                width: vImagePixelCount(CVPixelBufferGetWidth(buffer)),
+                rowBytes: CVPixelBufferGetBytesPerRow(buffer)
+            )
+            return vImageScale_ARGB8888(&region, &dest, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+        }
     }
 
     nonisolated static func mapRect(center: CLLocationCoordinate2D, zoom: Double,
                                      target: CLLocationCoordinate2D, targetZoom: Double,
-                                     size: CGSize) -> CGRect? {
+                                     size: CGSize, snapshotScale: CGFloat? = nil) -> CGRect? {
+        let multiplier = snapshotScale ?? self.snapshotScale(size: size)
         let ratio = exp2(targetZoom - zoom)
         guard ratio >= 0.72, ratio <= 1.6 else { return nil }
         let offset = projectedOffset(target, from: center, zoom: targetZoom)
         let dx = offset.x, dy = offset.y
-        let width = size.width * 1.5 * ratio
-        let height = size.height * 1.5 * ratio
+        let width = size.width * multiplier * ratio
+        let height = size.height * multiplier * ratio
         let rect = CGRect(x: (size.width - width) / 2 - dx, y: (size.height - height) / 2 - dy,
                           width: width, height: height)
         return rect.contains(CGRect(origin: .zero, size: size)) ? rect : nil
+    }
+
+    nonisolated static func overlayProject(
+        _ point: CLLocationCoordinate2D, center: CLLocationCoordinate2D, zoom: Double,
+        projectedRect rect: CGRect, size: CGSize, snapshotScale: CGFloat? = nil
+    ) -> CGPoint {
+        let multiplier = snapshotScale ?? self.snapshotScale(size: size)
+        let ratio = rect.width / (size.width * multiplier)
+        let delta = projectedOffset(point, from: center, zoom: zoom)
+        return CGPoint(x: rect.midX + delta.x * ratio, y: rect.midY + delta.y * ratio)
     }
 
     /// 지도 자르기와 경로·마커 배치에 같은 웹 메르카토르 변환을 사용한다.
@@ -466,14 +514,15 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     }
 
     // 앞쪽 카메라를 중심으로 잡아도 첫 화면부터 빠짐없이 덮는 경우에만 범위를 늘린다.
-    nonisolated static func mapPlan(_ views: [MapViewpoint], size: CGSize) -> [MapViewpoint] {
+    nonisolated static func mapPlan(_ views: [MapViewpoint], size: CGSize, snapshotScale: CGFloat? = nil) -> [MapViewpoint] {
+        let multiplier = snapshotScale ?? self.snapshotScale(size: size)
         var plan = [MapViewpoint]()
         var start = 0
         while start < views.count {
             func end(_ view: MapViewpoint) -> Int {
                 var i = start
                 while i < views.count, mapRect(center: view.center, zoom: view.zoom,
-                    target: views[i].center, targetZoom: views[i].zoom, size: size) != nil { i += 1 }
+                    target: views[i].center, targetZoom: views[i].zoom, size: size, snapshotScale: multiplier) != nil { i += 1 }
                 return i
             }
             var best = views[start]
@@ -491,7 +540,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
     }
 
     private var pendingViews = ArraySlice<MapViewpoint>()
-    private var upcoming: (view: MapViewpoint, task: Task<UIImage, Error>)?
+    private var upcoming: (view: MapViewpoint, task: Task<PreparedMap, Error>)?
     #if BENCH
     private static let collectTiming = true
     #elseif DEBUG
@@ -513,16 +562,21 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
 
     private func prefetchNext() {
         guard let view = pendingViews.popFirst() else { return }
+        let bgColor = backgroundColor.cgColor
+        let colorSpace = bitmapSpace
         upcoming = (view, Task { @MainActor [weak self] in
             guard let self else { throw CancellationError() }
-            return try await self.stillMap(at: view.center, distance: view.distance, zoom: view.zoom)
+            let image = try await self.stillMap(at: view.center, distance: view.distance, zoom: view.zoom)
+            let surface = await Self.makeMapSurface(image, backgroundColor: bgColor, colorSpace: colorSpace)
+            return PreparedMap(image: surface == nil ? image : nil, surface: surface)
         })
     }
 
     private func projectMap(at coordinate: CLLocationCoordinate2D, distance: Double) async throws {
         let zoom = min(20, max(2, MLNZoomLevelForAltitude(distance, pitch, coordinate.latitude, size)))
+        let snapshotScale = self.snapshotScale
         if let map = projectedMap,
-           let rect = Self.mapRect(center: map.center, zoom: map.zoom, target: coordinate, targetZoom: zoom, size: size) {
+           let rect = Self.mapRect(center: map.center, zoom: map.zoom, target: coordinate, targetZoom: zoom, size: size, snapshotScale: snapshotScale) {
             projectedRect = rect
             return
         }
@@ -532,14 +586,14 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         defer { mapWait += ProcessInfo.processInfo.systemUptime - start }
         mapCount += 1
         if let next = upcoming {
-            let image = try await withTaskCancellationHandler {
+            let prepared = try await withTaskCancellationHandler {
                 try await next.task.value
             } onCancel: { next.task.cancel() }
             upcoming = nil
             if let rect = Self.mapRect(center: next.view.center, zoom: next.view.zoom,
-                                        target: coordinate, targetZoom: zoom, size: size) {
-                mapSurface = makeMapSurface(image)
-                projectedMap = (next.view.center, next.view.zoom, mapSurface == nil ? image : nil)
+                                        target: coordinate, targetZoom: zoom, size: size, snapshotScale: snapshotScale) {
+                mapSurface = prepared.surface
+                projectedMap = (next.view.center, next.view.zoom, prepared.image)
                 projectedRect = rect
                 prefetchNext()
                 return
@@ -547,9 +601,15 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             pendingViews = []
         }
         let image = try await stillMap(at: coordinate, distance: distance, zoom: zoom)
-        mapSurface = makeMapSurface(image)
-        projectedMap = (coordinate, zoom, mapSurface == nil ? image : nil)
-        projectedRect = CGRect(origin: .zero, size: size).insetBy(dx: -size.width / 4, dy: -size.height / 4)
+        let surface = await Self.makeMapSurface(image, backgroundColor: backgroundColor.cgColor, colorSpace: bitmapSpace)
+        mapSurface = surface
+        projectedMap = (coordinate, zoom, surface == nil ? image : nil)
+        projectedRect = CGRect(
+            x: size.width * (1 - snapshotScale) / 2,
+            y: size.height * (1 - snapshotScale) / 2,
+            width: size.width * snapshotScale,
+            height: size.height * snapshotScale
+        )
     }
 
     private func stillMap(at coordinate: CLLocationCoordinate2D, distance: Double, zoom: Double) async throws -> UIImage {
@@ -559,8 +619,10 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             try Data(style.json.utf8).write(to: url, options: .atomic)
             snapshotStyleURL = url
         }
+        let snapshotScale = self.snapshotScale
         let camera = MLNMapCamera(lookingAtCenter: coordinate, altitude: distance, pitch: pitch, heading: heading)
-        let options = MLNMapSnapshotOptions(styleURL: snapshotStyleURL, camera: camera, size: CGSize(width: size.width * 1.5, height: size.height * 1.5))
+        let options = MLNMapSnapshotOptions(styleURL: snapshotStyleURL, camera: camera,
+                                            size: CGSize(width: size.width * snapshotScale, height: size.height * snapshotScale))
         options.zoomLevel = zoom
         options.scale = scale
         options.showsLogo = false
@@ -597,17 +659,29 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         return image
     }
 
-    private func makeMapSurface(_ image: UIImage) -> CGContext? {
-        // 지도 원본을 한 번만 영상 버퍼와 같은 색 공간·바이트 순서로 풀어 둔다.
-        guard let source = image.cgImage, image.imageOrientation == .up,
-              let surface = CGContext(data: nil, width: source.width, height: source.height,
-                  bitsPerComponent: 8, bytesPerRow: 0, space: bitmapSpace,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        else { return nil }
-        surface.setFillColor(backgroundColor.cgColor)
-        surface.fill(CGRect(x: 0, y: 0, width: source.width, height: source.height))
-        surface.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
-        return surface
+    @concurrent nonisolated private static func makeMapSurface(
+        _ image: UIImage, backgroundColor: CGColor, colorSpace: CGColorSpace
+    ) async -> MapSurface? {
+        // 지도 원본을 백그라운드에서 영상 버퍼와 같은 색 공간·바이트 순서로 풀어 둔다.
+        guard let source = image.cgImage, image.imageOrientation == .up else { return nil }
+        let width = source.width
+        let height = source.height
+        let bytesPerRow = ((width * 4) + 63) & ~63
+        var data = Data(count: bytesPerRow * height)
+        let ok = data.withUnsafeMutableBytes { raw -> Bool in
+            guard let base = raw.baseAddress,
+                  let surface = CGContext(
+                      data: base, width: width, height: height,
+                      bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: colorSpace,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+                  )
+            else { return false }
+            surface.setFillColor(backgroundColor)
+            surface.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            surface.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return ok ? MapSurface(data: data, width: width, height: height, bytesPerRow: bytesPerRow) : nil
     }
 
     private func finishSnapshot(_ job: MLNMapSnapshotter, image: UIImage?) {
@@ -837,7 +911,7 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
             fixedBackground.draw(in: bounds, blendMode: .copy, alpha: 1)
         } else if let projectedMap {
             if !wroteMap {
-                let fallback = projectedMap.fallback ?? mapSurface?.makeImage().map { UIImage(cgImage: $0) }
+                let fallback = projectedMap.fallback ?? mapSurface?.makeImage(colorSpace: bitmapSpace)
                 fallback?.draw(in: projectedRect)
             }
             if keepBackground {
@@ -862,10 +936,10 @@ final class MapHomePlaybackVideoRenderer: NSObject, @preconcurrency MLNMapViewDe
         #endif
         if let overlay, let projectedMap {
             let rect = projectedRect
-            let ratio = rect.width / (size.width * 1.5)
+            let snapScale = snapshotScale
             func project(_ point: CLLocationCoordinate2D) -> CGPoint {
-                let delta = Self.projectedOffset(point, from: projectedMap.center, zoom: projectedMap.zoom)
-                return CGPoint(x: rect.midX + delta.x * ratio, y: rect.midY + delta.y * ratio)
+                Self.overlayProject(point, center: projectedMap.center, zoom: projectedMap.zoom,
+                                    projectedRect: rect, size: size, snapshotScale: snapScale)
             }
             overlay.drawBelowMarker(atSecond: videoSeconds, project: project, size: size, context: context)
             #if BENCH

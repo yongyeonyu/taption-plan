@@ -253,6 +253,42 @@ final class TravelMapVideoRenderTests: XCTestCase {
         }
     }
 
+    func testPlaybackWriterQueueCancelAndPostFinishErrorPropagation() async throws {
+        let cancelURL = FileManager.default.temporaryDirectory.appendingPathComponent("cancel-queue-\(UUID().uuidString).mp4")
+        addTeardownBlock { try? FileManager.default.removeItem(at: cancelURL) }
+        let writer = try MapHomePlaybackVideoWriter(
+            url: cancelURL, width: 108, height: 192, fps: 60, codec: .hevc, bitRate: 1_500_000, optimizeDayHEVC: true
+        )
+        for index in 0..<12 {
+            let buffer = try writer.makeBuffer()
+            try fillVideoFrame(buffer, gray: UInt8((index * 17) % 256))
+            try await writer.append(buffer, frameIndex: index, allowLookahead: true)
+        }
+        await writer.cancel()
+        do {
+            try await writer.append(try writer.makeBuffer(), frameIndex: 12, allowLookahead: true)
+            XCTFail("취소 뒤 프레임 추가가 성공하면 안 된다")
+        } catch is CancellationError {}
+        do {
+            try await writer.finish()
+            XCTFail("취소 뒤 완료가 성공하면 안 된다")
+        } catch is CancellationError {}
+
+        let finishURL = FileManager.default.temporaryDirectory.appendingPathComponent("finish-queue-\(UUID().uuidString).mp4")
+        addTeardownBlock { try? FileManager.default.removeItem(at: finishURL) }
+        let finishedWriter = try MapHomePlaybackVideoWriter(
+            url: finishURL, width: 108, height: 192, fps: 60, codec: .h264, bitRate: 1_500_000, fastAVC: true
+        )
+        let buffer = try finishedWriter.makeBuffer()
+        try fillVideoFrame(buffer, gray: 180)
+        try await finishedWriter.append(buffer, frameIndex: 0, allowLookahead: true)
+        try await finishedWriter.finish()
+        do {
+            try await finishedWriter.append(buffer, frameIndex: 1, allowLookahead: true)
+            XCTFail("완료 뒤 프레임 추가가 성공하면 안 된다")
+        } catch {}
+    }
+
     private func fillVideoFrame(_ pixels: CVPixelBuffer, gray: UInt8) throws {
         XCTAssertEqual(CVPixelBufferLockBaseAddress(pixels, []), kCVReturnSuccess)
         defer { CVPixelBufferUnlockBaseAddress(pixels, []) }

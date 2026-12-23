@@ -185,6 +185,71 @@ extension MapHomeView {
         }
         setMapPosition(.region(region))
     }
+
+    nonisolated static func normalizedTransitBoardingReadings(
+        stored: [SensorReading],
+        live: [SensorReading],
+        latest: SensorReading?
+    ) -> [SensorReading] {
+        if live.isEmpty, latest == nil {
+            var isOrdered = true
+            var previous: SensorReading?
+            for reading in stored {
+                guard RouteTimelineTimestamp.isValid(reading.timestamp) else {
+                    isOrdered = false
+                    break
+                }
+                if let previous, previous.timestamp >= reading.timestamp {
+                    isOrdered = false
+                    break
+                }
+                previous = reading
+            }
+            if isOrdered { return stored }
+        }
+        var seen = Set<UUID>()
+        return (stored + live + (latest.map { [$0] } ?? []))
+            .filter {
+                RouteTimelineTimestamp.isValid($0.timestamp)
+                    && seen.insert($0.id).inserted
+            }
+            .sorted { $0.timestamp < $1.timestamp }
+    }
+
+    static func fastMergedDayReadings(
+        existing: [SensorReading],
+        loaded: [SensorReading],
+        in span: TimeSpan,
+        replacingPhotoLocations: Bool
+    ) -> [SensorReading] {
+        if existing.isEmpty {
+            if loaded.isEmpty { return [] }
+            var isAlreadyNormalized = true
+            var previous: SensorReading?
+            for reading in loaded {
+                guard RouteTimelineTimestamp.isValid(reading.timestamp),
+                      span.contains(reading.timestamp) else {
+                    isAlreadyNormalized = false
+                    break
+                }
+                if let previous,
+                   previous.timestamp > reading.timestamp
+                    || (previous.timestamp == reading.timestamp
+                        && previous.id.uuidString >= reading.id.uuidString) {
+                    isAlreadyNormalized = false
+                    break
+                }
+                previous = reading
+            }
+            if isAlreadyNormalized { return loaded }
+        }
+        return MapHomeRouteReadingsPolicy.merging(
+            existing: existing,
+            loaded: loaded,
+            in: span,
+            replacingPhotoLocations: replacingPhotoLocations
+        )
+    }
 }
 
 extension MapHomeView {
