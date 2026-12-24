@@ -611,6 +611,17 @@
 
 ## 검증 기록
 
+### CIF1224A01 · `SensorTimelineRefreshTests` 배경 역지오코딩 경쟁 차단으로 원격 CI 결정성 확보 (2026-12-24, 지정 시뮬레이터·원격 CI)
+
+- **원인**: 원격 CI `51465979885`(`af1aedaa`)에서 `architecture`·`relay`·`app`·`packages` 4/5 통과 후 `app-tests` 3,748건 중 `SensorTimelineRefreshTests.testSameDayRunsTwiceWithTheSameResult` 1건 실패(1회 `머무름`, 2회 `경상북도`). `PlaceNameResolver(lookup:)`로 외부 역지오코딩을 꺼 두었지만 `AppModel.scheduleStayPlaceNameLookup`이 배경 `NLENearbyPlaceNames.names`를 실행해 CI 러너의 역지오코딩 캐시를 2회차 직전에 채움.
+- **수정**:
+  - `TaptionPlan/Core/AppleTransportContextService.swift`: `PlaceNameResolver.hasCustomLookup`(`nonisolated let`, `lookup != nil`) 추가.
+  - `TaptionPlan/UX/AppModel+RecordNaming.swift`: `scheduleStayPlaceNameLookup`에서 `hasCustomLookup`이면 배경 지도/주소 조회 생략.
+  - `TaptionPlanTests/SensorTimelineRefreshTests.swift`: `makeHarness` 시작 시 `NLENearbyPlaceNames.removeStored()` 호출로 선행 시험 잔여 캐시 차단.
+- **검증**:
+  - 지정 시뮬레이터(`BOKKI-STL`, `SensorTimelineRefreshTests`): **13/13 통과** (실패 0, 건너뜀 0).
+  - `architecture-metrics.py --check` 통과, `check-app-engine-import-boundary.sh` 통과.
+
 ### BYO1224A02 · App Attest `production` 배포 IPA 서명 권한 검증 및 피클 브라우저 MCP 한국어 안내 보강 (2026-12-24, 로컬 Release 아카이브·익스포트·지정 시뮬레이터·서버 시험)
 
 - **권한·안내 반영**:

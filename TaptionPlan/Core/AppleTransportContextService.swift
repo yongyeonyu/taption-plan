@@ -6,9 +6,11 @@ import TaptionPlanCore
 actor PlaceNameResolver {
     /// TST1201A01: 시험이 주소 찾기를 바꿔 끼운다(실제 `CLGeocoder`는 망 응답에 따라 이름이 달라져 같은 날 두 번 돌린 결과가 어긋났다).
     private let lookup: (@Sendable (Double, Double) async -> String?)?
+    nonisolated let hasCustomLookup: Bool
 
     init(lookup: (@Sendable (Double, Double) async -> String?)? = nil) {
         self.lookup = lookup
+        self.hasCustomLookup = lookup != nil
     }
 
     func displayName(

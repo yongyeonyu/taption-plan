@@ -109,6 +109,7 @@ final class SensorTimelineRefreshTests: XCTestCase {
     }
 
     private func makeHarness(_ snapshot: TaptionDataSnapshot, health: HealthStub? = nil) throws -> Harness {
+        NLENearbyPlaceNames.removeStored()
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("taption-refresh-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

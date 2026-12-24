@@ -36,6 +36,8 @@ extension AppModel {
     }
 
     func scheduleStayPlaceNameLookup(asOf now: Date) {
+        // CIF1224A01: 시험이 PlaceNameResolver를 교체해 외부 역지오코딩을 껐으면 배경 지도/주소 조회도 생략한다.
+        guard !placeNameResolver.hasCustomLookup else { return }
         let points = StayPlaceNaming.pointsNeedingNames(
             snapshot.actuals, places: snapshot.places, known: NLENearbyPlaceNames.storedCandidates.mapValues { $0.first?.name ?? "" }, asOf: now
         )
