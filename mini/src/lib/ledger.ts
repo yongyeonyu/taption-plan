@@ -23,7 +23,9 @@ export type ExpenseInput = { date: string; amount: string | number; category: st
 export function readExpense(tripId: string, input: ExpenseInput, id: string): Expense | { error: 'bad_amount' | 'bad_date' } {
   const amount = typeof input.amount === 'number' ? input.amount : Number(String(input.amount).replace(/[,\s원]/g, ''));
   if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000_000) return { error: 'bad_amount' };
-  if (!DATE.test(input.date) || Number.isNaN(Date.parse(`${input.date}T00:00:00Z`))) return { error: 'bad_date' };
+  if (!DATE.test(input.date)) return { error: 'bad_date' };
+  const date = new Date(`${input.date}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== input.date) return { error: 'bad_date' };
   const category = (CATEGORIES as readonly string[]).includes(input.category) ? (input.category as Category) : 'other';
   return { id, tripId, date: input.date, amount, category, memo: scrubMemo(input.memo ?? '') };
 }
@@ -57,7 +59,7 @@ export function summarize(expenses: Expense[], settings: LedgerSettings): Summar
 
 const cell = (value: string | number) => {
   let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; // 표 프로그램이 수식으로 읽지 않게
+  if (/^[=+\-@'\t\r]/.test(text)) text = `'${text}`; // 표 프로그램이 수식으로 읽지 않게
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 /** CSV 내보내기(엑셀이 한글을 읽도록 BOM을 붙인다). */
@@ -70,10 +72,13 @@ export function toCsv(expenses: Expense[]): string {
 /** CSV 가져오기(이 앱이 내보낸 모양). 읽지 못한 줄 수를 함께 돌려준다. */
 export function fromCsv(text: string, tripId: string, newId: () => string): { expenses: Expense[]; skipped: number } {
   const label = new Map(Object.entries(CATEGORY_LABEL).map(([k, v]) => [v, k as Category]));
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
   const expenses: Expense[] = [];
   let skipped = 0;
-  for (const line of lines.slice(1)) {
+  let header = true;
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    if (header) { header = false; continue; }
     const cols = parseLine(line);
     const found = readExpense(tripId, { date: cols[0] ?? '', amount: cols[1] ?? '', category: label.get(cols[2] ?? '') ?? 'other', memo: (cols[3] ?? '').replace(/^'/, '') }, newId());
     if ('error' in found) skipped++; else expenses.push(found);

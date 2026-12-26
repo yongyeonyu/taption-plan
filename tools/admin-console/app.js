@@ -758,7 +758,6 @@ $("restoreReset").addEventListener("click", async () => {
 
 // ---- API 키(KEY1121A01) ----
 // 서버는 원문을 주지 않는다(masked만). 입력 칸은 보낸 뒤 바로 비운다.
-const EXPIRY_LABEL = { expired: "만료됨", soon7: "7일 이내", soon30: "30일 이내", ok: "여유", none: "만료일 없음" };
 const expiryText = (key) => {
   const { state, days } = key.expiry;
   if (state === "none") return "만료일 없음";
