@@ -303,6 +303,17 @@ final class AppModelBackupConnectionTests: XCTestCase {
         XCTAssertEqual(c4, 3, "백업 삭제는 로컬 데이터를 건드리지 않는다")
     }
 
+    func testFailedPendingWritePreventsStoreReload() async throws {
+        let model = try makeHarness().model
+        model.repositoryWriteTask = Task { false }
+        let revision = model.backupRestoreRevision
+        do {
+            try await model.reloadSnapshotAfterStoreChange()
+            XCTFail("저장 실패 뒤 메모리 기록을 덮으면 안 된다")
+        } catch TaptionBackupError.pendingLocalChanges {}
+        XCTAssertEqual(model.backupRestoreRevision, revision)
+    }
+
     func testChangingThePasswordKeepsOldBackupsReadableOnlyWithTheOldOne() async throws {
         let harness = try makeHarness()
         let model = harness.model
@@ -315,6 +326,8 @@ final class AppModelBackupConnectionTests: XCTestCase {
         await model.backUpNow(password: "739104", now: date(2026, 10, 20))
         let refused = model.lastBackupReport?.items.first { $0.name == "2026-10" }
         XCTAssertEqual(refused?.kind, .rejected)
+        XCTAssertEqual(model.lastBackupReport?.succeeded, false)
+        XCTAssertEqual(model.securityStatus.latestSuccessfulBackupDate, date(2026, 10, 19))
         // 엔진 오류 이름(`passwordDiffersFromExistingBackup(...)`)이 그대로 보이지 않고 사용자 문장이 보인다(REV1117A03).
         XCTAssertEqual(refused?.detail, TaptionBackupError.passwordDiffersFromExistingBackup("2026-10.taptionbackup").userMessage)
         await model.restoreBackup(.month(TaptionBackupMonth(year: 2026, month: 10)), password: "739104")

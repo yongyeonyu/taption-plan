@@ -245,7 +245,7 @@ extension AppModel {
         AppModel.live = self
         await SiriInbox.drain(into: self)
         // 여행이 없어 보류했던 항공 알림을 다시 붙인다(FLT1119A01).
-        await FlightInbox.drain(into: self)
+        if TravelFeature.isEnabled { await FlightInbox.drain(into: self) }
         await FlightShareIntake.drain(into: self)
         await syncFlightBriefings()
         #if DEBUG
@@ -488,14 +488,16 @@ extension AppModel {
         // 읽는 사이 편집이 들어오면 메모리를 덮지 않고, 그 편집이 저장된 뒤 다시 읽는다(REV1110A04).
         var prepared = TaptionDataSnapshot.empty
         for attempt in 1...3 {
-            _ = await repositoryWriteTask?.result
+            try await waitForPendingRepositoryWrite()
             let revision = snapshotRevision
+            let sequence = repositoryWriteSequence
             let loaded = try await repository.load()
             prepared = try await Self.preparedLoadedSnapshotInBackground(loaded)
-            if revision == snapshotRevision { break }
+            if revision == snapshotRevision && sequence == repositoryWriteSequence { break }
             TaptionDiagnosticsLog.record(
                 "store_reload_raced_edit", fields: ["attempt": String(attempt)]
             )
+            if attempt == 3 { throw TaptionBackupError.pendingLocalChanges }
         }
         snapshot = prepared
         selectedScale = TimeScale(timelineLevel: prepared.settings.startScale).scheduleEquivalent

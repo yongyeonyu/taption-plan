@@ -136,6 +136,19 @@ final class PlaceStayMergeEngineTests: XCTestCase {
         XCTAssertEqual(bridged([silentReading(0), silentReading(165)], motion: [still]).count, 1)
     }
 
+    func testSilentStayUsesContinuousWalkingAndDistinctStationaryTime() {
+        func activity(_ motion: MotionKind, _ from: Double, _ to: Double) -> MotionActivityRecord {
+            MotionActivityRecord(span: TimeSpan(start: start.addingTimeInterval(from * 60),
+                                                end: start.addingTimeInterval(to * 60)),
+                                 motion: motion, confidence: .high)
+        }
+        let samples = [silentReading(0), silentReading(6), silentReading(171)]
+        XCTAssertTrue(bridged(samples, motion: [activity(.running, 18, 26), activity(.walking, 10, 18)]).isEmpty)
+        XCTAssertEqual(bridged(samples, motion: [activity(.running, 19, 27), activity(.walking, 10, 18)]).count, 1)
+        let still = activity(.stationary, 0, 50)
+        XCTAssertTrue(bridged([silentReading(0), silentReading(165)], motion: [still, still]).isEmpty)
+    }
+
     func testSilenceIsNotBridgedWhenAwayTooLongOrDriven() {
         let there = [silentReading(0), silentReading(6), silentReading(171)]
         let drive = MotionActivityRecord(

@@ -1,6 +1,16 @@
 # TestFlight 자동 배포
 
-2026-12-24~26 기준(`BYO1224A02`): Apple Developer Portal에서 `com.taption.plan` App Attest 활성화·배포 프로파일 재발급을 마친 뒤, 로컬 `--no-upload --no-bump` Release 배포 `TaptionPlan.ipa`(`build 431` 유지)에서 `codesign --verify --deep --strict`, `com.apple.developer.devicecheck.appattest-environment = production`, `get-task-allow = false`, `beta-reports-active = true`, `PlanBYOADeviceEnabled = true`, `PlanBYOADeviceHost` 30자 주입, 5개 제품 번들 일치를 검증했다. **TestFlight `432` 업로드는 아직 하지 않았으며 최신 배포본은 `1.0 (431)`이다.**
+2026-12-27 빌드 435(`TFB1227A03`) 내부 배포 완료. 기본 기록·백업 보호와 Pro 구매·복원 안내를 개선하고 여행 계획을 제외했다. 아카이브·IPA 5개 제품 모두 1.0 (435). 07:30 KST 재조회에서 `VALID`·미만료·내부 그룹 연결·테스터 1명을 확인했다. 07:39 KST 앱 1.0과 기존 일회성 Pro 심사를 함께 접수했고 둘 다 `WAITING_FOR_REVIEW`다. 승인 후 자동 출시 설정 유지. 외부 베타 배포나 앱 공개를 뜻하지 않는다. 근거는 [검증 기록](../test.md)의 `RLS1227A01`과 `TFB1227A03`에 있다.
+
+2026-12-27 빌드 434(`TFB1227A02`) 내부 배포 완료. 코드 리뷰 수정과 사용자 지정 위치 아이콘 20개를 반영했다. 아카이브·IPA 5개 제품 모두 1.0 (434), 운영 App Attest 및 연결 설정 확인. 04:10 KST Apple 재조회에서 `VALID`·미만료·내부 그룹 연결·테스터 1명을 확인했다. 외부 베타는 변경하지 않았고 434 실기기 검증은 남아 있다.
+
+2026-12-27 빌드 433(`TFB1227A01`) 내부 배포 완료. 5개 번들 433, 운영 App Attest 및 BYOA 호스트 일치, Apple 처리 `VALID`·내부 그룹 연결·테스터 1명 확인. 아이폰 18 Pro Max에서 기존 관리 등록과 위임 화면 유지·취소·재진입을 확인했다. 자세한 결과는 `test.md` BYO1227A01 참조.
+
+2026-12-26 빌드 432(`TFB1226A01`) 내부 TestFlight 배포 완료. 아카이브와 IPA의 제품 번들 5개가 모두 432이며 App Store Connect에서 `VALID`·미만료·내부 그룹 연결·테스터 1명을 확인했다. 외부 베타 심사는 이번 배포 범위에 포함하지 않았다.
+
+앱 서명의 App Attest 값은 `production`이며 프로파일 허용 목록에 `production`이 있다. 기존 검사기는 프로파일 배열을 문자열과 비교해 미충족으로 표시했다. 별도로 서명과 프로파일 원본, BYOA 활성화 및 운영 호스트 일치를 검증했다. 실제 기기 연결 결과는 `test.md`의 TFB1226A01에 기록한다.
+
+2026-12-24~26 기준(`BYO1224A02`): Apple Developer Portal에서 `com.taption.plan` App Attest 활성화·배포 프로파일 재발급을 마친 뒤, 로컬 `--no-upload --no-bump` Release 배포 `TaptionPlan.ipa`(`build 431` 유지)에서 `codesign --verify --deep --strict`, `com.apple.developer.devicecheck.appattest-environment = production`, `get-task-allow = false`, `beta-reports-active = true`, `PlanBYOADeviceEnabled = true`, `PlanBYOADeviceHost` 30자 주입, 5개 제품 번들 일치를 검증했다. 당시 배포본은 431이었다.
 
 2026-12-23 빌드 431(`TFB1223A01`, 소스 `5ed35905`·번호 `15199019`)은 1.0 내부·외부 베타 배포 완료. 아카이브·IPA 5개 번들 모두 431, Apple 처리 `VALID`, 내부 테스터 1명 노출, 외부 `TP 지인 테스트` 연결과 `APPROVED`·`IN_BETA_TESTING` 재조회 완료. BYOA 기기 연결·호스트·운영 App Attest는 430과 동일하게 미충족이며, 실기기 431 설치·체험은 미검증이다.
 

@@ -21,19 +21,6 @@ extension TravelMode {
     }
 }
 
-extension TimeSpan {
-    /// 이 구간 안에서 `date`가 놓인 위치를 0...1로 자른 값.
-    func clampedFraction(of date: Date) -> CGFloat {
-        max(
-            0,
-            min(
-                1,
-                CGFloat(date.timeIntervalSince(start) / max(1, duration))
-            )
-        )
-    }
-}
-
 extension Array {
     /// `span`과 겹치는 항목만 시작 시각 순으로 돌려준다.
     func overlapping(

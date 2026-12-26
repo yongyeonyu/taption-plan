@@ -351,7 +351,8 @@ extension AppModel {
             now: now,
             plans: snapshot.plans.filter { $0.span.end > span.start && $0.span.start < span.end },
             goals: snapshot.plans.filter { GoalRecordPolicy.isGoal($0) && $0.span.end > span.start && $0.span.start < span.end },
-            tripStops: settings.travelPlanStops, tripItems: settings.travelTripItems ?? [],
+            tripStops: TravelFeature.isEnabled ? settings.travelPlanStops : [],
+            tripItems: TravelFeature.isEnabled ? settings.travelTripItems ?? [] : [],
             ledger: await assistantLedger(on: span),
             budget: calendar.isDate(day, inSameDayAs: now) ? assistantBudget(now: now, calendar: calendar) : nil
         )

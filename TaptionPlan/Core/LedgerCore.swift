@@ -307,12 +307,31 @@ final class LedgerBook {
 
     /// 원화 환산이 빈 외화 기록을 지금 환율로 채운다(가계부를 열 때).
     func fillMissingKRW() async {
-        for entry in entries where entry.amountKRW == nil {
-            guard let value = krw(entry.amount, currency: entry.currency) else { continue }
-            var filled = entry
-            filled.amountKRW = value
-            await save(filled)
+        guard entries.contains(where: { $0.amountKRW == nil }) else { return }
+        // 원화 금액만 바뀌므로 순서와 외화 배분은 같다. 저장 대기 중 바뀐 행을 옛 값으로 덮지 않게 한 번에 준비한다.
+        let covers = exchangeCovers()
+        let manual = manualRates
+        var changed = false
+        for index in entries.indices where entries[index].amountKRW == nil {
+            var filled = entries[index]
+            guard let rate = LedgerFX.krwPerUnit(filled.currency, table: fx, manual: manual, exchanges: exchanges) else { continue }
+            filled.applyCardBilling(filled.cardBilledKRW)
+            if filled.amountKRW == nil {
+                if let cover = covers[filled.id] {
+                    filled.amountKRW = LedgerExchangeLots.krw(amount: filled.amount, cover: cover, fallback: rate)
+                } else {
+                    filled.amountKRW = (rate * filled.amount).rounded()
+                }
+            }
+            guard let amount = filled.amountKRW, amount.isFinite,
+                  let record = entryRecord(filled, deleted: false) else { continue }
+            entries[index] = filled
+            if !memoryOnly { unsaved[record.kind + "|" + record.id] = record }
+            changed = true
         }
+        guard changed else { return }
+        revision += 1
+        await flushAndRefresh()
     }
 
     func setBudget(_ budget: LedgerBudget?, for id: String, period: String, category: LedgerCategory?) async {
@@ -466,12 +485,17 @@ final class LedgerBook {
         ))
     }
 
-    private func write(_ entry: LedgerEntry, deleted: Bool) async {
-        guard let body = try? JSONEncoder().encode(entry), let text = String(data: body, encoding: .utf8) else { return }
-        await persist(TaptionStoreRecord(
+    private func entryRecord(_ entry: LedgerEntry, deleted: Bool) -> TaptionStoreRecord? {
+        guard let body = try? JSONEncoder().encode(entry), let text = String(data: body, encoding: .utf8) else { return nil }
+        return TaptionStoreRecord(
             id: entry.id.uuidString, kind: Self.entryKind, start: entry.occurredAt, end: entry.occurredAt,
             updatedAt: .now, origin: entry.source == .manual ? .user : .imported, isDeleted: deleted, body: text
-        ))
+        )
+    }
+
+    private func write(_ entry: LedgerEntry, deleted: Bool) async {
+        guard let record = entryRecord(entry, deleted: deleted) else { return }
+        await persist(record)
     }
 
     /// 아직 저장하지 못한 행 수.
@@ -490,6 +514,10 @@ final class LedgerBook {
     func persist(_ record: TaptionStoreRecord) async {
         guard !memoryOnly else { return }
         unsaved[record.kind + "|" + record.id] = record
+        await flushAndRefresh()
+    }
+
+    private func flushAndRefresh() async {
         await flushUnsaved()
         if publishesLiveActivity { TravelBudgetLiveActivityController.shared.scheduleRefresh(book: self) }
     }

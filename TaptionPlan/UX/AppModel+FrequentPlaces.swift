@@ -598,18 +598,25 @@ extension AppModel {
     }
 
     func renameFrequentPlace(_ placeID: UUID, name: String) {
+        let icon = settings.frequentPlaces.first { $0.id == placeID }?.customIcon
+        updateFrequentPlaceLabel(placeID, name: name, icon: icon)
+    }
+
+    func updateFrequentPlaceLabel(_ placeID: UUID, name: String, icon: CustomPlaceIcon?) {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanName.isEmpty else { return }
-        guard let index = snapshot.settings.frequentPlaces.firstIndex(where: {
+        guard !cleanName.isEmpty, let index = snapshot.settings.frequentPlaces.firstIndex(where: {
             $0.id == placeID
-        }) else {
-            return
-        }
-        snapshot.settings.frequentPlaces[index].name = cleanName
-        snapshot.settings.frequentPlaces[index].updatedAt = .now
+        }) else { return }
+        var place = snapshot.settings.frequentPlaces[index]
+        let renamed = place.name != cleanName
+        if place.kind == .custom { place.customIcon = icon }
+        guard renamed || place.customIcon != snapshot.settings.frequentPlaces[index].customIcon else { return }
+        place.name = cleanName
+        place.updatedAt = .now
+        snapshot.settings.frequentPlaces[index] = place
         Task {
             await persist()
-            await refreshSensorTimeline(containing: selectedDate)
+            if renamed { await refreshSensorTimeline(containing: selectedDate) }
         }
     }
 

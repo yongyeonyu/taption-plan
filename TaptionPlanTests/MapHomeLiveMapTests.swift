@@ -1,3 +1,4 @@
+import Synchronization
 import CoreLocation
 import MapKit
 import Observation
@@ -521,6 +522,19 @@ final class MapHomeLiveMapTests: XCTestCase {
             timestamps: Array(route.timestamps.prefix(100)), index: 60
         )
         XCTAssertEqual(try XCTUnwrap(shorter), try XCTUnwrap(clean), accuracy: 0.001)
+    }
+
+    func testMediaRequestCancelledOnceBeforeOrAfterIDArrives() {
+        let cancelled = Mutex<[Int32]>([])
+        let early = LockedRequestID { id in cancelled.withLock { $0.append(id) } }
+        early.cancel()
+        early.set(1)
+        early.cancel()
+        let late = LockedRequestID { id in cancelled.withLock { $0.append(id) } }
+        late.set(2)
+        late.cancel()
+        late.cancel()
+        XCTAssertEqual(cancelled.withLock { $0 }, [1, 2])
     }
 
     func testPhotoClustersGroupNearbyAndIgnoreHiddenOrUnlocated() {
@@ -2007,6 +2021,10 @@ final class MapHomeLiveGateTests: XCTestCase {
         XCTAssertEqual(cache.value(for: key) { calls += 1; return "b" }, "a")
         XCTAssertEqual(calls, 1)
         var next = key
+        next.isComplete = true
+        XCTAssertEqual(cache.value(for: next) { "loaded" }, "loaded")
+        next.sealedSteps = 100
+        XCTAssertEqual(cache.value(for: next) { "sealed" }, "sealed")
         next.revision = 2
         XCTAssertEqual(cache.value(for: next) { calls += 1; return "c" }, "c")
     }
@@ -2024,6 +2042,16 @@ final class MapHomeLiveGateTests: XCTestCase {
 
     func testTravelFeatureDisabledByDefault() {
         XCTAssertFalse(TravelFeature.isEnabled)
+        XCTAssertFalse(TravelFeature.allowsJob(.tripShare))
+        XCTAssertTrue(TravelFeature.allowsJob(.ledger))
+        XCTAssertFalse(TravelFeature.allowsAction(.openScreen(.travel)))
+        XCTAssertFalse(TravelFeature.allowsAction(.openScreen(.passport)))
+        XCTAssertTrue(TravelFeature.allowsAction(.openScreen(.ledger)))
+        XCTAssertFalse(TravelFeature.allowsKind(.addTrip))
+        XCTAssertFalse(TravelFeature.allowsKind(.operation("updateTripItem")))
+        XCTAssertFalse(TravelFeature.allowsKind(.operation("addLedgerTrip")))
+        XCTAssertTrue(TravelFeature.allowsKind(.setTravelMode))
+        XCTAssertTrue(TravelFeature.allowsKind(.addExpense))
         XCTAssertTrue(MapHomeMenuShortcut.allCases.contains(.passport))
     }
 

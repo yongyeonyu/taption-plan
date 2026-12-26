@@ -187,7 +187,7 @@
    "ko": " 날짜 기준 · ",
    "en": " by date · ",
    "files": [
-    "MapHomeAIMiniChat.swift:746"
+    "MapHomeAIMiniChat.swift:745"
    ],
    "args": [],
    "targets": [
@@ -225,7 +225,7 @@
    "ko": " 위치 설정",
    "en": " location",
    "files": [
-    "MapHomeSettingsSheets.swift:979"
+    "MapHomeSettingsSheets.swift:972"
    ],
    "args": [],
    "targets": [
@@ -237,7 +237,7 @@
    "ko": " 일부 날짜의 경로는 읽지 못했어요.",
    "en": " Some daily routes could not be read.",
    "files": [
-    "MapHomeAIMiniChat.swift:944"
+    "MapHomeAIMiniChat.swift:909"
    ],
    "args": [],
    "targets": [
@@ -249,7 +249,7 @@
    "ko": " 체류 시각 기준 · ",
    "en": " during stays · ",
    "files": [
-    "MapHomeAIMiniChat.swift:746"
+    "MapHomeAIMiniChat.swift:745"
    ],
    "args": [],
    "targets": [
@@ -335,7 +335,7 @@
    "ko": "1 {0} ≈ {1}원",
    "en": "1 {0} ≈ ₩{1}",
    "files": [
-    "LedgerSheet.swift:590"
+    "LedgerSheet.swift:592"
    ],
    "args": [
     "code",
@@ -509,7 +509,7 @@
    "ko": "14일 무료 체험 시작",
    "en": "Start 14-day free trial",
    "files": [
-    "TaptionProAccessView.swift:221"
+    "TaptionProAccessView.swift:225"
    ],
    "args": [],
    "targets": [
@@ -533,7 +533,7 @@
    "ko": "14일 무료 체험이 끝나도 자동 결제되지 않으며, 한 번 구매하면 계속 사용할 수 있습니다.",
    "en": "The trial does not renew automatically. A single purchase unlocks Pro permanently.",
    "files": [
-    "TaptionProAccessView.swift:193"
+    "TaptionProAccessView.swift:197"
    ],
    "args": [],
    "targets": [
@@ -545,7 +545,7 @@
    "ko": "14일 무료 체험이 시작되었습니다.",
    "en": "Your 14-day free trial has started.",
    "files": [
-    "TaptionProAccessView.swift:321"
+    "TaptionProAccessView.swift:328"
    ],
    "args": [],
    "targets": [
@@ -684,30 +684,6 @@
    "en": "1 week",
    "files": [
     "MapHomePlaybackVideoSheet.swift:695"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "1초|1 s",
-   "ko": "1초",
-   "en": "1 s",
-   "files": [
-    "AssistantLiveSync.swift:416"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.|1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s.",
-   "ko": "1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.",
-   "en": "1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s.",
-   "files": [
-    "AssistantLiveSync.swift:423"
    ],
    "args": [],
    "targets": [
@@ -890,18 +866,6 @@
    "en": "Class 3 (large)",
    "files": [
     "LedgerTollRepeat.swift:551"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "3초|3 s",
-   "ko": "3초",
-   "en": "3 s",
-   "files": [
-    "AssistantLiveSync.swift:415"
    ],
    "args": [],
    "targets": [
@@ -1145,7 +1109,7 @@
    "ko": "AI 규칙 열기 요청 확인",
    "en": "Check requests to open AI rules",
    "files": [
-    "AssistantSettingsView.swift:725"
+    "AssistantSettingsView.swift:714"
    ],
    "args": [],
    "targets": [
@@ -1157,7 +1121,7 @@
    "ko": "AI 규칙 화면을 열까요? 규칙 내용은 전송하지 않아요.",
    "en": "Open AI rules? Their contents stay here.",
    "files": [
-    "AssistantSettingsView.swift:721"
+    "AssistantSettingsView.swift:710"
    ],
    "args": [],
    "targets": [
@@ -1169,7 +1133,7 @@
    "ko": "AI 규칙 화면을 열까요? 설정은 바뀌지 않아요.",
    "en": "Open AI rules? No settings will change.",
    "files": [
-    "AssistantSettingsView.swift:885"
+    "AssistantSettingsView.swift:874"
    ],
    "args": [],
    "targets": [
@@ -1195,7 +1159,7 @@
    "ko": "AI 규칙을 열었어요",
    "en": "AI rules opened",
    "files": [
-    "AssistantSettingsView.swift:715"
+    "AssistantSettingsView.swift:704"
    ],
    "args": [],
    "targets": [
@@ -1308,7 +1272,7 @@
    "ko": "AI 서버 기록 모두 지우기",
    "en": "Erase all AI server records",
    "files": [
-    "AssistantSettingsView.swift:234"
+    "AssistantSettingsView.swift:236"
    ],
    "args": [],
    "targets": [
@@ -1320,7 +1284,7 @@
    "ko": "AI 서버 기록",
    "en": "AI server records",
    "files": [
-    "MapHomeSettingsSheets.swift:346"
+    "MapHomeSettingsSheets.swift:345"
    ],
    "args": [],
    "targets": [
@@ -1344,7 +1308,7 @@
    "ko": "AI 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't reach the AI server. Try again in a moment.",
    "files": [
-    "AssistantPINSheet.swift:148"
+    "AssistantPINSheet.swift:157"
    ],
    "args": [],
    "targets": [
@@ -1356,7 +1320,7 @@
    "ko": "AI 서버에 예전 값이 남아 있어요. 바꾸기 전 앱 비밀번호를 한 번만 넣어 주세요.",
    "en": "The AI server still has an old value. Enter your previous app password once.",
    "files": [
-    "AssistantPINSheet.swift:146"
+    "AssistantPINSheet.swift:155"
    ],
    "args": [],
    "targets": [
@@ -1470,7 +1434,7 @@
    "en": "No AI connection yet. Register this device in Menu › AI connection.",
    "files": [
     "AssistantConverseView.swift:213",
-    "AssistantConverseView.swift:265"
+    "AssistantConverseView.swift:273"
    ],
    "args": [],
    "targets": [
@@ -1543,7 +1507,7 @@
    "en": "Connect an AI",
    "files": [
     "AIConnectNudge.swift:29",
-    "MapHomeAIMiniChat.swift:471"
+    "MapHomeAIMiniChat.swift:470"
    ],
    "args": [],
    "targets": [
@@ -1672,7 +1636,7 @@
    "ko": "AI가 넣음",
    "en": "Added by AI",
    "files": [
-    "LedgerSheet.swift:404"
+    "LedgerSheet.swift:406"
    ],
    "args": [],
    "targets": [
@@ -1684,7 +1648,7 @@
    "ko": "AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "The AI couldn't answer. Try again shortly.",
    "files": [
-    "AssistantConverseView.swift:274"
+    "AssistantConverseView.swift:282"
    ],
    "args": [],
    "targets": [
@@ -1732,7 +1696,7 @@
    "ko": "AI가 바빠요. 잠시 뒤 다시 해 주세요.",
    "en": "The AI is busy. Try again shortly.",
    "files": [
-    "AssistantConverseView.swift:269"
+    "AssistantConverseView.swift:277"
    ],
    "args": [],
    "targets": [
@@ -1919,7 +1883,7 @@
    "ko": "AI를 연결하면 확인할 것을 AI에게 넘길 수 있어요.",
    "en": "Connect an AI to hand these off.",
    "files": [
-    "MapHomeLaunchPrompts.swift:402"
+    "MapHomeLaunchPrompts.swift:367"
    ],
    "args": [],
    "targets": [
@@ -1931,7 +1895,7 @@
    "ko": "AI에 한 줄을 공유하고 5분 안에 같은 한 줄이나 JSON 응답을 붙여넣으세요. 개인 기록과 규칙 내용은 공유되지 않아요.",
    "en": "Share the line with your AI and paste the same line or JSON reply within 5 minutes. Records and rule contents stay private.",
    "files": [
-    "AssistantSettingsView.swift:881"
+    "AssistantSettingsView.swift:870"
    ],
    "args": [],
    "targets": [
@@ -1956,7 +1920,7 @@
    "ko": "AI에게 넘기기",
    "en": "Hand to AI",
    "files": [
-    "MapHomeLaunchPrompts.swift:349"
+    "MapHomeLaunchPrompts.swift:314"
    ],
    "args": [],
    "targets": [
@@ -1968,7 +1932,7 @@
    "ko": "AI에게 넘김",
    "en": "Handed to AI",
    "files": [
-    "MapHomeLaunchPrompts.swift:346"
+    "MapHomeLaunchPrompts.swift:311"
    ],
    "args": [],
    "targets": [
@@ -2030,7 +1994,7 @@
    "en": "Jobs for the AI",
    "files": [
     "AssistantSettingsView.swift:51",
-    "AssistantSettingsView.swift:547"
+    "AssistantSettingsView.swift:549"
    ],
    "args": [],
    "targets": [
@@ -2042,7 +2006,7 @@
    "ko": "AI에게 맡길 일",
    "en": "Jobs for the AI",
    "files": [
-    "AssistantSettingsView.swift:533"
+    "AssistantSettingsView.swift:535"
    ],
    "args": [],
    "targets": [
@@ -2222,7 +2186,7 @@
    "ko": "App Store에서 구매 항목을 아직 불러오지 못했습니다.",
    "en": "The purchase is not available from the App Store yet.",
    "files": [
-    "TaptionProAccessView.swift:339"
+    "TaptionProAccessView.swift:346"
    ],
    "args": [],
    "targets": [
@@ -2480,7 +2444,7 @@
    "ko": "BOKKI Plan AI에게 맡겨",
    "en": "Ask BOKKI Plan AI",
    "files": [
-    "BokkiShortcutsGuide.swift:70"
+    "BokkiShortcutsGuide.swift:72"
    ],
    "args": [],
    "targets": [
@@ -2504,7 +2468,7 @@
    "ko": "BOKKI Plan {0} (빌드 {1})",
    "en": "BOKKI Plan {0} (Build {1})",
    "files": [
-    "MapHomeView+Support2.swift:795"
+    "MapHomeView+Support2.swift:761"
    ],
    "args": [
     "version",
@@ -2519,7 +2483,7 @@
    "ko": "BOKKI Plan 가계부 열어",
    "en": "Open ledger in BOKKI Plan",
    "files": [
-    "BokkiShortcutsGuide.swift:69"
+    "BokkiShortcutsGuide.swift:71"
    ],
    "args": [],
    "targets": [
@@ -2539,23 +2503,11 @@
    ]
   },
   {
-   "key": "BOKKI Plan 앱 아이콘|BOKKI Plan app icon",
-   "ko": "BOKKI Plan 앱 아이콘",
-   "en": "BOKKI Plan app icon",
-   "files": [
-    "SensorCollectionLiveActivity.swift:229"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlanWidget"
-   ]
-  },
-  {
    "key": "BOKKI Plan 오늘 몇 걸음|Steps today in BOKKI Plan",
    "ko": "BOKKI Plan 오늘 몇 걸음",
    "en": "Steps today in BOKKI Plan",
    "files": [
-    "BokkiShortcutsGuide.swift:67"
+    "BokkiShortcutsGuide.swift:69"
    ],
    "args": [],
    "targets": [
@@ -2567,7 +2519,7 @@
    "ko": "BOKKI Plan 오늘 얼마 썼어",
    "en": "How much did I spend today in BOKKI Plan",
    "files": [
-    "BokkiShortcutsGuide.swift:66"
+    "BokkiShortcutsGuide.swift:68"
    ],
    "args": [],
    "targets": [
@@ -2579,7 +2531,7 @@
    "ko": "BOKKI Plan 잠금 해제",
    "en": "Unlock BOKKI Plan",
    "files": [
-    "PlanSecurityService.swift:191"
+    "PlanSecurityService.swift:197"
    ],
    "args": [],
    "targets": [
@@ -2591,7 +2543,7 @@
    "ko": "BOKKI Plan 지금 뭐로 기록돼",
    "en": "What is BOKKI Plan recording now",
    "files": [
-    "BokkiShortcutsGuide.swift:68"
+    "BokkiShortcutsGuide.swift:70"
    ],
    "args": [],
    "targets": [
@@ -2603,7 +2555,7 @@
    "ko": "BOKKI Plan 지출 기록",
    "en": "Add an expense in BOKKI Plan",
    "files": [
-    "BokkiShortcutsGuide.swift:65"
+    "BokkiShortcutsGuide.swift:67"
    ],
    "args": [],
    "targets": [
@@ -2615,7 +2567,7 @@
    "ko": "BOKKI Plan 출근 기록 · 퇴근 · 기상 · 귀가",
    "en": "Log arrived at work in BOKKI Plan",
    "files": [
-    "BokkiShortcutsGuide.swift:64"
+    "BokkiShortcutsGuide.swift:66"
    ],
    "args": [],
    "targets": [
@@ -2627,7 +2579,7 @@
    "ko": "BOKKI Plan에 저장 → 커피 4500원",
    "en": "Save to BOKKI Plan → coffee 4,500 won",
    "files": [
-    "BokkiShortcutsGuide.swift:63"
+    "BokkiShortcutsGuide.swift:65"
    ],
    "args": [],
    "targets": [
@@ -2688,7 +2640,7 @@
    "ko": "BOKKI 가계부 {0}",
    "en": "BOKKI ledger {0}",
    "files": [
-    "LedgerSheet.swift:338"
+    "LedgerSheet.swift:340"
    ],
    "args": [
     "monthTitle"
@@ -2702,7 +2654,7 @@
    "ko": "BOKKI 가계부 전체",
    "en": "BOKKI ledger (all)",
    "files": [
-    "LedgerSheet.swift:345"
+    "LedgerSheet.swift:347"
    ],
    "args": [],
    "targets": [
@@ -2714,7 +2666,7 @@
    "ko": "BOKKI 결제 알림",
    "en": "BOKKI Payment Alerts",
    "files": [
-    "BokkiShortcutsGuide.swift:98"
+    "BokkiShortcutsGuide.swift:100"
    ],
    "args": [],
    "targets": [
@@ -2738,7 +2690,7 @@
    "ko": "BOKKI 결제",
    "en": "BOKKI Payment",
    "files": [
-    "BokkiShortcutsGuide.swift:96"
+    "BokkiShortcutsGuide.swift:98"
    ],
    "args": [],
    "targets": [
@@ -2957,7 +2909,7 @@
    "ko": "Face ID / Touch ID 사용",
    "en": "Use Face ID / Touch ID",
    "files": [
-    "MapHomeSettingsSheets.swift:330"
+    "MapHomeSettingsSheets.swift:329"
    ],
    "args": [],
    "targets": [
@@ -2993,7 +2945,7 @@
    "ko": "Face ID 보호 사본",
    "en": "Face ID protected copy",
    "files": [
-    "MapHomeSettingsSheets.swift:340"
+    "MapHomeSettingsSheets.swift:339"
    ],
    "args": [],
    "targets": [
@@ -3005,7 +2957,7 @@
    "ko": "Face ID로 열리는 것을 확인했어요.",
    "en": "Confirmed it opens with Face ID.",
    "files": [
-    "MapHomeSettingsSheets.swift:1188"
+    "MapHomeSettingsSheets.swift:1181"
    ],
    "args": [],
    "targets": [
@@ -3508,7 +3460,7 @@
    "ko": "Plan 도구 위임 연결",
    "en": "Link Plan tools",
    "files": [
-    "AssistantSettingsView.swift:947"
+    "AssistantSettingsView.swift:978"
    ],
    "args": [],
    "targets": [
@@ -3520,8 +3472,8 @@
    "ko": "Plan 도구 위임",
    "en": "Plan tool link",
    "files": [
-    "AssistantSettingsView.swift:926",
-    "AssistantSettingsView.swift:956"
+    "AssistantSettingsView.swift:954",
+    "AssistantSettingsView.swift:986"
    ],
    "args": [],
    "targets": [
@@ -3533,7 +3485,7 @@
    "ko": "Plan 도구 위임을 연결했어요.",
    "en": "Plan tools linked.",
    "files": [
-    "AssistantSettingsView.swift:976"
+    "AssistantSettingsView.swift:1009"
    ],
    "args": [],
    "targets": [
@@ -3545,7 +3497,7 @@
    "ko": "Plan 도구 위임이 연결되지 않았어요.",
    "en": "Plan tools are not linked yet.",
    "files": [
-    "AssistantSettingsView.swift:932"
+    "AssistantSettingsView.swift:960"
    ],
    "args": [],
    "targets": [
@@ -3581,8 +3533,7 @@
    "ko": "Pro 구매",
    "en": "Buy Pro",
    "files": [
-    "MapHomeView+Menu2.swift:233",
-    "TaptionProAccessView.swift:314"
+    "MapHomeView+Menu2.swift:233"
    ],
    "args": [],
    "targets": [
@@ -3594,7 +3545,7 @@
    "ko": "Pro 구매가 완료되었습니다.",
    "en": "Your Pro purchase is complete.",
    "files": [
-    "TaptionProAccessView.swift:335"
+    "TaptionProAccessView.swift:342"
    ],
    "args": [],
    "targets": [
@@ -3673,7 +3624,7 @@
    "ko": "Siri로 BOKKI Plan에 넣기",
    "en": "Add to BOKKI Plan with Siri",
    "files": [
-    "BokkiShortcutsGuide.swift:45"
+    "BokkiShortcutsGuide.swift:47"
    ],
    "args": [],
    "targets": [
@@ -3685,7 +3636,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:532"
+    "AppModel+Backup.swift:539"
    ],
    "args": [],
    "targets": [
@@ -3908,7 +3859,7 @@
    "ko": "iCloud Drive를 사용할 수 없습니다. iCloud 로그인과 설정의 iCloud Drive를 확인해 주세요.",
    "en": "iCloud Drive is unavailable. Check that you are signed in to iCloud and iCloud Drive is on.",
    "files": [
-    "PlanBackupPresentation.swift:250"
+    "PlanBackupPresentation.swift:254"
    ],
    "args": [],
    "targets": [
@@ -3946,8 +3897,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:472",
-    "AppModel+Backup.swift:477"
+    "AppModel+Backup.swift:479",
+    "AppModel+Backup.swift:484"
    ],
    "args": [],
    "targets": [
@@ -3959,7 +3910,7 @@
    "ko": "iCloud 동기화 시작",
    "en": "iCloud sync started",
    "files": [
-    "AssistantCommandRunner.swift:476"
+    "AssistantCommandRunner.swift:482"
    ],
    "args": [],
    "targets": [
@@ -3984,7 +3935,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud Backup",
    "files": [
-    "MapHomeSettingsSheets.swift:413"
+    "MapHomeSettingsSheets.swift:412"
    ],
    "args": [],
    "targets": [
@@ -3996,7 +3947,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:564"
+    "AppModel+Backup.swift:571"
    ],
    "args": [],
    "targets": [
@@ -4020,7 +3971,7 @@
    "ko": "iCloud 백업까지 모두 삭제",
    "en": "Delete iCloud backups too",
    "files": [
-    "MapHomeSettingsSheets.swift:903"
+    "MapHomeSettingsSheets.swift:896"
    ],
    "args": [],
    "targets": [
@@ -4032,7 +3983,7 @@
    "ko": "iCloud 백업도 영구 삭제할까요?",
    "en": "Permanently delete the iCloud backups too?",
    "files": [
-    "MapHomeSettingsSheets.swift:922"
+    "MapHomeSettingsSheets.swift:915"
    ],
    "args": [],
    "targets": [
@@ -4044,7 +3995,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:607"
+    "AppModel+Backup.swift:614"
    ],
    "args": [],
    "targets": [
@@ -4069,7 +4020,7 @@
    "ko": "iCloud에 같은 백업의 충돌 버전이 있어 건드리지 않았습니다. 다른 기기의 백업을 정리해 주세요.",
    "en": "iCloud has conflicting versions of this backup, so it was left untouched. Resolve them on your other devices.",
    "files": [
-    "PlanBackupPresentation.swift:275"
+    "PlanBackupPresentation.swift:279"
    ],
    "args": [],
    "targets": [
@@ -4081,7 +4032,7 @@
    "ko": "iCloud에 백업 파일이 없습니다.",
    "en": "No backup files in iCloud.",
    "files": [
-    "MapHomeSettingsSheets.swift:716"
+    "MapHomeSettingsSheets.swift:709"
    ],
    "args": [],
    "targets": [
@@ -4093,7 +4044,7 @@
    "ko": "iCloud에서 내려받는 중 · 불러오기를 눌러도 됩니다",
    "en": "Downloading from iCloud · you can tap Restore",
    "files": [
-    "MapHomeSettingsSheets.swift:723"
+    "MapHomeSettingsSheets.swift:716"
    ],
    "args": [],
    "targets": [
@@ -4105,7 +4056,7 @@
    "ko": "iCloud에서 목록을 읽는 중",
    "en": "Reading the list from iCloud",
    "files": [
-    "MapHomeSettingsSheets.swift:505"
+    "MapHomeSettingsSheets.swift:507"
    ],
    "args": [],
    "targets": [
@@ -4117,7 +4068,7 @@
    "ko": "iCloud에서 아직 내려받지 못했습니다. 네트워크를 확인하고 잠시 뒤 다시 눌러 주세요.",
    "en": "The backup has not finished downloading from iCloud. Check your network and try again shortly.",
    "files": [
-    "PlanBackupPresentation.swift:245"
+    "PlanBackupPresentation.swift:249"
    ],
    "args": [],
    "targets": [
@@ -4206,7 +4157,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:501"
+    "AppModel+Backup.swift:508"
    ],
    "args": [],
    "targets": [
@@ -4255,7 +4206,7 @@
    "ko": "iPhone·Apple Watch 진단 로그와 직전 비정상 종료 상태를 개발자 분석 서비스(PostHog)로 보냅니다. 로그에는 좌표와 원본 센서 값이 들어가지 않습니다.",
    "en": "Sends iPhone and Apple Watch diagnostics plus the previous unfinished session to the developer's analytics service (PostHog). Logs carry no coordinates or raw sensor values.",
    "files": [
-    "MapHomeSettingsSheets.swift:761"
+    "MapHomeSettingsSheets.swift:754"
    ],
    "args": [],
    "targets": [
@@ -4520,7 +4471,7 @@
    "ko": "{0} · {1} {2} · 1 = {3}원 · 남은 {4}",
    "en": "{0} · {1} {2} · 1 = ₩{3} · {4} left",
    "files": [
-    "LedgerSheet.swift:625"
+    "LedgerSheet.swift:627"
    ],
    "args": [
     "lot.occurredAt.formatted(date: .abbreviated, time: .omitted)",
@@ -4613,7 +4564,7 @@
    "ko": "{0} · 다른 비밀번호로 만든 백업입니다. 위에 그 비밀번호를 넣어 주세요",
    "en": "{0} · made with another password. Enter that password above",
    "files": [
-    "MapHomeSettingsSheets.swift:726"
+    "MapHomeSettingsSheets.swift:719"
    ],
    "args": [
     "size"
@@ -4642,7 +4593,7 @@
    "ko": "{0} · 열 수 없음(손상되었거나 충돌 버전이 있음)",
    "en": "{0} · unreadable (damaged or has conflicting versions)",
    "files": [
-    "MapHomeSettingsSheets.swift:728"
+    "MapHomeSettingsSheets.swift:721"
    ],
    "args": [
     "size"
@@ -4656,7 +4607,7 @@
    "ko": "{0} · 예산의 {1}%",
    "en": "{0} · {1}% of budget",
    "files": [
-    "LedgerSheet.swift:298"
+    "LedgerSheet.swift:300"
    ],
    "args": [
     "LedgerMoney.text(summary.tripSpent, language: language)",
@@ -4743,7 +4694,7 @@
    "ko": "{0} 권한 요청",
    "en": "Request {0} permission",
    "files": [
-    "MapHomeView+Support2.swift:876"
+    "MapHomeView+Support2.swift:842"
    ],
    "args": [
     "sensorPermissionTitle(permission)"
@@ -4903,7 +4854,7 @@
    "ko": "{0} 메모",
    "en": "Memo {0}",
    "files": [
-    "MapHomeView+Memos.swift:616"
+    "MapHomeView+Memos.swift:603"
    ],
    "args": [
     "clock"
@@ -4974,7 +4925,7 @@
    "ko": "{0} 복원 완료",
    "en": "Restored {0}",
    "files": [
-    "AppModel+Backup.swift:207"
+    "AppModel+Backup.swift:214"
    ],
    "args": [
     "name"
@@ -4988,7 +4939,7 @@
    "ko": "{0} 불러오는 중",
    "en": "Restoring {0}",
    "files": [
-    "MapHomeSettingsSheets.swift:500"
+    "MapHomeSettingsSheets.swift:502"
    ],
    "args": [
     "name"
@@ -5032,7 +4983,7 @@
    "ko": "{0} 상세 분류",
    "en": "{0} details",
    "files": [
-    "MapHomeView+Menu.swift:724"
+    "MapHomeView+Menu.swift:726"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -5046,8 +4997,8 @@
    "ko": "{0} 색상 팔레트",
    "en": "{0} color palette",
    "files": [
-    "MapHomeView+Menu.swift:753",
-    "MapHomeView+Menu.swift:871"
+    "MapHomeView+Menu.swift:755",
+    "MapHomeView+Menu.swift:873"
    ],
    "args": [
     "category.localizedTitle(language)"
@@ -5061,7 +5012,7 @@
    "ko": "{0} 수정",
    "en": "Edit {0}",
    "files": [
-    "MapHomeView+Menu.swift:856"
+    "MapHomeView+Menu.swift:858"
    ],
    "args": [
     "category.title"
@@ -5147,7 +5098,7 @@
    "ko": "{0} 여행 경비 · {1}건",
    "en": "{0} trip · {1} entries",
    "files": [
-    "LedgerSheet.swift:151"
+    "LedgerSheet.swift:153"
    ],
    "args": [
     "rollup.labelName",
@@ -5377,7 +5328,7 @@
    "ko": "{0} 일정",
    "en": "Events on {0}",
    "files": [
-    "MapHomeTodayCalendar.swift:228"
+    "MapHomeTodayCalendar.swift:190"
    ],
    "args": [
     "day"
@@ -5405,7 +5356,7 @@
    "ko": "{0} 장부 만들기",
    "en": "Start a ledger for {0}",
    "files": [
-    "LedgerSheet.swift:176"
+    "LedgerSheet.swift:178"
    ],
    "args": [
     "trip.name"
@@ -6149,8 +6100,8 @@
    "ko": "{0}년 {1}월",
    "en": "{0}/{1}",
    "files": [
-    "LedgerSheet.swift:354",
-    "MapHomeSettingsSheets.swift:707"
+    "LedgerSheet.swift:356",
+    "MapHomeSettingsSheets.swift:700"
    ],
    "args": [
     "parts[1]",
@@ -6194,10 +6145,10 @@
    "ko": "{0}로 Pro 구매",
    "en": "Buy Pro for {0}",
    "files": [
-    "TaptionProAccessView.swift:308"
+    "TaptionProAccessView.swift:302"
    ],
    "args": [
-    "displayPrice"
+    "price"
    ],
    "targets": [
     "TaptionPlan"
@@ -6610,7 +6561,7 @@
    "files": [
     "MapHomeCalendarPolicies.swift:492",
     "MapHomeRecordSearch.swift:177",
-    "MapHomeSalaryPolicy.swift:432"
+    "MapHomeSalaryPolicy.swift:428"
    ],
    "args": [
     "hours"
@@ -6733,7 +6684,7 @@
    "ko": "{0}에 만든 사본이 있어요.",
    "en": "Copy made {0}.",
    "files": [
-    "MapHomeSettingsSheets.swift:1148"
+    "MapHomeSettingsSheets.swift:1141"
    ],
    "args": [
     "createdAt.formatted(date: .abbreviated, time: .shortened)"
@@ -6747,7 +6698,7 @@
    "ko": "{0}에게 맡기기",
    "en": "Hand to {0}",
    "files": [
-    "MapHomeAIMiniChat.swift:333"
+    "MapHomeAIMiniChat.swift:332"
    ],
    "args": [
     "only.name"
@@ -6804,7 +6755,7 @@
    "ko": "{0}에게 요청을 보낼까요?",
    "en": "Send this request to {0}?",
    "files": [
-    "MapHomeAIMiniChat.swift:163"
+    "MapHomeAIMiniChat.swift:162"
    ],
    "args": [
     "$0.connection.name"
@@ -6933,7 +6884,7 @@
    "ko": "{0}의 백업을 이 기기로 가져옵니다. 이 기기에 더 새로운 기록이 있으면 그대로 유지됩니다. 위 입력란의 비밀번호는 그 백업을 만들 때 쓴 비밀번호여야 합니다.",
    "en": "Brings the backup for {0} onto this device. Newer records already on this device are kept. The password above must be the one used when that backup was made.",
    "files": [
-    "MapHomeSettingsSheets.swift:391"
+    "MapHomeSettingsSheets.swift:390"
    ],
    "args": [
     "title(of: target)"
@@ -6961,7 +6912,7 @@
    "ko": "{0}일 달력",
    "en": "Calendar, day {0}",
    "files": [
-    "MapHomeMapAnnotations.swift:1103"
+    "MapHomeMapAnnotations.swift:1113"
    ],
    "args": [
     "day"
@@ -7065,7 +7016,7 @@
    "ko": "{0}자리 비밀번호 등록됨",
    "en": "{0}-digit password registered",
    "files": [
-    "MapHomeSettingsSheets.swift:277"
+    "MapHomeSettingsSheets.swift:276"
    ],
    "args": [
     "securityPINDigits"
@@ -7093,7 +7044,7 @@
    "ko": "{0}자리 비밀번호",
    "en": "{0}-digit password",
    "files": [
-    "MapHomeSettingsSheets.swift:298"
+    "MapHomeSettingsSheets.swift:297"
    ],
    "args": [
     "PlanPINVerifier.currentDigits"
@@ -7123,7 +7074,7 @@
    "files": [
     "HealthAndSensorModels.swift:707",
     "MapHomePlaybackVideoSheet.swift:310",
-    "MapHomeSalaryPolicy.swift:430"
+    "MapHomeSalaryPolicy.swift:426"
    ],
    "args": [
     "rest"
@@ -7170,7 +7121,7 @@
    "ko": "{0}행",
    "en": "{0} rows",
    "files": [
-    "MapHomeSettingsSheets.swift:733"
+    "MapHomeSettingsSheets.swift:726"
    ],
    "args": [
     "rows"
@@ -15107,7 +15058,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:484"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -15598,11 +15549,25 @@
    ]
   },
   {
+   "key": "|Backup complete · {0} uploaded",
+   "ko": "백업 완료 · 올림 {0}개",
+   "en": "Backup complete · {0} uploaded",
+   "files": [
+    "AppModel+Backup.swift:125"
+   ],
+   "args": [
+    "written"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "|Backup failed: ",
    "ko": "백업 실패: ",
    "en": "Backup failed: ",
    "files": [
-    "AppModel+Backup.swift:128"
+    "AppModel+Backup.swift:135"
    ],
    "args": [],
    "targets": [
@@ -15610,14 +15575,13 @@
    ]
   },
   {
-   "key": "|Backup finished: {0} uploaded, {1} rejected",
-   "ko": "백업 완료: 올림 {0}개, 거부됨 {1}개",
-   "en": "Backup finished: {0} uploaded, {1} rejected",
+   "key": "|Backup incomplete · {0} files were not backed up.",
+   "ko": "백업 미완료 · {0}개를 백업하지 못했습니다.",
+   "en": "Backup incomplete · {0} files were not backed up.",
    "files": [
-    "AppModel+Backup.swift:117"
+    "AppModel+Backup.swift:126"
    ],
    "args": [
-    "written",
     "rejected"
    ],
    "targets": [
@@ -17882,7 +17846,7 @@
    "ko": "로컬 정리 실패: ",
    "en": "Cleanup failed: ",
    "files": [
-    "AppModel+Backup.swift:170"
+    "AppModel+Backup.swift:177"
    ],
    "args": [],
    "targets": [
@@ -17894,7 +17858,7 @@
    "ko": "로컬 정리 완료: {0}개 달을 정리, {1}개 달은 건너뜀",
    "en": "Cleanup finished: {0} months cleared, {1} skipped",
    "files": [
-    "AppModel+Backup.swift:162"
+    "AppModel+Backup.swift:169"
    ],
    "args": [
     "sealed",
@@ -18257,7 +18221,7 @@
    "ko": "음성 메모를 재생하지 못했습니다. {0}",
    "en": "Could not play the voice memo. {0}",
    "files": [
-    "AppModel+Memos.swift:459"
+    "AppModel+Memos.swift:483"
    ],
    "args": [
     "error.localizedDescription"
@@ -18589,7 +18553,7 @@
    "ko": "현재 날씨 {0}, {1}",
    "en": "Current weather {0}, {1}",
    "files": [
-    "MapHomeMapAnnotations.swift:269"
+    "MapHomeMapAnnotations.swift:279"
    ],
    "args": [
     "badge.condition",
@@ -19053,7 +19017,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:385"
+    "AppModel+Backup.swift:392"
    ],
    "args": [],
    "targets": [
@@ -19250,7 +19214,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:523"
+    "AppModel+Backup.swift:530"
    ],
    "args": [],
    "targets": [
@@ -19286,7 +19250,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:600"
+    "AppModel+Backup.swift:607"
    ],
    "args": [],
    "targets": [
@@ -19878,7 +19842,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:299"
+    "AppModel+Backup.swift:306"
    ],
    "args": [],
    "targets": [
@@ -22394,7 +22358,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:511"
+    "AppModel+Backup.swift:518"
    ],
    "args": [],
    "targets": [
@@ -25748,13 +25712,15 @@
    ]
   },
   {
-   "key": "|Memos can contain up to 1,000 characters.",
-   "ko": "메모는 1,000자까지 저장할 수 있습니다.",
-   "en": "Memos can contain up to 1,000 characters.",
+   "key": "|Memos can contain up to {0} characters.",
+   "ko": "메모는 {0}자까지 저장할 수 있습니다.",
+   "en": "Memos can contain up to {0} characters.",
    "files": [
-    "AppModel+Memos.swift:437"
+    "AppModel+Memos.swift:461"
    ],
-   "args": [],
+   "args": [
+    "TaptionPlanMemoRecord.maximumTextLength"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -27823,7 +27789,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:542"
+    "AppModel+Backup.swift:549"
    ],
    "args": [],
    "targets": [
@@ -28226,7 +28192,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:551"
+    "AppModel+Backup.swift:558"
    ],
    "args": [],
    "targets": [
@@ -28656,7 +28622,7 @@
    "ko": "복원 실패: ",
    "en": "Restore failed: ",
    "files": [
-    "AppModel+Backup.swift:213"
+    "AppModel+Backup.swift:220"
    ],
    "args": [],
    "targets": [
@@ -28668,7 +28634,7 @@
    "ko": "{0} 복원 완료",
    "en": "Restored {0}",
    "files": [
-    "AppModel+Backup.swift:207"
+    "AppModel+Backup.swift:214"
    ],
    "args": [
     "name"
@@ -29228,7 +29194,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:491"
+    "AppModel+Backup.swift:498"
    ],
    "args": [],
    "targets": [
@@ -30570,7 +30536,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:305"
+    "AppModel+Backup.swift:312"
    ],
    "args": [],
    "targets": [
@@ -33631,7 +33597,7 @@
    "ko": "BOKKI Plan 잠금 해제",
    "en": "Unlock BOKKI Plan",
    "files": [
-    "PlanSecurityService.swift:191"
+    "PlanSecurityService.swift:197"
    ],
    "args": [],
    "targets": [
@@ -34124,7 +34090,7 @@
    "ko": "Watch 본체 확인",
    "en": "Watch device check",
    "files": [
-    "AppModel+Backup.swift:532"
+    "AppModel+Backup.swift:539"
    ],
    "args": [],
    "targets": [
@@ -34256,7 +34222,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:592"
+    "AppModel+Backup.swift:599"
    ],
    "args": [],
    "targets": [
@@ -35394,7 +35360,7 @@
    "ko": "iCloud 백업",
    "en": "iCloud backup",
    "files": [
-    "AppModel+Backup.swift:564"
+    "AppModel+Backup.swift:571"
    ],
    "args": [],
    "targets": [
@@ -35406,7 +35372,7 @@
    "ko": "iCloud 진단 로그",
    "en": "iCloud diagnostics log",
    "files": [
-    "AppModel+Backup.swift:607"
+    "AppModel+Backup.swift:614"
    ],
    "args": [],
    "targets": [
@@ -35431,8 +35397,8 @@
    "ko": "iCloud 동기화 기록",
    "en": "iCloud sync records",
    "files": [
-    "AppModel+Backup.swift:472",
-    "AppModel+Backup.swift:477"
+    "AppModel+Backup.swift:479",
+    "AppModel+Backup.swift:484"
    ],
    "args": [],
    "targets": [
@@ -35459,7 +35425,7 @@
    "ko": "iPhone 센서 원본",
    "en": "iPhone sensor source data",
    "files": [
-    "AppModel+Backup.swift:501"
+    "AppModel+Backup.swift:508"
    ],
    "args": [],
    "targets": [
@@ -35542,7 +35508,7 @@
    "ko": "센서 {0}행 추가, 기록 {1}개 반영",
    "en": "{0} sensor rows added, {1} records applied",
    "files": [
-    "AppModel+Backup.swift:201"
+    "AppModel+Backup.swift:208"
    ],
    "args": [
     "summary.newReadings",
@@ -35681,7 +35647,7 @@
    "ko": "‘{0}’ 기기가 내 차인가요?",
    "en": "Is ‘{0}’ your car?",
    "files": [
-    "MapHomeLaunchPrompts.swift:376"
+    "MapHomeLaunchPrompts.swift:341"
    ],
    "args": [
     "name"
@@ -35695,7 +35661,7 @@
    "ko": "‘{0}’ 기기가 탈 때만 연결됐어요. 등록할까요? 등록하면 이 기기가 연결된 이동을 자동차로 기록해요.",
    "en": "‘{0}’ connected only while you rode. Register it? Trips with it connected will be recorded as car.",
    "files": [
-    "MapHomeLaunchPrompts.swift:447"
+    "MapHomeLaunchPrompts.swift:412"
    ],
    "args": [
     "name"
@@ -35709,7 +35675,7 @@
    "ko": "‘{0}’ 일정 분류",
    "en": "Classify ‘{0}’",
    "files": [
-    "MapHomeLaunchPrompts.swift:388"
+    "MapHomeLaunchPrompts.swift:353"
    ],
    "args": [
     "title"
@@ -35723,7 +35689,7 @@
    "ko": "‘{0}’ 일정은 무엇인가요?",
    "en": "What is ‘{0}’?",
    "files": [
-    "MapHomeLaunchPrompts.swift:507"
+    "MapHomeLaunchPrompts.swift:472"
    ],
    "args": [
     "calendarTitle ?? \"\""
@@ -35737,7 +35703,7 @@
    "ko": "‘{0}’ 중 무엇인가요?",
    "en": "Which ‘{0}’?",
    "files": [
-    "MapHomeLaunchPrompts.swift:626"
+    "MapHomeLaunchPrompts.swift:591"
    ],
    "args": [
     "category?.localizedTitle(language) ?? \"\""
@@ -35751,7 +35717,7 @@
    "ko": "‘{0}’에 {1}번 머물렀어요. 어떤 곳인가요?",
    "en": "You stayed at ‘{0}’ {1} times. What is it?",
    "files": [
-    "MapHomeLaunchPrompts.swift:654"
+    "MapHomeLaunchPrompts.swift:619"
    ],
    "args": [
     "name",
@@ -35858,23 +35824,11 @@
    ]
   },
   {
-   "key": "♥︎ 대기|♥︎ Waiting",
-   "ko": "♥︎ 대기",
-   "en": "♥︎ Waiting",
-   "files": [
-    "SensorCollectionLiveActivity.swift:155"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlanWidget"
-   ]
-  },
-  {
    "key": "「BOKKI 결제 알림」 스위치를 켜요. 내 은행·카드 앱이 빠져 있으면 이 줄을 눌러 앱 이름 옆 「+」로 넣어요.|Turn on the BOKKI Payment Alerts switch. If your bank or card app is missing, tap the row and add it with + next to the app names.",
    "ko": "「BOKKI 결제 알림」 스위치를 켜요. 내 은행·카드 앱이 빠져 있으면 이 줄을 눌러 앱 이름 옆 「+」로 넣어요.",
    "en": "Turn on the BOKKI Payment Alerts switch. If your bank or card app is missing, tap the row and add it with + next to the app names.",
    "files": [
-    "BokkiShortcutsGuide.swift:162"
+    "BokkiShortcutsGuide.swift:164"
    ],
    "args": [],
    "targets": [
@@ -35898,7 +35852,7 @@
    "ko": "「BOKKI 결제」라고 적힌 줄의 스위치를 모두 켜요(낱말마다 한 줄). iOS는 가져온 자동화를 꺼진 채로 넣어요.",
    "en": "Turn on every switch labelled BOKKI Payment (one row per word). iOS adds shared automations switched off.",
    "files": [
-    "BokkiShortcutsGuide.swift:170"
+    "BokkiShortcutsGuide.swift:172"
    ],
    "args": [],
    "targets": [
@@ -35992,8 +35946,8 @@
    "ko": "「{0}」 자동화 추가",
    "en": "Add the \"{0}\" automation",
    "files": [
-    "BokkiShortcutsGuide.swift:134",
-    "BokkiShortcutsGuide.swift:259"
+    "BokkiShortcutsGuide.swift:136",
+    "BokkiShortcutsGuide.swift:261"
    ],
    "args": [
     "title"
@@ -36021,7 +35975,7 @@
    "ko": "「{0}」을 {1}부터 1시간 일정으로 넣을까요?",
    "en": "Add \"{0}\" as a 1-hour plan from {1}?",
    "files": [
-    "MapHomeAIMiniChat.swift:282"
+    "MapHomeAIMiniChat.swift:281"
    ],
    "args": [
     "place.name",
@@ -36079,7 +36033,7 @@
    "ko": "「결제 알림 넣기」 넣기",
    "en": "Add \"Add payment alert\"",
    "files": [
-    "BokkiShortcutsGuide.swift:297"
+    "BokkiShortcutsGuide.swift:299"
    ],
    "args": [],
    "targets": [
@@ -36091,7 +36045,7 @@
    "ko": "「내일 3시 치과 일정」처럼 말하거나 적어 주세요.",
    "en": "Say or type something like \"dentist plan tomorrow at 3\".",
    "files": [
-    "MapHomeAIMiniChat.swift:389"
+    "MapHomeAIMiniChat.swift:388"
    ],
    "args": [],
    "targets": [
@@ -36127,7 +36081,7 @@
    "ko": "「실행 시 보기」 끄기 · 완료",
    "en": "Turn off Show When Run · Done",
    "files": [
-    "BokkiShortcutsGuide.swift:301"
+    "BokkiShortcutsGuide.swift:303"
    ],
    "args": [],
    "targets": [
@@ -36151,7 +36105,7 @@
    "ko": "「자동화」 › 「알림」",
    "en": "Automation › Notification",
    "files": [
-    "BokkiShortcutsGuide.swift:293"
+    "BokkiShortcutsGuide.swift:295"
    ],
    "args": [],
    "targets": [
@@ -36175,7 +36129,7 @@
    "ko": "「커피 4500원」처럼 말하거나 적어 주세요.",
    "en": "Say or type something like \"coffee 4,500 won\".",
    "files": [
-    "MapHomeAIMiniChat.swift:384"
+    "MapHomeAIMiniChat.swift:383"
    ],
    "args": [],
    "targets": [
@@ -36255,11 +36209,35 @@
    ]
   },
   {
+   "key": "가격 다시 불러오기|Reload price",
+   "ko": "가격 다시 불러오기",
+   "en": "Reload price",
+   "files": [
+    "TaptionProAccessView.swift:259"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "가격 확인 중|Checking price",
+   "ko": "가격 확인 중",
+   "en": "Checking price",
+   "files": [
+    "TaptionProAccessView.swift:257"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "가계부 {0} 표|Ledger {0} table",
    "ko": "가계부 {0} 표",
    "en": "Ledger {0} table",
    "files": [
-    "LedgerSheet.swift:339"
+    "LedgerSheet.swift:341"
    ],
    "args": [
     "monthTitle"
@@ -36348,7 +36326,7 @@
    "ko": "가계부 전체 표",
    "en": "Whole ledger table",
    "files": [
-    "LedgerSheet.swift:346"
+    "LedgerSheet.swift:348"
    ],
    "args": [],
    "targets": [
@@ -36360,7 +36338,7 @@
    "ko": "가계부 정리",
    "en": "Tidy the ledger",
    "files": [
-    "AssistantSettingsView.swift:488"
+    "AssistantSettingsView.swift:490"
    ],
    "args": [],
    "targets": [
@@ -36396,7 +36374,7 @@
    "ko": "가계부",
    "en": "Ledger",
    "files": [
-    "AssistantConverseView.swift:288",
+    "AssistantConverseView.swift:296",
     "AssistantDataCommands.swift:527",
     "AssistantDigest.swift:160"
    ],
@@ -36434,7 +36412,7 @@
    "ko": "가계부를 저장하지 못했어요. 다시 저장해 볼게요",
    "en": "Couldn't save the ledger. BOKKI will try again",
    "files": [
-    "LedgerCore.swift:594"
+    "LedgerCore.swift:622"
    ],
    "args": [],
    "targets": [
@@ -36582,7 +36560,7 @@
    "ko": "가림",
    "en": "Hidden",
    "files": [
-    "AssistantCommandEdits.swift:252"
+    "AssistantCommandEdits.swift:251"
    ],
    "args": [],
    "targets": [
@@ -36771,7 +36749,7 @@
    "ko": "갔음",
    "en": "Visited",
    "files": [
-    "AssistantActivitySync.swift:500"
+    "AssistantActivitySync.swift:501"
    ],
    "args": [],
    "targets": [
@@ -36968,7 +36946,7 @@
    "ko": "개발자 체험 14일 초기화",
    "en": "Reset developer trial for 14 days",
    "files": [
-    "TaptionProAccessView.swift:235"
+    "TaptionProAccessView.swift:239"
    ],
    "args": [],
    "targets": [
@@ -36980,7 +36958,7 @@
    "ko": "개발자 체험 기록을 초기화하지 못했습니다.",
    "en": "The developer trial record could not be reset.",
    "files": [
-    "TaptionProAccessView.swift:329"
+    "TaptionProAccessView.swift:336"
    ],
    "args": [],
    "targets": [
@@ -37028,7 +37006,7 @@
    "ko": "개인용",
    "en": "Personal",
    "files": [
-    "BokkiShortcutsGuide.swift:291"
+    "BokkiShortcutsGuide.swift:293"
    ],
    "args": [],
    "targets": [
@@ -37106,8 +37084,8 @@
    "en": "Decline",
    "files": [
     "AITaskPanel.swift:528",
-    "AssistantSettingsView.swift:723",
-    "AssistantSettingsView.swift:890"
+    "AssistantSettingsView.swift:712",
+    "AssistantSettingsView.swift:879"
    ],
    "args": [],
    "targets": [
@@ -37143,7 +37121,7 @@
    "ko": "건강 데이터 원본",
    "en": "Health source data",
    "files": [
-    "AppModel+Backup.swift:511"
+    "AppModel+Backup.swift:518"
    ],
    "args": [],
    "targets": [
@@ -37317,7 +37295,7 @@
    "ko": "건강 연동 끔",
    "en": "Health sync off",
    "files": [
-    "AssistantCommandRunner.swift:578"
+    "AssistantCommandRunner.swift:584"
    ],
    "args": [],
    "targets": [
@@ -37368,7 +37346,7 @@
    "en": "Health",
    "files": [
     "MapHomeStickmanAction.swift:193",
-    "SensorCollectionLiveActivity.swift:304"
+    "SensorCollectionLiveActivity.swift:243"
    ],
    "args": [],
    "targets": [
@@ -37411,7 +37389,7 @@
    "en": "Skipped",
    "files": [
     "AITaskPanel.swift:404",
-    "AssistantActivitySync.swift:501",
+    "AssistantActivitySync.swift:502",
     "TravelTodayCard.swift:377"
    ],
    "args": [],
@@ -37473,7 +37451,7 @@
    "en": "Walking",
    "files": [
     "WidgetShared.swift:538",
-    "MapHomeLaunchPrompts.swift:587",
+    "MapHomeLaunchPrompts.swift:552",
     "MapHomeNLEClipFactory.swift:120"
    ],
    "args": [],
@@ -37627,7 +37605,7 @@
    "files": [
     "MapHomeInteractionPolicy.swift:502",
     "SensorCollectionLiveActivity.swift:89",
-    "SensorCollectionLiveActivity.swift:303"
+    "SensorCollectionLiveActivity.swift:242"
    ],
    "args": [],
    "targets": [
@@ -37690,7 +37668,7 @@
    "ko": "검색 결과 보기",
    "en": "Show search results",
    "files": [
-    "MapHomeAIMiniChat.swift:234"
+    "MapHomeAIMiniChat.swift:233"
    ],
    "args": [],
    "targets": [
@@ -37752,7 +37730,7 @@
    "ko": "검색: BOKKI",
    "en": "Search: BOKKI",
    "files": [
-    "BokkiShortcutsGuide.swift:298"
+    "BokkiShortcutsGuide.swift:300"
    ],
    "args": [],
    "targets": [
@@ -37950,7 +37928,7 @@
    "en": "Add payment texts automatically",
    "files": [
     "LedgerExport.swift:156",
-    "LedgerSheet.swift:214"
+    "LedgerSheet.swift:216"
    ],
    "args": [],
    "targets": [
@@ -37975,7 +37953,7 @@
    "en": "Payment text",
    "files": [
     "LedgerExport.swift:50",
-    "LedgerSheet.swift:405"
+    "LedgerSheet.swift:407"
    ],
    "args": [],
    "targets": [
@@ -38047,7 +38025,7 @@
    "ko": "결제 수단",
    "en": "Payment",
    "files": [
-    "LedgerSheet.swift:542"
+    "LedgerSheet.swift:544"
    ],
    "args": [],
    "targets": [
@@ -38071,8 +38049,8 @@
    "ko": "결제 알림 넣기",
    "en": "Add payment alert",
    "files": [
-    "BokkiShortcutsGuide.swift:299",
-    "BokkiShortcutsGuide.swift:302"
+    "BokkiShortcutsGuide.swift:301",
+    "BokkiShortcutsGuide.swift:304"
    ],
    "args": [],
    "targets": [
@@ -38109,7 +38087,7 @@
    "ko": "결제 앱 알림 자동화 따라 하기",
    "en": "Set up payment app alerts",
    "files": [
-    "BokkiShortcutsGuide.swift:264"
+    "BokkiShortcutsGuide.swift:266"
    ],
    "args": [],
    "targets": [
@@ -38121,7 +38099,7 @@
    "ko": "결제 앱 알림 자동화",
    "en": "Payment alert automation",
    "files": [
-    "BokkiShortcutsGuide.swift:337"
+    "BokkiShortcutsGuide.swift:339"
    ],
    "args": [],
    "targets": [
@@ -38145,7 +38123,7 @@
    "ko": "결제",
    "en": "Payment",
    "files": [
-    "MapHomeAIMiniChat.swift:750",
+    "MapHomeAIMiniChat.swift:749",
     "MapHomePlaybackVideoTimeline.swift:210"
    ],
    "args": [],
@@ -38399,7 +38377,7 @@
    "ko": "계속 사용",
    "en": "Continue",
    "files": [
-    "TaptionProAccessView.swift:259"
+    "TaptionProAccessView.swift:277"
    ],
    "args": [],
    "targets": [
@@ -38411,7 +38389,7 @@
    "ko": "계속 사용하려면 Pro를 한 번 구매하거나 기존 구매 내역을 복원해 주세요.",
    "en": "Purchase Pro once or restore an existing purchase to continue.",
    "files": [
-    "TaptionProAccessView.swift:203"
+    "TaptionProAccessView.swift:207"
    ],
    "args": [],
    "targets": [
@@ -38564,7 +38542,7 @@
    "ko": "계획, 실제 기록, 메모, 자동 이동 기록이 삭제됩니다. 구매 내역과 체험 사용 여부는 유지되며, 이 작업은 되돌릴 수 없습니다.",
    "en": "Plans, actual records, memos and automatic movement records are deleted. Purchases and trial status are kept. This cannot be undone.",
    "files": [
-    "MapHomeSettingsSheets.swift:912"
+    "MapHomeSettingsSheets.swift:905"
    ],
    "args": [],
    "targets": [
@@ -38601,7 +38579,7 @@
    "ko": "계획과 기록은 삭제되지 않습니다.",
    "en": "Your plans and records will not be deleted.",
    "files": [
-    "MapHomeView+Presentation.swift:478"
+    "MapHomeView+Presentation.swift:484"
    ],
    "args": [],
    "targets": [
@@ -38777,7 +38755,7 @@
    "ko": "고도",
    "en": "Altitude",
    "files": [
-    "SensorCollectionLiveActivity.swift:302"
+    "SensorCollectionLiveActivity.swift:241"
    ],
    "args": [],
    "targets": [
@@ -39174,6 +39152,18 @@
    ]
   },
   {
+   "key": "공원|Park",
+   "ko": "공원",
+   "en": "Park",
+   "files": [
+    "MapHomeLocationSheets.swift:295"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "공유 만들기|Create share",
    "ko": "공유 만들기",
    "en": "Create share",
@@ -39325,7 +39315,7 @@
    "ko": "공유한 일정",
    "en": "Shared plan",
    "files": [
-    "ShareTextRouter.swift:38"
+    "ShareTextRouter.swift:42"
    ],
    "args": [],
    "targets": [
@@ -39487,7 +39477,7 @@
    "en": "airport",
    "files": [
     "MapHomeNLEClipFactory.swift:615",
-    "PlaceModels.swift:93"
+    "PlaceModels.swift:117"
    ],
    "args": [],
    "targets": [
@@ -39728,7 +39718,7 @@
    "ko": "구글 계정 일정을 보려면 캘린더 접근을 허용해 주세요.",
    "en": "Allow calendar access to see Google events.",
    "files": [
-    "MapHomeTodayCalendar.swift:168"
+    "MapHomeTodayCalendar.swift:130"
    ],
    "args": [],
    "targets": [
@@ -39779,7 +39769,7 @@
    "ko": "구글 연결을 해제했습니다.",
    "en": "Google disconnected.",
    "files": [
-    "MapHomeTodayCalendar.swift:358"
+    "MapHomeTodayCalendar.swift:320"
    ],
    "args": [],
    "targets": [
@@ -39817,7 +39807,7 @@
    "ko": "구글 캘린더 바로 연결",
    "en": "Connect Google Calendar",
    "files": [
-    "MapHomeTodayCalendar.swift:317"
+    "MapHomeTodayCalendar.swift:279"
    ],
    "args": [],
    "targets": [
@@ -39829,7 +39819,7 @@
    "ko": "구글 캘린더 연결 해제",
    "en": "Disconnect Google",
    "files": [
-    "MapHomeTodayCalendar.swift:317"
+    "MapHomeTodayCalendar.swift:279"
    ],
    "args": [],
    "targets": [
@@ -39841,7 +39831,7 @@
    "ko": "구글 캘린더",
    "en": "Google Calendar",
    "files": [
-    "AssistantCommandRunner.swift:507"
+    "AssistantCommandRunner.swift:513"
    ],
    "args": [],
    "targets": [
@@ -39865,7 +39855,7 @@
    "ko": "구글 캘린더를 불러오지 못했어요. 설정에서 연결을 확인해 주세요.",
    "en": "Could not load Google Calendar. Check the connection in Settings.",
    "files": [
-    "MapHomeTodayCalendar.swift:179"
+    "MapHomeTodayCalendar.swift:141"
    ],
    "args": [],
    "targets": [
@@ -39877,7 +39867,7 @@
    "ko": "구글 캘린더를 연결했습니다.",
    "en": "Google Calendar connected.",
    "files": [
-    "MapHomeTodayCalendar.swift:363"
+    "MapHomeTodayCalendar.swift:325"
    ],
    "args": [],
    "targets": [
@@ -39925,7 +39915,7 @@
    "ko": "구글 캘린더에도",
    "en": "also Google Calendar",
    "files": [
-    "AssistantConverseView.swift:302"
+    "AssistantConverseView.swift:310"
    ],
    "args": [],
    "targets": [
@@ -39949,7 +39939,7 @@
    "ko": "구매 내역을 복원하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "Your purchase could not be restored. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:355"
+    "TaptionProAccessView.swift:362"
    ],
    "args": [],
    "targets": [
@@ -39961,7 +39951,7 @@
    "ko": "구매 내역을 복원했습니다.",
    "en": "Your purchase was restored.",
    "files": [
-    "TaptionProAccessView.swift:351"
+    "TaptionProAccessView.swift:358"
    ],
    "args": [],
    "targets": [
@@ -39973,7 +39963,7 @@
    "ko": "구매 및 체험 상태를 확인하고 있습니다.",
    "en": "Checking your purchase and trial status.",
    "files": [
-    "TaptionProAccessView.swift:183"
+    "TaptionProAccessView.swift:187"
    ],
    "args": [],
    "targets": [
@@ -39985,7 +39975,7 @@
    "ko": "구매 복원",
    "en": "Restore purchase",
    "files": [
-    "TaptionProAccessView.swift:252"
+    "TaptionProAccessView.swift:265"
    ],
    "args": [],
    "targets": [
@@ -39997,7 +39987,7 @@
    "ko": "구매 승인을 기다리고 있습니다.",
    "en": "Waiting for purchase approval.",
    "files": [
-    "TaptionProAccessView.swift:337"
+    "TaptionProAccessView.swift:344"
    ],
    "args": [],
    "targets": [
@@ -40009,19 +39999,7 @@
    "ko": "구매 영수증을 확인하지 못했습니다.",
    "en": "The purchase receipt could not be verified.",
    "files": [
-    "TaptionProAccessView.swift:344"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)",
-   "ko": "구매 한 번에 모두 5,200회(약 1년)",
-   "en": "5,200 requests in total per purchase (about a year)",
-   "files": [
-    "TaptionProAccessView.swift:94"
+    "TaptionProAccessView.swift:351"
    ],
    "args": [],
    "targets": [
@@ -40033,7 +40011,19 @@
    "ko": "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
    "en": "The purchase could not be completed. Please try again later.",
    "files": [
-    "TaptionProAccessView.swift:346"
+    "TaptionProAccessView.swift:353"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구매를 확인했어요. 서버 AI와 외부 AI 연결 권한을 확인하고 있어요. 연결되지 않으면 다시 시도해 주세요.|Your purchase is verified. We're checking access to server AI and external agents. Retry if access is still pending.",
+   "ko": "구매를 확인했어요. 서버 AI와 외부 AI 연결 권한을 확인하고 있어요. 연결되지 않으면 다시 시도해 주세요.",
+   "en": "Your purchase is verified. We're checking access to server AI and external agents. Retry if access is still pending.",
+   "files": [
+    "TaptionProAccessView.swift:171"
    ],
    "args": [],
    "targets": [
@@ -40120,7 +40110,7 @@
    "en": "Permission needed",
    "files": [
     "ScreenTimeUsageService.swift:81",
-    "MapHomeView+Support2.swift:926",
+    "MapHomeView+Support2.swift:892",
     "AppModel+WatchHealth.swift:149"
    ],
    "args": [],
@@ -40158,7 +40148,7 @@
    "ko": "권한",
    "en": "Permission",
    "files": [
-    "AssistantSettingsView.swift:936"
+    "AssistantSettingsView.swift:964"
    ],
    "args": [],
    "targets": [
@@ -40486,7 +40476,7 @@
    "ko": "그중 여행",
    "en": "Of which trips",
    "files": [
-    "LedgerSheet.swift:297"
+    "LedgerSheet.swift:299"
    ],
    "args": [],
    "targets": [
@@ -40610,30 +40600,6 @@
    ]
   },
   {
-   "key": "글꼴 선택|Choose font",
-   "ko": "글꼴 선택",
-   "en": "Choose font",
-   "files": [
-    "TaptionFont.swift:185"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "글꼴|Font",
-   "ko": "글꼴",
-   "en": "Font",
-   "files": [
-    "TaptionFont.swift:171"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "글로 보내기|Send as text",
    "ko": "글로 보내기",
    "en": "Send as text",
@@ -40713,7 +40679,7 @@
    "ko": "금액(원)",
    "en": "Amount (KRW)",
    "files": [
-    "LedgerSheet.swift:656"
+    "LedgerSheet.swift:658"
    ],
    "args": [],
    "targets": [
@@ -40725,7 +40691,7 @@
    "ko": "금액",
    "en": "Amount",
    "files": [
-    "LedgerSheet.swift:557",
+    "LedgerSheet.swift:559",
     "LedgerSummary.swift:151",
     "LedgerSummary.swift:156"
    ],
@@ -40859,7 +40825,7 @@
    "ko": "기간",
    "en": "Duration",
    "files": [
-    "AssistantSettingsView.swift:940"
+    "AssistantSettingsView.swift:968"
    ],
    "args": [],
    "targets": [
@@ -40920,7 +40886,7 @@
    "ko": "기기 검색 · ",
    "en": "On-device search · ",
    "files": [
-    "MapHomeAIMiniChat.swift:699"
+    "MapHomeAIMiniChat.swift:698"
    ],
    "args": [],
    "targets": [
@@ -40932,7 +40898,7 @@
    "ko": "기기 데이터와 iCloud 백업 영구 삭제",
    "en": "Permanently delete device data and backups",
    "files": [
-    "MapHomeSettingsSheets.swift:926"
+    "MapHomeSettingsSheets.swift:919"
    ],
    "args": [],
    "targets": [
@@ -40956,7 +40922,7 @@
    "ko": "기기 시각",
    "en": "Device time",
    "files": [
-    "LedgerSheet.swift:604"
+    "LedgerSheet.swift:606"
    ],
    "args": [],
    "targets": [
@@ -41040,7 +41006,7 @@
    "ko": "기기 원본",
    "en": "Device source data",
    "files": [
-    "AppModel+Backup.swift:523"
+    "AppModel+Backup.swift:530"
    ],
    "args": [],
    "targets": [
@@ -41065,7 +41031,7 @@
    "ko": "기기 캘린더",
    "en": "Device calendars",
    "files": [
-    "AssistantCommandRunner.swift:502"
+    "AssistantCommandRunner.swift:508"
    ],
    "args": [],
    "targets": [
@@ -41091,7 +41057,7 @@
    "ko": "기기에 값을 저장하지 못했어요. 잠시 뒤 다시 해 주세요.",
    "en": "Couldn't save on this device. Try again in a moment.",
    "files": [
-    "AssistantPINSheet.swift:117"
+    "AssistantPINSheet.swift:126"
    ],
    "args": [],
    "targets": [
@@ -41116,7 +41082,7 @@
    "ko": "기기에서 해 드릴 수 있는 건 아래와 같아요.",
    "en": "Here's what I can do on this device.",
    "files": [
-    "MapHomeAIMiniChat.swift:852"
+    "MapHomeAIMiniChat.swift:851"
    ],
    "args": [],
    "targets": [
@@ -41206,7 +41172,7 @@
    "ko": "기록 고치기",
    "en": "Edit entry",
    "files": [
-    "LedgerSheet.swift:519"
+    "LedgerSheet.swift:521"
    ],
    "args": [],
    "targets": [
@@ -41242,8 +41208,8 @@
    "ko": "기록 더하기",
    "en": "Add entry",
    "files": [
-    "LedgerSheet.swift:85",
-    "LedgerSheet.swift:519"
+    "LedgerSheet.swift:87",
+    "LedgerSheet.swift:521"
    ],
    "args": [],
    "targets": [
@@ -41264,11 +41230,23 @@
    ]
   },
   {
+   "key": "기록 변경을 저장하거나 다시 읽지 못했습니다. 잠시 후 다시 시도해 주세요.|Could not save or reload your changes. Please try again shortly.",
+   "ko": "기록 변경을 저장하거나 다시 읽지 못했습니다. 잠시 후 다시 시도해 주세요.",
+   "en": "Could not save or reload your changes. Please try again shortly.",
+   "files": [
+    "PlanBackupPresentation.swift:232"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "기록 새로고침|Records refreshed",
    "ko": "기록 새로고침",
    "en": "Records refreshed",
    "files": [
-    "AssistantCommandRunner.swift:472"
+    "AssistantCommandRunner.swift:478"
    ],
    "args": [],
    "targets": [
@@ -41421,6 +41399,18 @@
    "files": [
     "AssistantDigest.swift:157",
     "MapHomeCounterDetailSheet.swift:202"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "기록과 백업은 계속 무료|Records and backups stay free",
+   "ko": "기록과 백업은 계속 무료",
+   "en": "Records and backups stay free",
+   "files": [
+    "TaptionProAccessView.swift:98"
    ],
    "args": [],
    "targets": [
@@ -41614,8 +41604,8 @@
    "ko": "기본 AI",
    "en": "Built-in AI",
    "files": [
-    "MapHomeAIMiniChat.swift:467",
-    "MapHomeAIMiniChat.swift:502"
+    "MapHomeAIMiniChat.swift:466",
+    "MapHomeAIMiniChat.swift:501"
    ],
    "args": [],
    "targets": [
@@ -41689,6 +41679,30 @@
    "en": "Basic",
    "files": [
     "StickerArtBasics.swift:4"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "기본|Default",
+   "ko": "기본",
+   "en": "Default",
+   "files": [
+    "MapHomeLocationSheets.swift:237"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "기본으로|Reset",
+   "ko": "기본으로",
+   "en": "Reset",
+   "files": [
+    "MapHomeLocationSheets.swift:242"
    ],
    "args": [],
    "targets": [
@@ -41808,7 +41822,7 @@
    "ko": "기존 루틴",
    "en": "Previous routine",
    "files": [
-    "AssistantCommandEdits.swift:457"
+    "AssistantCommandEdits.swift:456"
    ],
    "args": [],
    "targets": [
@@ -41859,7 +41873,7 @@
    "ko": "기존 백업을 만들 때 쓴 비밀번호와 달라 올리지 않았습니다. 비밀번호를 다시 확인해 주세요.",
    "en": "This password differs from the one used for the existing backup, so nothing was uploaded. Check your password.",
    "files": [
-    "PlanBackupPresentation.swift:270"
+    "PlanBackupPresentation.swift:274"
    ],
    "args": [],
    "targets": [
@@ -41960,7 +41974,7 @@
    "ko": "기차를 탔나요?",
    "en": "Did you take a train?",
    "files": [
-    "MapHomeLaunchPrompts.swift:486"
+    "MapHomeLaunchPrompts.swift:451"
    ],
    "args": [],
    "targets": [
@@ -41972,7 +41986,7 @@
    "ko": "기차역",
    "en": "train station",
    "files": [
-    "PlaceModels.swift:92"
+    "PlaceModels.swift:116"
    ],
    "args": [],
    "targets": [
@@ -42413,7 +42427,7 @@
    "ko": "나",
    "en": "Me",
    "files": [
-    "LedgerSheet.swift:824",
+    "LedgerSheet.swift:826",
     "LedgerTripView.swift:474",
     "TripShareMembersView.swift:74"
    ],
@@ -42499,7 +42513,7 @@
    "ko": "나도 포함해 똑같이 나눠요. 기록의 「낸 사람」이 비었으면 내가 낸 것이에요.",
    "en": "Split equally including you. A blank payer means you paid.",
    "files": [
-    "LedgerSheet.swift:822"
+    "LedgerSheet.swift:824"
    ],
    "args": [],
    "targets": [
@@ -42599,7 +42613,7 @@
    "ko": "나중에 확인",
    "en": "Check later",
    "files": [
-    "MapHomeLaunchPrompts.swift:438"
+    "MapHomeLaunchPrompts.swift:403"
    ],
    "args": [],
    "targets": [
@@ -42625,7 +42639,7 @@
    "ko": "나중에",
    "en": "Not now",
    "files": [
-    "MapHomeView+Presentation.swift:153"
+    "MapHomeView+Presentation.swift:151"
    ],
    "args": [],
    "targets": [
@@ -42723,7 +42737,7 @@
    "files": [
     "AssistantDataCommands.swift:749",
     "MapHomeSupportViews.swift:134",
-    "MapHomeView+Menu.swift:557"
+    "MapHomeView+Menu.swift:559"
    ],
    "args": [],
    "targets": [
@@ -42798,7 +42812,7 @@
    "ko": "날짜별 원본",
    "en": "Per-day source data",
    "files": [
-    "AppModel+Backup.swift:542"
+    "AppModel+Backup.swift:549"
    ],
    "args": [],
    "targets": [
@@ -43153,7 +43167,7 @@
    "ko": "내 데이터 내보내기",
    "en": "Export my data",
    "files": [
-    "MapHomeSettingsSheets.swift:881"
+    "MapHomeSettingsSheets.swift:874"
    ],
    "args": [],
    "targets": [
@@ -43165,7 +43179,7 @@
    "ko": "내 데이터",
    "en": "My data",
    "files": [
-    "MapHomeSettingsSheets.swift:347"
+    "MapHomeSettingsSheets.swift:346"
    ],
    "args": [],
    "targets": [
@@ -43448,7 +43462,7 @@
    "ko": "내 차로 등록",
    "en": "Register as my car",
    "files": [
-    "MapHomeLaunchPrompts.swift:443"
+    "MapHomeLaunchPrompts.swift:408"
    ],
    "args": [],
    "targets": [
@@ -43485,7 +43499,7 @@
    "ko": "내가 만든 공유 여행 방은 동행에게서도 사라지고, 들어간 방에서는 나갑니다.",
    "en": "Shared trip rooms you created end for everyone, and you leave rooms you joined.",
    "files": [
-    "MapHomeSettingsSheets.swift:915"
+    "MapHomeSettingsSheets.swift:908"
    ],
    "args": [],
    "targets": [
@@ -43533,7 +43547,7 @@
    "ko": "내가 확인",
    "en": "I'll check",
    "files": [
-    "MapHomeLaunchPrompts.swift:342"
+    "MapHomeLaunchPrompts.swift:307"
    ],
    "args": [],
    "targets": [
@@ -43642,7 +43656,7 @@
    "ko": "내역 보기",
    "en": "Details",
    "files": [
-    "MapHomeAIMiniChat.swift:226"
+    "MapHomeAIMiniChat.swift:225"
    ],
    "args": [],
    "targets": [
@@ -43678,7 +43692,7 @@
    "ko": "내용 (예: 커피)",
    "en": "What (e.g. Coffee)",
    "files": [
-    "LedgerSheet.swift:552"
+    "LedgerSheet.swift:554"
    ],
    "args": [],
    "targets": [
@@ -43704,7 +43718,7 @@
    "ko": "낸 사람 (비우면 나)",
    "en": "Paid by (blank = me)",
    "files": [
-    "LedgerSheet.swift:482"
+    "LedgerSheet.swift:484"
    ],
    "args": [],
    "targets": [
@@ -43728,7 +43742,7 @@
    "ko": "낸 사람을 적으면 「정산하기」에서 나눌 돈을 계산해요.",
    "en": "Add who paid to split costs in Settle up.",
    "files": [
-    "LedgerSheet.swift:487"
+    "LedgerSheet.swift:489"
    ],
    "args": [],
    "targets": [
@@ -43788,7 +43802,7 @@
    "ko": "넣었어요.",
    "en": "Done.",
    "files": [
-    "MapHomeAIMiniChat.swift:1114"
+    "MapHomeAIMiniChat.swift:1090"
    ],
    "args": [],
    "targets": [
@@ -43860,7 +43874,7 @@
    "ko": "넣지 않았어요.",
    "en": "Nothing was added.",
    "files": [
-    "MapHomeAIMiniChat.swift:327"
+    "MapHomeAIMiniChat.swift:326"
    ],
    "args": [],
    "targets": [
@@ -43945,7 +43959,7 @@
    "ko": "노트",
    "en": "Notes",
    "files": [
-    "AssistantSettingsView.swift:494"
+    "AssistantSettingsView.swift:496"
    ],
    "args": [],
    "targets": [
@@ -44079,7 +44093,7 @@
    "ko": "누르면 듣기 시작, 꾹 누르고 말하다 떼면 바로 보내요",
    "en": "Tap to listen, or hold, speak and release to send",
    "files": [
-    "MapHomeAIMiniChat.swift:433"
+    "MapHomeAIMiniChat.swift:432"
    ],
    "args": [],
    "targets": [
@@ -44103,8 +44117,7 @@
    "ko": "누르면 하루 요약을 엽니다",
    "en": "Opens the day summary",
    "files": [
-    "LedgerMemoPanel.swift:176",
-    "MapHomeDaySummaryBand.swift:71"
+    "LedgerMemoPanel.swift:176"
    ],
    "args": [],
    "targets": [
@@ -44208,7 +44221,7 @@
    "ko": "다 했어요",
    "en": "All done",
    "files": [
-    "BokkiShortcutsGuide.swift:329"
+    "BokkiShortcutsGuide.swift:331"
    ],
    "args": [],
    "targets": [
@@ -44407,7 +44420,7 @@
    "ko": "다시 보내기",
    "en": "Send again",
    "files": [
-    "MapHomeAIMiniChat.swift:348"
+    "MapHomeAIMiniChat.swift:347"
    ],
    "args": [],
    "targets": [
@@ -44515,7 +44528,6 @@
    "ko": "다음 날짜",
    "en": "Next date",
    "files": [
-    "MapHomeView+Support2.swift:636",
     "PlanRealityView.swift:238"
    ],
    "args": [],
@@ -44528,7 +44540,7 @@
    "ko": "다음 달",
    "en": "Next month",
    "files": [
-    "LedgerSheet.swift:280",
+    "LedgerSheet.swift:282",
     "MapHomeCalendarSheet.swift:535"
    ],
    "args": [],
@@ -44569,7 +44581,7 @@
    "ko": "다음 센서 정보 대기중",
    "en": "Waiting for the next sample",
    "files": [
-    "SensorCollectionLiveActivity.swift:245"
+    "SensorCollectionLiveActivity.swift:184"
    ],
    "args": [],
    "targets": [
@@ -44634,7 +44646,7 @@
    "en": "Next",
    "files": [
     "AssistantConnectGuide.swift:228",
-    "BokkiShortcutsGuide.swift:242",
+    "BokkiShortcutsGuide.swift:244",
     "TravelTodayCard.swift:106"
    ],
    "args": [],
@@ -44684,7 +44696,7 @@
    "en": "Shortcuts · Siri",
    "files": [
     "AssistantDataCommands.swift:525",
-    "BokkiShortcutsGuide.swift:84",
+    "BokkiShortcutsGuide.swift:86",
     "FirstRunTutorialView.swift:853"
    ],
    "args": [],
@@ -44697,7 +44709,7 @@
    "ko": "단축어 › 자동화 › 메시지를 받을 때에서 아래 낱말마다 자동화를 만들고, 받은 메시지를 「항공 알림 넣기」에 연결해요.",
    "en": "In Shortcuts › Automation › Message, add an automation for each keyword below and pass the received message to Add Flight Alert.",
    "files": [
-    "BokkiShortcutsGuide.swift:32"
+    "BokkiShortcutsGuide.swift:33"
    ],
    "args": [],
    "targets": [
@@ -44721,7 +44733,7 @@
    "ko": "단축어 앱 › 자동화에서 아래 + 를 누르면 새 단축어 편집 화면이 열려요.",
    "en": "In Shortcuts › Automation, tap + at the bottom. A new shortcut editor opens.",
    "files": [
-    "BokkiShortcutsGuide.swift:292"
+    "BokkiShortcutsGuide.swift:294"
    ],
    "args": [],
    "targets": [
@@ -44734,8 +44746,8 @@
    "en": "Open Shortcuts",
    "files": [
     "PaymentAlertSources.swift:240",
-    "BokkiShortcutsGuide.swift:52",
-    "BokkiShortcutsGuide.swift:212"
+    "BokkiShortcutsGuide.swift:54",
+    "BokkiShortcutsGuide.swift:214"
    ],
    "args": [],
    "targets": [
@@ -44747,7 +44759,7 @@
    "ko": "단축어 앱에서 추가하기",
    "en": "Add in Shortcuts",
    "files": [
-    "BokkiShortcutsGuide.swift:212"
+    "BokkiShortcutsGuide.swift:214"
    ],
    "args": [],
    "targets": [
@@ -44759,8 +44771,8 @@
    "ko": "단축어 앱이 열리면 「단축어 추가」를 눌러요.",
    "en": "When Shortcuts opens, tap Add Shortcut.",
    "files": [
-    "BokkiShortcutsGuide.swift:159",
-    "BokkiShortcutsGuide.swift:167"
+    "BokkiShortcutsGuide.swift:161",
+    "BokkiShortcutsGuide.swift:169"
    ],
    "args": [],
    "targets": [
@@ -44812,7 +44824,7 @@
    "files": [
     "FirstRunGuideStage.swift:644",
     "MapHomeSupportViews.swift:619",
-    "MapHomeView+Presentation.swift:172"
+    "MapHomeView+Presentation.swift:170"
    ],
    "args": [],
    "targets": [
@@ -44927,8 +44939,8 @@
    "en": "Waiting",
    "files": [
     "AITaskPanel.swift:298",
-    "MapHomeView+Support2.swift:930",
-    "SensorCollectionLiveActivity.swift:266"
+    "MapHomeView+Support2.swift:896",
+    "SensorCollectionLiveActivity.swift:205"
    ],
    "args": [],
    "targets": [
@@ -45120,7 +45132,7 @@
    "ko": "대중교통 위치",
    "en": "Transit location",
    "files": [
-    "MapHomeLocationSheets.swift:326"
+    "MapHomeLocationSheets.swift:433"
    ],
    "args": [],
    "targets": [
@@ -45169,7 +45181,7 @@
    "ko": "대화 삭제",
    "en": "Clear",
    "files": [
-    "MapHomeAIMiniChat.swift:181"
+    "MapHomeAIMiniChat.swift:180"
    ],
    "args": [],
    "targets": [
@@ -45181,7 +45193,7 @@
    "ko": "대화가 너무 길어요. 짧게 나눠 보내 주세요.",
    "en": "That's too long. Please send it in shorter parts.",
    "files": [
-    "AssistantConverseView.swift:272"
+    "AssistantConverseView.swift:280"
    ],
    "args": [],
    "targets": [
@@ -45217,7 +45229,7 @@
    "ko": "더 이전 방문은 찾지 못했어요.",
    "en": "No earlier visit found.",
    "files": [
-    "MapHomeAIMiniChat.swift:646"
+    "MapHomeAIMiniChat.swift:645"
    ],
    "args": [],
    "targets": [
@@ -45342,7 +45354,7 @@
    "files": [
     "AssistantDataCommands.swift:528",
     "MapHomeMenuShortcuts.swift:21",
-    "MapHomeSettingsSheets.swift:274"
+    "MapHomeSettingsSheets.swift:273"
    ],
    "args": [],
    "targets": [
@@ -45366,7 +45378,7 @@
    "ko": "데이터 삭제가 취소되었습니다. 다시 시도해 주세요.",
    "en": "Data deletion was cancelled. Please try again.",
    "files": [
-    "AppModel+Backup.swift:384"
+    "AppModel+Backup.swift:391"
    ],
    "args": [],
    "targets": [
@@ -45390,7 +45402,7 @@
    "ko": "데이터 파일을 만들지 못했습니다.",
    "en": "Couldn't create the data file.",
    "files": [
-    "MapHomeSettingsSheets.swift:878"
+    "MapHomeSettingsSheets.swift:871"
    ],
    "args": [],
    "targets": [
@@ -45419,6 +45431,18 @@
    "en": "Walk",
    "files": [
     "MapHomeTripLegs.swift:49"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "도서관|Library",
+   "ko": "도서관",
+   "en": "Library",
+   "files": [
+    "MapHomeLocationSheets.swift:289"
    ],
    "args": [],
    "targets": [
@@ -45953,7 +45977,7 @@
    "ko": "동작 및 피트니스",
    "en": "Motion & Fitness",
    "files": [
-    "MapHomeView+Support2.swift:909"
+    "MapHomeView+Support2.swift:875"
    ],
    "args": [],
    "targets": [
@@ -45965,7 +45989,7 @@
    "ko": "동작",
    "en": "Motion",
    "files": [
-    "SensorCollectionLiveActivity.swift:301"
+    "SensorCollectionLiveActivity.swift:240"
    ],
    "args": [],
    "targets": [
@@ -46157,7 +46181,7 @@
    "ko": "두 번째 방문은 찾지 못했어요.",
    "en": "No second visit found.",
    "files": [
-    "MapHomeAIMiniChat.swift:656"
+    "MapHomeAIMiniChat.swift:655"
    ],
    "args": [],
    "targets": [
@@ -46169,7 +46193,7 @@
    "ko": "두 스위치를 끄고 왼쪽 위 「<」로 저장하면 끝이에요.",
    "en": "Turn both switches off and tap < to save.",
    "files": [
-    "BokkiShortcutsGuide.swift:304"
+    "BokkiShortcutsGuide.swift:306"
    ],
    "args": [],
    "targets": [
@@ -46181,7 +46205,7 @@
    "ko": "뒤로",
    "en": "Back",
    "files": [
-    "MapHomeLaunchPrompts.swift:539",
+    "MapHomeLaunchPrompts.swift:504",
     "MapHomeWideLayoutPolicy.swift:239"
    ],
    "args": [],
@@ -46206,7 +46230,7 @@
    "ko": "듣고 있어요…",
    "en": "Listening…",
    "files": [
-    "MapHomeAIMiniChat.swift:440"
+    "MapHomeAIMiniChat.swift:439"
    ],
    "args": [],
    "targets": [
@@ -46242,7 +46266,7 @@
    "ko": "등록 식당",
    "en": "Restaurant",
    "files": [
-    "MapHomeLocationSheets.swift:54",
+    "MapHomeLocationSheets.swift:56",
     "MapHomeView+Map2.swift:36"
    ],
    "args": [],
@@ -46255,7 +46279,7 @@
    "ko": "등록 안 함",
    "en": "Don't register",
    "files": [
-    "MapHomeLaunchPrompts.swift:599"
+    "MapHomeLaunchPrompts.swift:564"
    ],
    "args": [],
    "targets": [
@@ -46303,7 +46327,7 @@
    "ko": "등록된 사용자 위치 {0}개",
    "en": "{0} saved user locations",
    "files": [
-    "MapHomeView+Menu.swift:959"
+    "MapHomeView+Menu.swift:961"
    ],
    "args": [
     "userLocationCount"
@@ -46317,7 +46341,7 @@
    "ko": "등록된 사용자 위치가 없습니다.",
    "en": "No saved user locations.",
    "files": [
-    "MapHomeView+Menu.swift:989"
+    "MapHomeView+Menu.swift:991"
    ],
    "args": [],
    "targets": [
@@ -46402,8 +46426,8 @@
    "ko": "때",
    "en": "When",
    "files": [
-    "LedgerSheet.swift:607",
-    "LedgerSheet.swift:660",
+    "LedgerSheet.swift:609",
+    "LedgerSheet.swift:662",
     "LedgerTravelAutomationViews.swift:108"
    ],
    "args": [],
@@ -46478,7 +46502,7 @@
    "ko": "로그 업로드",
    "en": "Upload logs",
    "files": [
-    "MapHomeSettingsSheets.swift:778"
+    "MapHomeSettingsSheets.swift:771"
    ],
    "args": [],
    "targets": [
@@ -46490,7 +46514,7 @@
    "ko": "로컬 정리 실패: ",
    "en": "Cleanup failed: ",
    "files": [
-    "AppModel+Backup.swift:170"
+    "AppModel+Backup.swift:177"
    ],
    "args": [],
    "targets": [
@@ -46502,7 +46526,7 @@
    "ko": "로컬 정리 완료: {0}개 달을 정리, {1}개 달은 건너뜀",
    "en": "Cleanup finished: {0} months cleared, {1} skipped",
    "files": [
-    "AppModel+Backup.swift:161"
+    "AppModel+Backup.swift:168"
    ],
    "args": [
     "sealed",
@@ -46517,7 +46541,7 @@
    "ko": "로컬 정리",
    "en": "Clear from this device",
    "files": [
-    "MapHomeSettingsSheets.swift:397"
+    "MapHomeSettingsSheets.swift:396"
    ],
    "args": [],
    "targets": [
@@ -46553,7 +46577,7 @@
    "ko": "루틴 없음",
    "en": "No routine",
    "files": [
-    "AssistantCommandEdits.swift:456"
+    "AssistantCommandEdits.swift:455"
    ],
    "args": [],
    "targets": [
@@ -46577,7 +46601,7 @@
    "ko": "루틴 연결",
    "en": "Routine linked",
    "files": [
-    "AssistantCommandEdits.swift:458"
+    "AssistantCommandEdits.swift:457"
    ],
    "args": [],
    "targets": [
@@ -46601,7 +46625,7 @@
    "ko": "리마인드",
    "en": "Reminders",
    "files": [
-    "AssistantSettingsView.swift:536"
+    "AssistantSettingsView.swift:538"
    ],
    "args": [],
    "targets": [
@@ -46661,7 +46685,7 @@
    "ko": "마지막 기록 {0}",
    "en": "last record {0}",
    "files": [
-    "MapHomeSettingsSheets.swift:735"
+    "MapHomeSettingsSheets.swift:728"
    ],
    "args": [
     "formatted(last)"
@@ -46687,7 +46711,7 @@
    "ko": "마지막 백업: {0}",
    "en": "Last backup: {0}",
    "files": [
-    "MapHomeSettingsSheets.swift:424"
+    "MapHomeSettingsSheets.swift:423"
    ],
    "args": [
     "latestBackupText"
@@ -46716,6 +46740,18 @@
    "en": "End with date and route distance",
    "files": [
     "MapHomePlaybackVideoSheet.swift:281"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "마트|Grocery store",
+   "ko": "마트",
+   "en": "Grocery store",
+   "files": [
+    "MapHomeLocationSheets.swift:292"
    ],
    "args": [],
    "targets": [
@@ -46864,7 +46900,7 @@
    "ko": "말풍선 자동화",
    "en": "Speech bubbles",
    "files": [
-    "AssistantSettingsView.swift:486"
+    "AssistantSettingsView.swift:488"
    ],
    "args": [],
    "targets": [
@@ -46912,7 +46948,7 @@
    "ko": "말하거나 적어 주세요. 예: 「아까 거기 주차비 2천 원」, 「내일 3시 치과」",
    "en": "Speak or type. e.g. \"2,000 won parking back there\", \"Dentist tomorrow at 3\"",
    "files": [
-    "MapHomeAIMiniChat.swift:211"
+    "MapHomeAIMiniChat.swift:210"
    ],
    "args": [],
    "targets": [
@@ -46936,7 +46972,7 @@
    "ko": "말하기 멈추기",
    "en": "Stop speaking",
    "files": [
-    "MapHomeAIMiniChat.swift:432"
+    "MapHomeAIMiniChat.swift:431"
    ],
    "args": [],
    "targets": [
@@ -46948,7 +46984,7 @@
    "ko": "말하기",
    "en": "Speak",
    "files": [
-    "MapHomeAIMiniChat.swift:432"
+    "MapHomeAIMiniChat.swift:431"
    ],
    "args": [],
    "targets": [
@@ -46996,7 +47032,7 @@
    "ko": "맞아요",
    "en": "Yes",
    "files": [
-    "MapHomeLaunchPrompts.swift:583"
+    "MapHomeLaunchPrompts.swift:548"
    ],
    "args": [],
    "targets": [
@@ -47192,7 +47228,7 @@
    "ko": "먼저 대분류를 고르세요. 한 번 정하면 같은 제목의 일정은 다시 묻지 않아요.",
    "en": "Pick a category first. Once set, events with the same title won't be asked again.",
    "files": [
-    "MapHomeLaunchPrompts.swift:522"
+    "MapHomeLaunchPrompts.swift:487"
    ],
    "args": [],
    "targets": [
@@ -47204,7 +47240,7 @@
    "ko": "먼저 메뉴에서 앱 비밀번호(6자리)를 만들어 주세요.",
    "en": "Create an app password (6 digits) in the menu first.",
    "files": [
-    "AssistantPINSheet.swift:40"
+    "AssistantPINSheet.swift:51"
    ],
    "args": [],
    "targets": [
@@ -47216,7 +47252,7 @@
    "ko": "먼저 메뉴에서 앱 비밀번호를 만들어 주세요.",
    "en": "Create an app password in the menu first.",
    "files": [
-    "AssistantPINSheet.swift:113"
+    "AssistantPINSheet.swift:122"
    ],
    "args": [],
    "targets": [
@@ -47228,7 +47264,7 @@
    "ko": "먼저 방문 장소를 알려 주세요.",
    "en": "Which place did you visit?",
    "files": [
-    "MapHomeAIMiniChat.swift:717"
+    "MapHomeAIMiniChat.swift:716"
    ],
    "args": [],
    "targets": [
@@ -47253,7 +47289,7 @@
    "ko": "먼저 위에서 앱 비밀번호(6자리)를 등록해야 백업할 수 있습니다.",
    "en": "Register an app password (6 digits) above first to back up.",
    "files": [
-    "MapHomeSettingsSheets.swift:252"
+    "MapHomeSettingsSheets.swift:251"
    ],
    "args": [],
    "targets": [
@@ -47344,7 +47380,7 @@
    "ko": "메뉴 > 위치에서 집을 먼저 등록해 주세요.",
    "en": "Add your home in Menu > Location first.",
    "files": [
-    "MapHomeView+Presentation.swift:156"
+    "MapHomeView+Presentation.swift:154"
    ],
    "args": [],
    "targets": [
@@ -47393,7 +47429,7 @@
    "ko": "메뉴 찾기",
    "en": "Search menu",
    "files": [
-    "MapHomeMenuShortcuts.swift:231"
+    "MapHomeMenuShortcuts.swift:233"
    ],
    "args": [],
    "targets": [
@@ -47431,7 +47467,7 @@
    "ko": "메뉴의 앱 비밀번호와 같아요. AI 서버에는 비밀번호 대신 따로 만든 값만 보내요.",
    "en": "Same as your app password in the menu. The AI server only gets a separate value, never the password.",
    "files": [
-    "AssistantPINSheet.swift:79"
+    "AssistantPINSheet.swift:88"
    ],
    "args": [],
    "targets": [
@@ -47467,7 +47503,7 @@
    "ko": "메모 {0}",
    "en": "Memo {0}",
    "files": [
-    "MapHomeView+Memos.swift:470"
+    "MapHomeView+Memos.swift:457"
    ],
    "args": [
     "memo.text"
@@ -47572,7 +47608,7 @@
    "ko": "메모 다듬기",
    "en": "Polish memos",
    "files": [
-    "AssistantSettingsView.swift:492"
+    "AssistantSettingsView.swift:494"
    ],
    "args": [],
    "targets": [
@@ -47692,7 +47728,7 @@
    "ko": "메모 작성",
    "en": "Quick memo",
    "files": [
-    "MapHomeAIMiniChat.swift:370"
+    "MapHomeAIMiniChat.swift:369"
    ],
    "args": [],
    "targets": [
@@ -47741,7 +47777,7 @@
    "en": "Show memos",
    "files": [
     "AssistantDataCommands.swift:754",
-    "MapHomeView+Menu.swift:565"
+    "MapHomeView+Menu.swift:567"
    ],
    "args": [],
    "targets": [
@@ -47753,7 +47789,7 @@
    "ko": "메모",
    "en": "Memo",
    "files": [
-    "AssistantConverseView.swift:282",
+    "AssistantConverseView.swift:290",
     "MapHomeNLEClipEditor.swift:238",
     "MapHomeStickerEditor.swift:576"
    ],
@@ -47781,7 +47817,7 @@
    "ko": "메모",
    "en": "Note",
    "files": [
-    "LedgerSheet.swift:485",
+    "LedgerSheet.swift:487",
     "MapHomePlaybackVideoTimeline.swift:205"
    ],
    "args": [],
@@ -47814,13 +47850,29 @@
    ]
   },
   {
-   "key": "메모는 1,000자까지 저장할 수 있습니다.|Memos can contain up to 1,000 characters.",
-   "ko": "메모는 1,000자까지 저장할 수 있습니다.",
-   "en": "Memos can contain up to 1,000 characters.",
+   "key": "메모는 {0}자까지 저장할 수 있습니다.|Memos can contain up to {0} characters.",
+   "ko": "메모는 {0}자까지 저장할 수 있습니다.",
+   "en": "Memos can contain up to {0} characters.",
    "files": [
-    "AppModel+Memos.swift:436"
+    "AppModel+Memos.swift:460"
    ],
-   "args": [],
+   "args": [
+    "TaptionPlanMemoRecord.maximumTextLength"
+   ],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "메모는 {0}자까지 저장할 수 있어요.|Memos can contain up to {0} characters.",
+   "ko": "메모는 {0}자까지 저장할 수 있어요.",
+   "en": "Memos can contain up to {0} characters.",
+   "files": [
+    "MapHomeAIMiniChat.swift:1132"
+   ],
+   "args": [
+    "TaptionPlanMemoRecord.maximumTextLength"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -47830,7 +47882,7 @@
    "ko": "메모로 남겨 둘까요?",
    "en": "Save it as a memo?",
    "files": [
-    "MapHomeAIMiniChat.swift:877",
+    "MapHomeAIMiniChat.swift:876",
     "MapHomeAIMiniChatHandoff.swift:116"
    ],
    "args": [],
@@ -47843,7 +47895,7 @@
    "ko": "메모로 남겼어요.",
    "en": "Saved as a memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1159"
+    "MapHomeAIMiniChat.swift:1150"
    ],
    "args": [],
    "targets": [
@@ -47867,7 +47919,7 @@
    "ko": "메모로 바로 저장",
    "en": "Save as memo now",
    "files": [
-    "MapHomeAIMiniChat.swift:439"
+    "MapHomeAIMiniChat.swift:438"
    ],
    "args": [],
    "targets": [
@@ -47879,7 +47931,7 @@
    "ko": "메모로 저장",
    "en": "Save as memo",
    "files": [
-    "MapHomeAIMiniChat.swift:330"
+    "MapHomeAIMiniChat.swift:329"
    ],
    "args": [],
    "targets": [
@@ -47911,6 +47963,18 @@
    ]
   },
   {
+   "key": "메모를 저장하지 못했어요. 다시 시도해 주세요.|Couldn't save the memo. Please try again.",
+   "ko": "메모를 저장하지 못했어요. 다시 시도해 주세요.",
+   "en": "Couldn't save the memo. Please try again.",
+   "files": [
+    "MapHomeAIMiniChat.swift:1164"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "메모를 적어 보세요|Write a note",
    "ko": "메모를 적어 보세요",
    "en": "Write a note",
@@ -47927,7 +47991,7 @@
    "ko": "메시지",
    "en": "Message",
    "files": [
-    "BokkiShortcutsGuide.swift:295"
+    "BokkiShortcutsGuide.swift:297"
    ],
    "args": [],
    "targets": [
@@ -48100,7 +48164,7 @@
    "ko": "모든 BOKKI Plan 데이터를 삭제할까요?",
    "en": "Delete all BOKKI Plan data?",
    "files": [
-    "MapHomeSettingsSheets.swift:896"
+    "MapHomeSettingsSheets.swift:889"
    ],
    "args": [],
    "targets": [
@@ -48124,8 +48188,8 @@
    "ko": "모든 데이터 삭제",
    "en": "Delete all data",
    "files": [
-    "MapHomeSettingsSheets.swift:886",
-    "MapHomeSettingsSheets.swift:900"
+    "MapHomeSettingsSheets.swift:879",
+    "MapHomeSettingsSheets.swift:893"
    ],
    "args": [],
    "targets": [
@@ -48198,7 +48262,7 @@
    "ko": "목록 새로고침",
    "en": "Refresh list",
    "files": [
-    "MapHomeSettingsSheets.swift:527",
+    "MapHomeSettingsSheets.swift:529",
     "TravelPlacePicker.swift:147"
    ],
    "args": [],
@@ -48235,7 +48299,7 @@
    "ko": "목표 달성 코치",
    "en": "Goal coach",
    "files": [
-    "AssistantSettingsView.swift:490"
+    "AssistantSettingsView.swift:492"
    ],
    "args": [],
    "targets": [
@@ -48247,7 +48311,7 @@
    "ko": "목표",
    "en": "Goal",
    "files": [
-    "AssistantConverseView.swift:290"
+    "AssistantConverseView.swift:298"
    ],
    "args": [],
    "targets": [
@@ -48335,7 +48399,7 @@
    "ko": "무엇을 할까요?",
    "en": "What should I do?",
    "files": [
-    "MapHomeAIMiniChat.swift:440"
+    "MapHomeAIMiniChat.swift:439"
    ],
    "args": [],
    "targets": [
@@ -48584,7 +48648,7 @@
    "ko": "미확인 시간 {0}분",
    "en": "{0} min unconfirmed",
    "files": [
-    "MapHomeLaunchPrompts.swift:390"
+    "MapHomeLaunchPrompts.swift:355"
    ],
    "args": [
     "minutes"
@@ -48622,7 +48686,7 @@
    "ko": "미확인 시간이 있어요",
    "en": "Some time is unconfirmed",
    "files": [
-    "MapHomeLaunchPrompts.swift:468"
+    "MapHomeLaunchPrompts.swift:433"
    ],
    "args": [],
    "targets": [
@@ -48663,7 +48727,7 @@
    "ko": "미확정",
    "en": "Unconfirmed",
    "files": [
-    "AssistantActivitySync.swift:502"
+    "AssistantActivitySync.swift:503"
    ],
    "args": [],
    "targets": [
@@ -48675,7 +48739,7 @@
    "ko": "바꾸고 모두 지우기",
    "en": "Replace and delete everything",
    "files": [
-    "AssistantSettingsView.swift:240"
+    "AssistantSettingsView.swift:242"
    ],
    "args": [],
    "targets": [
@@ -48687,7 +48751,7 @@
    "ko": "바꾸기 전 비밀번호를 잊었어요",
    "en": "I forgot the previous password",
    "files": [
-    "AssistantPINSheet.swift:48"
+    "AssistantPINSheet.swift:59"
    ],
    "args": [],
    "targets": [
@@ -48699,7 +48763,7 @@
    "ko": "바꾸기 전 앱 비밀번호 6자리",
    "en": "Previous app password (6 digits)",
    "files": [
-    "AssistantPINSheet.swift:38"
+    "AssistantPINSheet.swift:49"
    ],
    "args": [],
    "targets": [
@@ -48711,7 +48775,7 @@
    "ko": "바꾸기 전 앱 비밀번호를 한 번만 넣으면 지금 앱 비밀번호로 맞춰요.",
    "en": "Enter your previous app password once, and it switches to your current app password.",
    "files": [
-    "AssistantPINSheet.swift:78"
+    "AssistantPINSheet.swift:87"
    ],
    "args": [],
    "targets": [
@@ -48905,6 +48969,18 @@
    ]
   },
   {
+   "key": "반려동물|Pets",
+   "ko": "반려동물",
+   "en": "Pets",
+   "files": [
+    "MapHomeLocationSheets.swift:298"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "반복 루틴|recurring routine",
    "ko": "반복 루틴",
    "en": "recurring routine",
@@ -49046,7 +49122,7 @@
    "ko": "받았어요. 앱을 열면 일정으로 넣을게요.",
    "en": "Got it. I'll add it to your schedule when the app opens.",
    "files": [
-    "FlightIntents.swift:95"
+    "FlightIntents.swift:99"
    ],
    "args": [],
    "targets": [
@@ -49058,7 +49134,7 @@
    "ko": "받았어요. 앱을 열면 카드에 붙일게요.",
    "en": "Got it. I'll attach it to the card when the app opens.",
    "files": [
-    "FlightIntents.swift:61"
+    "FlightIntents.swift:65"
    ],
    "args": [],
    "targets": [
@@ -49323,7 +49399,7 @@
    "ko": "방문 기간 중 어느 날인지 알려 주세요. 월과 일을 함께 적어 주세요.",
    "en": "Which visit date? Include the month and day.",
    "files": [
-    "MapHomeAIMiniChat.swift:723"
+    "MapHomeAIMiniChat.swift:722"
    ],
    "args": [],
    "targets": [
@@ -49521,7 +49597,7 @@
    "ko": "배를 탔나요?",
    "en": "Did you take a boat?",
    "files": [
-    "MapHomeLaunchPrompts.swift:487"
+    "MapHomeLaunchPrompts.swift:452"
    ],
    "args": [],
    "targets": [
@@ -49606,7 +49682,7 @@
    "ko": "백업 {0}",
    "en": "backed up {0}",
    "files": [
-    "MapHomeSettingsSheets.swift:738"
+    "MapHomeSettingsSheets.swift:731"
    ],
    "args": [
     "formatted(created)"
@@ -49620,7 +49696,7 @@
    "ko": "백업 가능한 크기를 넘는 기록이 있어 이 파일을 올리지 못했습니다.",
    "en": "A record exceeds the backup size limit, so this file could not be uploaded.",
    "files": [
-    "PlanBackupPresentation.swift:260"
+    "PlanBackupPresentation.swift:264"
    ],
    "args": [],
    "targets": [
@@ -49644,9 +49720,23 @@
    "ko": "백업 목록과 복원",
    "en": "Backups and restore",
    "files": [
-    "MapHomeSettingsSheets.swift:486"
+    "MapHomeSettingsSheets.swift:485"
    ],
    "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "백업 미완료 · {0}개를 백업하지 못했습니다.|Backup incomplete · {0} files were not backed up.",
+   "ko": "백업 미완료 · {0}개를 백업하지 못했습니다.",
+   "en": "Backup incomplete · {0} files were not backed up.",
+   "files": [
+    "AppModel+Backup.swift:126"
+   ],
+   "args": [
+    "rejected"
+   ],
    "targets": [
     "TaptionPlan"
    ]
@@ -49658,7 +49748,7 @@
    "files": [
     "FirstRunTutorialGuides.swift:704",
     "FirstRunTutorialView.swift:854",
-    "MapHomeSettingsSheets.swift:488"
+    "MapHomeSettingsSheets.swift:487"
    ],
    "args": [],
    "targets": [
@@ -49670,7 +49760,7 @@
    "ko": "백업 실패: ",
    "en": "Backup failed: ",
    "files": [
-    "AppModel+Backup.swift:128"
+    "AppModel+Backup.swift:135"
    ],
    "args": [],
    "targets": [
@@ -49678,15 +49768,14 @@
    ]
   },
   {
-   "key": "백업 완료: 올림 {0}개, 거부됨 {1}개|Backup finished: {0} uploaded, {1} rejected",
-   "ko": "백업 완료: 올림 {0}개, 거부됨 {1}개",
-   "en": "Backup finished: {0} uploaded, {1} rejected",
+   "key": "백업 완료 · 올림 {0}개|Backup complete · {0} uploaded",
+   "ko": "백업 완료 · 올림 {0}개",
+   "en": "Backup complete · {0} uploaded",
    "files": [
-    "AppModel+Backup.swift:116"
+    "AppModel+Backup.swift:125"
    ],
    "args": [
-    "written",
-    "rejected"
+    "written"
    ],
    "targets": [
     "TaptionPlan"
@@ -49697,7 +49786,7 @@
    "ko": "백업 저장소를 열지 못했습니다. 앱을 다시 실행해 주세요.",
    "en": "The backup store could not be opened. Relaunch the app.",
    "files": [
-    "MapHomeSettingsSheets.swift:249"
+    "MapHomeSettingsSheets.swift:248"
    ],
    "args": [],
    "targets": [
@@ -49709,7 +49798,7 @@
    "ko": "백업 전 비밀번호 등록 필요",
    "en": "Set a password before backup",
    "files": [
-    "MapHomeSettingsSheets.swift:278"
+    "MapHomeSettingsSheets.swift:277"
    ],
    "args": [],
    "targets": [
@@ -49721,7 +49810,7 @@
    "ko": "백업 중 {0}/{1}",
    "en": "Backing up {0}/{1}",
    "files": [
-    "MapHomeSettingsSheets.swift:433"
+    "MapHomeSettingsSheets.swift:432"
    ],
    "args": [
     "completed",
@@ -49736,7 +49825,7 @@
    "ko": "백업 파일을 찾지 못했습니다.",
    "en": "The backup file was not found.",
    "files": [
-    "PlanBackupPresentation.swift:243"
+    "PlanBackupPresentation.swift:247"
    ],
    "args": [],
    "targets": [
@@ -49748,7 +49837,7 @@
    "ko": "백업 파일이 손상되었거나 지원하지 않는 형식입니다.",
    "en": "The backup file is damaged or in an unsupported format.",
    "files": [
-    "PlanBackupPresentation.swift:239"
+    "PlanBackupPresentation.swift:243"
    ],
    "args": [],
    "targets": [
@@ -49808,7 +49897,7 @@
    "ko": "백업 후 로컬 정리",
    "en": "Clear after backup",
    "files": [
-    "MapHomeSettingsSheets.swift:474"
+    "MapHomeSettingsSheets.swift:473"
    ],
    "args": [],
    "targets": [
@@ -49820,7 +49909,7 @@
    "ko": "백업 후 로컬 정리",
    "en": "Clear from device after backup",
    "files": [
-    "MapHomeSettingsSheets.swift:457"
+    "MapHomeSettingsSheets.swift:456"
    ],
    "args": [],
    "targets": [
@@ -49860,6 +49949,18 @@
    "en": "A backup is already in progress. Try again when it finishes.",
    "files": [
     "PlanSecurityError.swift:44"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "백업할 때 쓴 6자리 또는 예전 4자리 비밀번호를 입력해 주세요.|Enter the 6-digit or older 4-digit password used for this backup.",
+   "ko": "백업할 때 쓴 6자리 또는 예전 4자리 비밀번호를 입력해 주세요.",
+   "en": "Enter the 6-digit or older 4-digit password used for this backup.",
+   "files": [
+    "MapHomeSettingsSheets.swift:707"
    ],
    "args": [],
    "targets": [
@@ -49921,7 +50022,7 @@
    "ko": "버스 · {0}번",
    "en": "Bus {0}",
    "files": [
-    "MapHomeLaunchPrompts.swift:577"
+    "MapHomeLaunchPrompts.swift:542"
    ],
    "args": [
     "route.number"
@@ -49971,7 +50072,7 @@
    "ko": "버스(노선 모름)",
    "en": "Bus (route unknown)",
    "files": [
-    "MapHomeLaunchPrompts.swift:581"
+    "MapHomeLaunchPrompts.swift:546"
    ],
    "args": [],
    "targets": [
@@ -50024,7 +50125,7 @@
    "ko": "버스를 탔나요?",
    "en": "Did you take a bus?",
    "files": [
-    "MapHomeLaunchPrompts.swift:490"
+    "MapHomeLaunchPrompts.swift:455"
    ],
    "args": [],
    "targets": [
@@ -50036,7 +50137,7 @@
    "ko": "버스정류장",
    "en": "bus stop",
    "files": [
-    "PlaceModels.swift:91"
+    "PlaceModels.swift:115"
    ],
    "args": [],
    "targets": [
@@ -50063,7 +50164,7 @@
    "ko": "버튼을 누르면 14일 무료 체험이 시작됩니다. 자동 결제는 없습니다.",
    "en": "Tap the button to start a 14-day free trial. You will not be charged automatically.",
    "files": [
-    "TaptionProAccessView.swift:188"
+    "TaptionProAccessView.swift:192"
    ],
    "args": [],
    "targets": [
@@ -50250,8 +50351,8 @@
    "en": "Hospital",
    "files": [
     "LedgerMerchantIcon.swift:56",
-    "MapHomeStickmanAction.swift:152",
-    "record-classification.json:0"
+    "MapHomeLocationSheets.swift:294",
+    "MapHomeStickmanAction.swift:152"
    ],
    "args": [],
    "targets": [
@@ -50290,8 +50391,8 @@
    "ko": "보관함에서 「자동화」를 눌러요.",
    "en": "In the library, tap Automation.",
    "files": [
-    "BokkiShortcutsGuide.swift:161",
-    "BokkiShortcutsGuide.swift:169"
+    "BokkiShortcutsGuide.swift:163",
+    "BokkiShortcutsGuide.swift:171"
    ],
    "args": [],
    "targets": [
@@ -50329,7 +50430,7 @@
    "files": [
     "AssistantConverseView.swift:162",
     "LedgerIconRequest.swift:189",
-    "MapHomeAIMiniChat.swift:457"
+    "MapHomeAIMiniChat.swift:456"
    ],
    "args": [],
    "targets": [
@@ -50441,7 +50542,7 @@
    "ko": "보낼 AI 고르기",
    "en": "Choose the AI",
    "files": [
-    "MapHomeAIMiniChat.swift:501"
+    "MapHomeAIMiniChat.swift:500"
    ],
    "args": [],
    "targets": [
@@ -50453,7 +50554,7 @@
    "ko": "보낼 돈",
    "en": "Transfers",
    "files": [
-    "LedgerSheet.swift:827"
+    "LedgerSheet.swift:829"
    ],
    "args": [],
    "targets": [
@@ -50555,7 +50656,7 @@
    "ko": "보안 설정을 저장했습니다.",
    "en": "Security settings saved.",
    "files": [
-    "MapHomeSettingsSheets.swift:677"
+    "MapHomeSettingsSheets.swift:670"
    ],
    "args": [],
    "targets": [
@@ -50567,7 +50668,7 @@
    "ko": "보안 업데이트로 예전 AI 연결을 모두 끊었어요. 쓰던 AI를 아래에서 다시 연결해 주세요.",
    "en": "A security update disconnected your previous AI connections. Reconnect the AIs you use below.",
    "files": [
-    "AssistantSettingsView.swift:208"
+    "AssistantSettingsView.swift:210"
    ],
    "args": [],
    "targets": [
@@ -50690,7 +50791,7 @@
    "ko": "보호 설정 안 됨",
    "en": "Not configured",
    "files": [
-    "MapHomeView+Support2.swift:812"
+    "MapHomeView+Support2.swift:778"
    ],
    "args": [],
    "targets": [
@@ -50750,7 +50851,7 @@
    "ko": "보호된 스냅샷",
    "en": "Protected snapshot",
    "files": [
-    "AppModel+Backup.swift:551"
+    "AppModel+Backup.swift:558"
    ],
    "args": [],
    "targets": [
@@ -50799,7 +50900,7 @@
    "ko": "복원 실패: ",
    "en": "Restore failed: ",
    "files": [
-    "AppModel+Backup.swift:213"
+    "AppModel+Backup.swift:220"
    ],
    "args": [],
    "targets": [
@@ -50823,7 +50924,7 @@
    "ko": "복원할 Pro 구매 내역이 없습니다.",
    "en": "No Pro purchase was found to restore.",
    "files": [
-    "TaptionProAccessView.swift:353"
+    "TaptionProAccessView.swift:360"
    ],
    "args": [],
    "targets": [
@@ -50968,7 +51069,7 @@
    "ko": "분류 안 함",
    "en": "Don't classify",
    "files": [
-    "MapHomeLaunchPrompts.swift:560"
+    "MapHomeLaunchPrompts.swift:525"
    ],
    "args": [],
    "targets": [
@@ -51028,7 +51129,7 @@
    "ko": "분류",
    "en": "Category",
    "files": [
-    "LedgerSheet.swift:600",
+    "LedgerSheet.swift:602",
     "MapHomeNLEClipEditor.swift:606",
     "MapHomeNLERawDetail.swift:50"
    ],
@@ -51066,8 +51167,8 @@
    "ko": "불러오기",
    "en": "Restore",
    "files": [
-    "MapHomeSettingsSheets.swift:389",
-    "MapHomeSettingsSheets.swift:552"
+    "MapHomeSettingsSheets.swift:388",
+    "MapHomeSettingsSheets.swift:554"
    ],
    "args": [],
    "targets": [
@@ -51161,25 +51262,11 @@
    ]
   },
   {
-   "key": "비밀번호 {0}자리를 넣으면 iCloud 백업이 보입니다.|Enter your {0}-digit password to see iCloud backups.",
-   "ko": "비밀번호 {0}자리를 넣으면 iCloud 백업이 보입니다.",
-   "en": "Enter your {0}-digit password to see iCloud backups.",
-   "files": [
-    "MapHomeSettingsSheets.swift:714"
-   ],
-   "args": [
-    "securityPINDigits"
-   ],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "비밀번호 {0}자리를 입력하면 버튼이 켜집니다.|Enter your {0}-digit password to enable the button.",
    "ko": "비밀번호 {0}자리를 입력하면 버튼이 켜집니다.",
    "en": "Enter your {0}-digit password to enable the button.",
    "files": [
-    "MapHomeSettingsSheets.swift:256"
+    "MapHomeSettingsSheets.swift:255"
    ],
    "args": [
     "securityPINDigits"
@@ -51193,7 +51280,7 @@
    "ko": "비밀번호 등록됨",
    "en": "Password registered",
    "files": [
-    "MapHomeView+Support2.swift:811"
+    "MapHomeView+Support2.swift:777"
    ],
    "args": [],
    "targets": [
@@ -51218,7 +51305,7 @@
    "ko": "비밀번호 저장",
    "en": "Save password",
    "files": [
-    "MapHomeSettingsSheets.swift:303"
+    "MapHomeSettingsSheets.swift:302"
    ],
    "args": [],
    "targets": [
@@ -51231,7 +51318,7 @@
    "en": "Confirm password",
    "files": [
     "FirstRunTutorialView.swift:639",
-    "MapHomeSettingsSheets.swift:301"
+    "MapHomeSettingsSheets.swift:300"
    ],
    "args": [],
    "targets": [
@@ -51244,7 +51331,7 @@
    "en": "Passwords do not match.",
    "files": [
     "FirstRunTutorialView.swift:327",
-    "MapHomeSettingsSheets.swift:649"
+    "MapHomeSettingsSheets.swift:642"
    ],
    "args": [],
    "targets": [
@@ -51256,8 +51343,8 @@
    "ko": "비밀번호",
    "en": "Password",
    "files": [
-    "MapHomeSettingsSheets.swift:299",
-    "MapHomeSettingsSheets.swift:415",
+    "MapHomeSettingsSheets.swift:298",
+    "MapHomeSettingsSheets.swift:414",
     "TripShareCreateSheet.swift:181"
    ],
    "args": [],
@@ -51370,7 +51457,7 @@
    "ko": "비밀번호를 먼저 입력해 주세요.",
    "en": "Enter your password first.",
    "files": [
-    "MapHomeSettingsSheets.swift:555"
+    "MapHomeSettingsSheets.swift:557"
    ],
    "args": [],
    "targets": [
@@ -51394,7 +51481,7 @@
    "ko": "비밀번호를 입력해 주세요.",
    "en": "Enter your password.",
    "files": [
-    "PlanBackupPresentation.swift:232"
+    "PlanBackupPresentation.swift:236"
    ],
    "args": [],
    "targets": [
@@ -51430,7 +51517,7 @@
    "ko": "비밀번호를 저장했습니다.",
    "en": "Password saved.",
    "files": [
-    "MapHomeSettingsSheets.swift:656"
+    "MapHomeSettingsSheets.swift:649"
    ],
    "args": [],
    "targets": [
@@ -51556,7 +51643,7 @@
    "ko": "비행기를 탔나요?",
    "en": "Did you take a flight?",
    "files": [
-    "MapHomeLaunchPrompts.swift:488"
+    "MapHomeLaunchPrompts.swift:453"
    ],
    "args": [],
    "targets": [
@@ -51604,7 +51691,7 @@
    "ko": "빈 저장본",
    "en": "Empty snapshot",
    "files": [
-    "AppModel+Backup.swift:298"
+    "AppModel+Backup.swift:305"
    ],
    "args": [],
    "targets": [
@@ -51660,7 +51747,7 @@
    "ko": "사본 만들기",
    "en": "Make copy",
    "files": [
-    "MapHomeSettingsSheets.swift:1159"
+    "MapHomeSettingsSheets.swift:1152"
    ],
    "args": [],
    "targets": [
@@ -51672,7 +51759,7 @@
    "ko": "사본을 열 수 없어요. 새로 만들면 바뀝니다.",
    "en": "The copy can't be opened. Making a new one replaces it.",
    "files": [
-    "MapHomeSettingsSheets.swift:1144"
+    "MapHomeSettingsSheets.swift:1137"
    ],
    "args": [],
    "targets": [
@@ -51734,7 +51821,7 @@
    "ko": "사용자 위치 관리",
    "en": "Manage user locations",
    "files": [
-    "MapHomeView+Menu.swift:1008"
+    "MapHomeView+Menu.swift:1010"
    ],
    "args": [],
    "targets": [
@@ -51746,7 +51833,7 @@
    "ko": "사용자 위치 목록",
    "en": "User location list",
    "files": [
-    "MapHomeView+Menu.swift:983"
+    "MapHomeView+Menu.swift:985"
    ],
    "args": [],
    "targets": [
@@ -51758,7 +51845,7 @@
    "ko": "사용자 위치",
    "en": "User location",
    "files": [
-    "MapHomeLocationSheets.swift:56",
+    "MapHomeLocationSheets.swift:58",
     "MapHomeView+Map2.swift:37"
    ],
    "args": [],
@@ -51796,7 +51883,7 @@
    "ko": "사용자 지정 색상",
    "en": "Custom category color",
    "files": [
-    "MapHomeView+Menu.swift:802"
+    "MapHomeView+Menu.swift:804"
    ],
    "args": [],
    "targets": [
@@ -51808,8 +51895,8 @@
    "ko": "사용자 지정",
    "en": "Custom",
    "files": [
-    "MapHomeView+Menu.swift:785",
-    "MapHomeView+Menu.swift:884"
+    "MapHomeView+Menu.swift:787",
+    "MapHomeView+Menu.swift:886"
    ],
    "args": [],
    "targets": [
@@ -51821,7 +51908,7 @@
    "ko": "사용자 추가",
    "en": "Add custom",
    "files": [
-    "MapHomeView+Menu.swift:825"
+    "MapHomeView+Menu.swift:827"
    ],
    "args": [],
    "targets": [
@@ -51833,7 +51920,7 @@
    "ko": "사용자",
    "en": "User",
    "files": [
-    "MapHomeView+Menu.swift:956"
+    "MapHomeView+Menu.swift:958"
    ],
    "args": [],
    "targets": [
@@ -51929,7 +52016,7 @@
    "ko": "사이드바",
    "en": "Sidebar",
    "files": [
-    "MapHomeView+Menu.swift:554"
+    "MapHomeView+Menu.swift:556"
    ],
    "args": [],
    "targets": [
@@ -51965,7 +52052,7 @@
    "ko": "사진 {0}/{1}, {2}",
    "en": "Photo {0} of {1}, {2}",
    "files": [
-    "MapHomePhotoLayer.swift:760"
+    "MapHomePhotoLayer.swift:784"
    ],
    "args": [
     "shownIndex + 1",
@@ -51981,7 +52068,7 @@
    "ko": "사진 {0}장",
    "en": "{0} photos",
    "files": [
-    "MapHomePhotoLayer.swift:367",
+    "MapHomePhotoLayer.swift:391",
     "MapHomeView+Map.swift:487"
    ],
    "args": [
@@ -52183,8 +52270,8 @@
    "ko": "사진 접기",
    "en": "Hide photos",
    "files": [
-    "MapHomePhotoLayer.swift:773",
-    "MapHomePhotoLayer.swift:820"
+    "MapHomePhotoLayer.swift:797",
+    "MapHomePhotoLayer.swift:844"
    ],
    "args": [],
    "targets": [
@@ -52196,7 +52283,7 @@
    "ko": "사진 펼치기",
    "en": "Show photos",
    "files": [
-    "MapHomePhotoLayer.swift:820"
+    "MapHomePhotoLayer.swift:844"
    ],
    "args": [],
    "targets": [
@@ -52397,6 +52484,18 @@
    "en": "Could not find the actual record to delete.",
    "files": [
     "AppModel+ActualEditing.swift:356"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "산|Mountain",
+   "ko": "산",
+   "en": "Mountain",
+   "files": [
+    "MapHomeLocationSheets.swift:296"
    ],
    "args": [],
    "targets": [
@@ -52615,8 +52714,8 @@
    "en": "New memo",
    "files": [
     "MapHomeStickerEditor.swift:580",
-    "MapHomeView+Memos.swift:477",
-    "MapHomeView+Memos.swift:497"
+    "MapHomeView+Memos.swift:464",
+    "MapHomeView+Memos.swift:484"
    ],
    "args": [],
    "targets": [
@@ -52652,7 +52751,7 @@
    "ko": "새 비밀번호 확인",
    "en": "Confirm new password",
    "files": [
-    "MapHomeSettingsSheets.swift:301"
+    "MapHomeSettingsSheets.swift:300"
    ],
    "args": [],
    "targets": [
@@ -52677,7 +52776,7 @@
    "en": "New password",
    "files": [
     "FirstRunTutorialView.swift:638",
-    "MapHomeSettingsSheets.swift:299",
+    "MapHomeSettingsSheets.swift:298",
     "TripShareHost.swift:352"
    ],
    "args": [],
@@ -52714,7 +52813,7 @@
    "ko": "새 여행 장부",
    "en": "New trip ledger",
    "files": [
-    "LedgerSheet.swift:180"
+    "LedgerSheet.swift:182"
    ],
    "args": [],
    "targets": [
@@ -52751,7 +52850,7 @@
    "ko": "새 요청 만들기",
    "en": "New request",
    "files": [
-    "AssistantSettingsView.swift:876"
+    "AssistantSettingsView.swift:865"
    ],
    "args": [],
    "targets": [
@@ -52763,7 +52862,7 @@
    "ko": "새 지도 메모",
    "en": "New map memo",
    "files": [
-    "MapHomeView+Memos.swift:640"
+    "MapHomeView+Memos.swift:622"
    ],
    "args": [],
    "targets": [
@@ -52787,7 +52886,7 @@
    "ko": "새 키로 바꿀까요?",
    "en": "Replace the link key?",
    "files": [
-    "AssistantSettingsView.swift:238"
+    "AssistantSettingsView.swift:240"
    ],
    "args": [],
    "targets": [
@@ -52815,7 +52914,7 @@
    "ko": "새로 만들기",
    "en": "Make again",
    "files": [
-    "MapHomeSettingsSheets.swift:1159"
+    "MapHomeSettingsSheets.swift:1152"
    ],
    "args": [],
    "targets": [
@@ -52852,7 +52951,7 @@
    "ko": "색 {0}",
    "en": "Color {0}",
    "files": [
-    "MapHomeStickerPicker.swift:180",
+    "MapHomeStickerPicker.swift:181",
     "TravelQuickEntrySheet.swift:488"
    ],
    "args": [
@@ -52879,7 +52978,7 @@
    "ko": "색상 선택",
    "en": "Choose color",
    "files": [
-    "MapHomeView+Menu.swift:781"
+    "MapHomeView+Menu.swift:783"
    ],
    "args": [],
    "targets": [
@@ -53064,7 +53163,7 @@
    "ko": "서버 AI 켜기",
    "en": "Turn on server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:362"
+    "MapHomeAIMiniChat.swift:361"
    ],
    "args": [],
    "targets": [
@@ -53088,7 +53187,7 @@
    "ko": "서버 AI가 아직 켜져 있지 않아요.",
    "en": "The server AI isn't turned on yet.",
    "files": [
-    "AssistantConverseView.swift:266"
+    "AssistantConverseView.swift:274"
    ],
    "args": [],
    "targets": [
@@ -53112,7 +53211,7 @@
    "ko": "서버 AI로 물어보기",
    "en": "Ask server AI",
    "files": [
-    "MapHomeAIMiniChat.swift:355"
+    "MapHomeAIMiniChat.swift:354"
    ],
    "args": [],
    "targets": [
@@ -53172,7 +53271,7 @@
    "ko": "서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.",
    "en": "Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.",
    "files": [
-    "TaptionProAccessView.swift:172"
+    "TaptionProAccessView.swift:176"
    ],
    "args": [],
    "targets": [
@@ -53228,6 +53327,18 @@
    "targets": [
     "TaptionPlan",
     "TaptionPlanWidget"
+   ]
+  },
+  {
+   "key": "서버 연결 다시 시도|Retry server connection",
+   "ko": "서버 연결 다시 시도",
+   "en": "Retry server connection",
+   "files": [
+    "TaptionProAccessView.swift:272"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
    ]
   },
   {
@@ -53359,7 +53470,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN을 지워요. 쓰던 AI는 다시 연결해야 해요. 연결 키가 새어 나간 것 같을 때 쓰세요.",
    "en": "Deletes the records on the server, every AI connection and the PIN. You'll need to reconnect the AIs you use. Use it if a connection key may have leaked.",
    "files": [
-    "AssistantSettingsView.swift:228"
+    "AssistantSettingsView.swift:230"
    ],
    "args": [],
    "targets": [
@@ -53371,7 +53482,7 @@
    "ko": "서버에 올린 기록과 모든 AI 연결, PIN이 지워져요. 쓰던 AI는 다시 연결해야 해요.",
    "en": "The records on the server, every AI connection and the PIN are deleted. You'll need to reconnect the AIs you use.",
    "files": [
-    "AssistantSettingsView.swift:243"
+    "AssistantSettingsView.swift:245"
    ],
    "args": [],
    "targets": [
@@ -53737,7 +53848,7 @@
    "ko": "설정 앱에서 캘린더 권한을 켜 주세요.",
    "en": "Turn on calendar access in Settings.",
    "files": [
-    "MapHomeTodayCalendar.swift:374"
+    "MapHomeTodayCalendar.swift:336"
    ],
    "args": [],
    "targets": [
@@ -53751,7 +53862,7 @@
    "files": [
     "MapHomeScreenRecording.swift:906",
     "MapHomeStickerEditor.swift:266",
-    "MapHomeView+Presentation.swift:400"
+    "MapHomeView+Presentation.swift:406"
    ],
    "args": [],
    "targets": [
@@ -53765,7 +53876,7 @@
    "files": [
     "MapHomeView+Menu2.swift:208",
     "MapHomeView+Menu2.swift:222",
-    "MapHomeView+Presentation.swift:472"
+    "MapHomeView+Presentation.swift:478"
    ],
    "args": [],
    "targets": [
@@ -53839,7 +53950,7 @@
    "ko": "설정을 기본값으로 초기화할까요?",
    "en": "Reset settings to defaults?",
    "files": [
-    "MapHomeView+Presentation.swift:468"
+    "MapHomeView+Presentation.swift:474"
    ],
    "args": [],
    "targets": [
@@ -53951,7 +54062,7 @@
    "en": "Detailed permissions",
    "files": [
     "AssistantSettingsView.swift:54",
-    "AssistantSettingsView.swift:540"
+    "AssistantSettingsView.swift:542"
    ],
    "args": [],
    "targets": [
@@ -54137,7 +54248,7 @@
    "ko": "센서 {0}행 추가, 기록 {1}개 반영",
    "en": "{0} sensor rows added, {1} records applied",
    "files": [
-    "AppModel+Backup.swift:200"
+    "AppModel+Backup.swift:207"
    ],
    "args": [
     "summary.newReadings",
@@ -54164,19 +54275,7 @@
    "ko": "센서 수집 종료",
    "en": "Sensor collection ended",
    "files": [
-    "SensorCollectionLiveActivity.swift:247"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlanWidget"
-   ]
-  },
-  {
-   "key": "센서 아이콘|Sensor icon",
-   "ko": "센서 아이콘",
-   "en": "Sensor icon",
-   "files": [
-    "SensorCollectionLiveActivity.swift:125"
+    "SensorCollectionLiveActivity.swift:186"
    ],
    "args": [],
    "targets": [
@@ -54212,7 +54311,7 @@
    "ko": "센서 정보 대기중",
    "en": "Waiting for sensor data",
    "files": [
-    "SensorCollectionLiveActivity.swift:241"
+    "SensorCollectionLiveActivity.swift:180"
    ],
    "args": [],
    "targets": [
@@ -54224,7 +54323,7 @@
    "ko": "센서 정보 저장중",
    "en": "Saving sensor data",
    "files": [
-    "SensorCollectionLiveActivity.swift:243"
+    "SensorCollectionLiveActivity.swift:182"
    ],
    "args": [],
    "targets": [
@@ -54236,7 +54335,7 @@
    "ko": "센서",
    "en": "Sensors",
    "files": [
-    "SensorCollectionLiveActivity.swift:310"
+    "SensorCollectionLiveActivity.swift:249"
    ],
    "args": [],
    "targets": [
@@ -54412,6 +54511,7 @@
    "en": "Shopping",
    "files": [
     "LedgerCategory+Guess.swift:26",
+    "MapHomeLocationSheets.swift:293",
     "TripImportSheet.swift:580"
    ],
    "args": [],
@@ -54436,7 +54536,7 @@
    "ko": "수동 기록과 지도 메모는 지금 사용할 수 있습니다. 자동 기록을 켜려면 필요한 권한만 허용하세요.",
    "en": "Manual records and map memos are available now. Allow only the permissions needed for automatic recording.",
    "files": [
-    "MapHomeView+Support2.swift:830"
+    "MapHomeView+Support2.swift:796"
    ],
    "args": [],
    "targets": [
@@ -54685,7 +54785,7 @@
    "en": "Edit",
    "files": [
     "MiniChatLookup.swift:141",
-    "MapHomeAIMiniChat.swift:317"
+    "MapHomeAIMiniChat.swift:316"
    ],
    "args": [],
    "targets": [
@@ -54709,7 +54809,7 @@
    "ko": "수집 중",
    "en": "Collecting",
    "files": [
-    "MapHomeView+Support2.swift:932"
+    "MapHomeView+Support2.swift:898"
    ],
    "args": [],
    "targets": [
@@ -54809,6 +54909,7 @@
    "en": "Lodging",
    "files": [
     "LedgerCategory+Guess.swift:31",
+    "MapHomeLocationSheets.swift:302",
     "TripImportSheet.swift:572"
    ],
    "args": [],
@@ -54894,7 +54995,7 @@
    "ko": "스위치를 켰어요",
    "en": "I turned it on",
    "files": [
-    "BokkiShortcutsGuide.swift:213"
+    "BokkiShortcutsGuide.swift:215"
    ],
    "args": [],
    "targets": [
@@ -55020,7 +55121,7 @@
    "en": "Choose a sticker",
    "files": [
     "MapHomeStickerEditor.swift:731",
-    "MapHomeStickerPicker.swift:122"
+    "MapHomeStickerPicker.swift:123"
    ],
    "args": [],
    "targets": [
@@ -55678,7 +55779,7 @@
    "en": "Restaurant",
    "files": [
     "AssistantMoreActions.swift:34",
-    "MapHomeLaunchPrompts.swift:668"
+    "MapHomeLaunchPrompts.swift:633"
    ],
    "args": [],
    "targets": [
@@ -55702,7 +55803,7 @@
    "ko": "식비만",
    "en": "Food only",
    "files": [
-    "MapHomeAIMiniChat.swift:229"
+    "MapHomeAIMiniChat.swift:228"
    ],
    "args": [],
    "targets": [
@@ -55805,31 +55906,6 @@
    "en": "Live GPS and travel routes",
    "files": [
     "TaptionProAccessView.swift:72"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "실시간 동기화|Instant sync",
-   "ko": "실시간 동기화",
-   "en": "Instant sync",
-   "files": [
-    "AssistantLiveSync.swift:420"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "실시간 반영|Live updates",
-   "ko": "실시간 반영",
-   "en": "Live updates",
-   "files": [
-    "AssistantLiveSync.swift:412",
-    "AssistantLiveSync.swift:413"
    ],
    "args": [],
    "targets": [
@@ -55966,7 +56042,7 @@
    "ko": "실제 카드 청구액 (원, 선택)",
    "en": "Actual card charge (KRW, optional)",
    "files": [
-    "LedgerSheet.swift:578"
+    "LedgerSheet.swift:580"
    ],
    "args": [],
    "targets": [
@@ -56072,7 +56148,7 @@
    "ko": "실행 시 보기",
    "en": "Show When Run",
    "files": [
-    "BokkiShortcutsGuide.swift:303"
+    "BokkiShortcutsGuide.swift:305"
    ],
    "args": [],
    "targets": [
@@ -56084,7 +56160,7 @@
    "ko": "실행 전에 확인",
    "en": "Ask Before Running",
    "files": [
-    "BokkiShortcutsGuide.swift:303"
+    "BokkiShortcutsGuide.swift:305"
    ],
    "args": [],
    "targets": [
@@ -56208,7 +56284,7 @@
    "ko": "아니요",
    "en": "No",
    "files": [
-    "MapHomeLaunchPrompts.swift:444"
+    "MapHomeLaunchPrompts.swift:409"
    ],
    "args": [],
    "targets": [
@@ -56220,7 +56296,7 @@
    "ko": "아래 검색에 BOKKI를 적어 「결제 알림 넣기」를 넣고, 「알림 내용」 칸을 눌러 「단축어 입력」을 골라요.",
    "en": "Search BOKKI, add \"Add payment alert\", tap its text field and choose Shortcut Input.",
    "files": [
-    "BokkiShortcutsGuide.swift:300"
+    "BokkiShortcutsGuide.swift:302"
    ],
    "args": [],
    "targets": [
@@ -56280,7 +56356,7 @@
    "ko": "아래 목록 위의 「자동화」를 누르고 「알림」을 고른 뒤, 은행·카드 앱을 골라요.",
    "en": "Tap Automation above the list, choose Notification, then pick your bank and card apps.",
    "files": [
-    "BokkiShortcutsGuide.swift:296"
+    "BokkiShortcutsGuide.swift:298"
    ],
    "args": [],
    "targets": [
@@ -56306,7 +56382,7 @@
    "files": [
     "LedgerExport.swift:161",
     "LedgerIconRequest.swift:184",
-    "LedgerSheet.swift:494"
+    "LedgerSheet.swift:496"
    ],
    "args": [],
    "targets": [
@@ -56319,6 +56395,18 @@
    "en": "Show an icon",
    "files": [
     "MapHomeStickerEditor.swift:591"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "아이콘|Icon",
+   "ko": "아이콘",
+   "en": "Icon",
+   "files": [
+    "MapHomeLocationSheets.swift:235"
    ],
    "args": [],
    "targets": [
@@ -56564,7 +56652,7 @@
    "ko": "아직 일부 기록만 색인됐어요. 이 창을 닫으면 멈추고 다음 채팅 때 이어갑니다.",
    "en": "Only part of your history is indexed. Closing chat pauses indexing until chat reopens.",
    "files": [
-    "MapHomeAIMiniChat.swift:688"
+    "MapHomeAIMiniChat.swift:687"
    ],
    "args": [],
    "targets": [
@@ -56658,6 +56746,18 @@
    ]
   },
   {
+   "key": "아파트|Apartment",
+   "ko": "아파트",
+   "en": "Apartment",
+   "files": [
+    "MapHomeLocationSheets.swift:285"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "안 됨|Not connected",
    "ko": "안 됨",
    "en": "Not connected",
@@ -56687,7 +56787,7 @@
    "ko": "안개 탐험 선택",
    "en": "Choose fog of exploration",
    "files": [
-    "MapHomeView+Menu.swift:1090"
+    "MapHomeView+Menu.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -56699,7 +56799,7 @@
    "ko": "안개 탐험",
    "en": "Fog of Exploration",
    "files": [
-    "MapHomeView+Menu.swift:1085"
+    "MapHomeView+Menu.swift:1087"
    ],
    "args": [],
    "targets": [
@@ -56771,7 +56871,7 @@
    "ko": "알겠어요.",
    "en": "Got it.",
    "files": [
-    "MapHomeAIMiniChat.swift:1116"
+    "MapHomeAIMiniChat.swift:1092"
    ],
    "args": [],
    "targets": [
@@ -56783,7 +56883,7 @@
    "ko": "알겠어요",
    "en": "Got it",
    "files": [
-    "AssistantSettingsView.swift:212",
+    "AssistantSettingsView.swift:214",
     "FirstRunTutorialGuides.swift:883",
     "FirstRunTutorialGuides.swift:883"
    ],
@@ -56835,7 +56935,7 @@
    "ko": "알림 내용: 입력",
    "en": "Alert text: Input",
    "files": [
-    "BokkiShortcutsGuide.swift:299"
+    "BokkiShortcutsGuide.swift:301"
    ],
    "args": [],
    "targets": [
@@ -56896,7 +56996,7 @@
    "ko": "알림",
    "en": "Notification",
    "files": [
-    "BokkiShortcutsGuide.swift:295"
+    "BokkiShortcutsGuide.swift:297"
    ],
    "args": [],
    "targets": [
@@ -56947,7 +57047,7 @@
    "ko": "암호 키를 만들지 못했습니다.",
    "en": "Could not derive the encryption key.",
    "files": [
-    "PlanBackupPresentation.swift:241"
+    "PlanBackupPresentation.swift:245"
    ],
    "args": [],
    "targets": [
@@ -57009,7 +57109,7 @@
    "ko": "애플 캘린더 사용",
    "en": "Use Apple Calendar",
    "files": [
-    "MapHomeTodayCalendar.swift:321"
+    "MapHomeTodayCalendar.swift:283"
    ],
    "args": [],
    "targets": [
@@ -57021,7 +57121,7 @@
    "ko": "애플 캘린더를 연결했습니다.",
    "en": "Apple Calendar connected.",
    "files": [
-    "MapHomeTodayCalendar.swift:373"
+    "MapHomeTodayCalendar.swift:335"
    ],
    "args": [],
    "targets": [
@@ -57057,7 +57157,7 @@
    "ko": "애플 캘린더에도",
    "en": "also Apple Calendar",
    "files": [
-    "AssistantConverseView.swift:303"
+    "AssistantConverseView.swift:311"
    ],
    "args": [],
    "targets": [
@@ -57118,30 +57218,6 @@
    ]
   },
   {
-   "key": "앱 기능은 계속 무료|All app features stay free",
-   "ko": "앱 기능은 계속 무료",
-   "en": "All app features stay free",
-   "files": [
-    "TaptionProAccessView.swift:98"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
-   "key": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.",
-   "ko": "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.",
-   "en": "Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.",
-   "files": [
-    "TaptionProAccessView.swift:174"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "앱 기록 없이 판정|Estimated without it",
    "ko": "앱 기록 없이 판정",
    "en": "Estimated without it",
@@ -57158,7 +57234,7 @@
    "ko": "앱 기록",
    "en": "App records",
    "files": [
-    "AppModel+Backup.swift:484"
+    "AppModel+Backup.swift:491"
    ],
    "args": [],
    "targets": [
@@ -57206,7 +57282,7 @@
    "ko": "앱 비밀번호 6자리",
    "en": "6-digit app password",
    "files": [
-    "AssistantPINSheet.swift:37"
+    "AssistantPINSheet.swift:48"
    ],
    "args": [],
    "targets": [
@@ -57218,7 +57294,7 @@
    "ko": "앱 비밀번호",
    "en": "App password",
    "files": [
-    "AssistantPINSheet.swift:56"
+    "AssistantPINSheet.swift:67"
    ],
    "args": [],
    "targets": [
@@ -57230,7 +57306,7 @@
    "ko": "앱 비밀번호가 맞지 않아요.",
    "en": "Wrong app password.",
    "files": [
-    "AssistantPINSheet.swift:107"
+    "AssistantPINSheet.swift:116"
    ],
    "args": [],
    "targets": [
@@ -57353,7 +57429,7 @@
    "ko": "앱 열 때마다 잠금",
    "en": "Locks whenever the app opens",
    "files": [
-    "MapHomeView+Support2.swift:808"
+    "MapHomeView+Support2.swift:774"
    ],
    "args": [],
    "targets": [
@@ -57389,7 +57465,7 @@
    "ko": "앱 잠금",
    "en": "App lock",
    "files": [
-    "MapHomeSettingsSheets.swift:320"
+    "MapHomeSettingsSheets.swift:319"
    ],
    "args": [],
    "targets": [
@@ -57413,7 +57489,7 @@
    "ko": "앱 푸시 자동화에는 첫 줄에 [앱: 이름]을 붙이고 그 아래 알림 내용을 연결해요. 카카오톡 채널을 확인할 수 없으면 채널 알림을 직접 복사·붙여넣기 또는 공유해 주세요.",
    "en": "For app push automation, place [앱: name] on the first line and the notification body below. If a KakaoTalk channel cannot be verified, copy and paste or share the channel notice yourself.",
    "files": [
-    "BokkiShortcutsGuide.swift:35"
+    "BokkiShortcutsGuide.swift:36"
    ],
    "args": [],
    "targets": [
@@ -57512,7 +57588,7 @@
    "en": "Lock whenever the app opens",
    "files": [
     "FirstRunTutorialView.swift:649",
-    "MapHomeSettingsSheets.swift:322"
+    "MapHomeSettingsSheets.swift:321"
    ],
    "args": [],
    "targets": [
@@ -57647,7 +57723,7 @@
    "ko": "어느 노선인가요?",
    "en": "Which line?",
    "files": [
-    "MapHomeLaunchPrompts.swift:485"
+    "MapHomeLaunchPrompts.swift:450"
    ],
    "args": [],
    "targets": [
@@ -57707,7 +57783,7 @@
    "ko": "어떤 기간과 항목을 조회할까요? 예: 오늘 지출 합계",
    "en": "Which period and item? For example, today's expenses.",
    "files": [
-    "MapHomeAIMiniChat.swift:786"
+    "MapHomeAIMiniChat.swift:785"
    ],
    "args": [],
    "targets": [
@@ -57804,7 +57880,7 @@
    "ko": "어제·오늘 기록한 GPS 좌표와 센서 원본이 개발자 분석 서비스(PostHog)로 전송됩니다. 집·회사 주변이 드러날 수 있습니다.",
    "en": "Yesterday's and today's GPS coordinates and raw sensor samples go to the developer's analytics service (PostHog). They can reveal where home and work are.",
    "files": [
-    "MapHomeSettingsSheets.swift:856"
+    "MapHomeSettingsSheets.swift:849"
    ],
    "args": [],
    "targets": [
@@ -57816,7 +57892,7 @@
    "ko": "어제·오늘 원본 업로드",
    "en": "Upload raw (2 days)",
    "files": [
-    "MapHomeSettingsSheets.swift:812"
+    "MapHomeSettingsSheets.swift:805"
    ],
    "args": [],
    "targets": [
@@ -58156,7 +58232,7 @@
    "ko": "여객터미널",
    "en": "harbor",
    "files": [
-    "PlaceModels.swift:94"
+    "PlaceModels.swift:118"
    ],
    "args": [],
    "targets": [
@@ -58184,7 +58260,7 @@
    "ko": "여권으로 돌아가기",
    "en": "Back to passport",
    "files": [
-    "MapHomePlaceBookTools.swift:857"
+    "MapHomePlaceBookTools.swift:858"
    ],
    "args": [],
    "targets": [
@@ -58246,7 +58322,7 @@
    "ko": "여기에 메모",
    "en": "Memo here",
    "files": [
-    "MapHomeView+Memos.swift:581"
+    "MapHomeView+Memos.swift:568"
    ],
    "args": [],
    "targets": [
@@ -58306,7 +58382,7 @@
    "ko": "여러 날이에요. 달력에서 하루를 선택해 주세요.",
    "en": "Select one of the visit dates on the calendar.",
    "files": [
-    "MapHomeAIMiniChat.swift:666"
+    "MapHomeAIMiniChat.swift:665"
    ],
    "args": [],
    "targets": [
@@ -58318,7 +58394,7 @@
    "ko": "여러 번 틀려 {0}초 동안 막혔어요.",
    "en": "Too many tries. Wait {0} s.",
    "files": [
-    "AssistantPINSheet.swift:110"
+    "AssistantPINSheet.swift:119"
    ],
    "args": [
     "max(1, Int(retryAfter.rounded(.up)))"
@@ -58418,7 +58494,7 @@
    "ko": "여행 계획 공유",
    "en": "Share trip plans",
    "files": [
-    "AssistantSettingsView.swift:489"
+    "AssistantSettingsView.swift:491"
    ],
    "args": [],
    "targets": [
@@ -58604,7 +58680,7 @@
    "ko": "여행 알림 자동화 추가",
    "en": "Add travel alert automation",
    "files": [
-    "BokkiShortcutsGuide.swift:29"
+    "BokkiShortcutsGuide.swift:30"
    ],
    "args": [],
    "targets": [
@@ -58678,7 +58754,7 @@
    "ko": "여행 예산이에요. 고치면 일상의 「여행 경비」와 여행의 「경비 받음」이 함께 바뀌어요.",
    "en": "This is the trip budget. Editing it changes both the daily and trip sides.",
    "files": [
-    "LedgerSheet.swift:663"
+    "LedgerSheet.swift:665"
    ],
    "args": [],
    "targets": [
@@ -58690,7 +58766,7 @@
    "ko": "여행 예약 알림 넣기",
    "en": "Travel booking alerts",
    "files": [
-    "BokkiShortcutsGuide.swift:37"
+    "BokkiShortcutsGuide.swift:38"
    ],
    "args": [],
    "targets": [
@@ -58823,7 +58899,7 @@
    "ko": "여행 일정",
    "en": "Trip stop",
    "files": [
-    "AssistantConverseView.swift:289"
+    "AssistantConverseView.swift:297"
    ],
    "args": [],
    "targets": [
@@ -58883,7 +58959,7 @@
    "ko": "여행 장부",
    "en": "Trip ledger",
    "files": [
-    "LedgerSheet.swift:61",
+    "LedgerSheet.swift:63",
     "LedgerTripView.swift:1008"
    ],
    "args": [],
@@ -58896,7 +58972,7 @@
    "ko": "여행 장부",
    "en": "Trip ledgers",
    "files": [
-    "LedgerSheet.swift:183"
+    "LedgerSheet.swift:185"
    ],
    "args": [],
    "targets": [
@@ -58932,7 +59008,7 @@
    "ko": "여행 정산이에요. 고치면 그 금액으로 고정돼요. 일상 쪽 수입이면 반납, 지출이면 추가 경비예요.",
    "en": "This is the trip settlement. Editing fixes it to this amount. Daily income means returned, expense means extra.",
    "files": [
-    "LedgerSheet.swift:664"
+    "LedgerSheet.swift:666"
    ],
    "args": [],
    "targets": [
@@ -59053,7 +59129,7 @@
    "ko": "여행",
    "en": "Trip",
    "files": [
-    "AssistantConverseView.swift:291",
+    "AssistantConverseView.swift:299",
     "LedgerSummary.swift:16"
    ],
    "args": [],
@@ -59090,7 +59166,7 @@
    "ko": "여행에서 쓴 돈은 쓴 날의 달 지출에 여행별 한 줄로 묶여요. 여행 예산은 여행 장부 안에서 남은 돈을 보는 데 써요.",
    "en": "Trip spending is grouped into one line per trip in the month it was paid. A trip budget only tracks what is left inside the trip ledger.",
    "files": [
-    "LedgerSheet.swift:186"
+    "LedgerSheet.swift:188"
    ],
    "args": [],
    "targets": [
@@ -59102,7 +59178,7 @@
    "ko": "여행에서 쓴 돈은 쓴 날의 달에 잡혀요. 미리 끊은 항공권은 결제한 달에 들어가요.",
    "en": "Trip spending counts in the month it was paid, so a ticket bought early lands in that month.",
    "files": [
-    "LedgerSheet.swift:159"
+    "LedgerSheet.swift:161"
    ],
    "args": [],
    "targets": [
@@ -59114,7 +59190,7 @@
    "ko": "여행으로 가기",
    "en": "Go to travel",
    "files": [
-    "MapHomePlaceBookTools.swift:885"
+    "MapHomePlaceBookTools.swift:886"
    ],
    "args": [],
    "targets": [
@@ -59211,8 +59287,8 @@
    "ko": "연결 끊음",
    "en": "Disconnected",
    "files": [
-    "AssistantCommandRunner.swift:502",
-    "AssistantCommandRunner.swift:507"
+    "AssistantCommandRunner.swift:508",
+    "AssistantCommandRunner.swift:513"
    ],
    "args": [],
    "targets": [
@@ -59260,8 +59336,8 @@
    "ko": "연결 상태를 다시 확인해 주세요.",
    "en": "Check your connection.",
    "files": [
-    "AssistantSettingsView.swift:736",
-    "MapHomeView+Menu.swift:1069"
+    "AssistantSettingsView.swift:725",
+    "MapHomeView+Menu.swift:1071"
    ],
    "args": [],
    "targets": [
@@ -59561,7 +59637,7 @@
    "ko": "연결 키를 만들지 못했어요.",
    "en": "Couldn't create a connection key.",
    "files": [
-    "AssistantSettingsView.swift:980"
+    "AssistantSettingsView.swift:1013"
    ],
    "args": [],
    "targets": [
@@ -59635,7 +59711,7 @@
    "en": "Connections",
    "files": [
     "MapHomeNLEClipFactory.swift:307",
-    "MapHomeView+Menu.swift:460"
+    "MapHomeView+Menu.swift:462"
    ],
    "args": [],
    "targets": [
@@ -59871,7 +59947,7 @@
    "ko": "연결됨",
    "en": "Linked",
    "files": [
-    "AssistantSettingsView.swift:927",
+    "AssistantSettingsView.swift:955",
     "LedgerTravelAutomationViews.swift:252"
    ],
    "args": [],
@@ -59956,7 +60032,7 @@
    "ko": "연결을 해제하지 못했어요.",
    "en": "Couldn't unlink Plan tools.",
    "files": [
-    "AssistantSettingsView.swift:1005"
+    "AssistantSettingsView.swift:1042"
    ],
    "args": [],
    "targets": [
@@ -59968,7 +60044,7 @@
    "ko": "연결이 없어 이 말을 기기에 맡겨 두었어요. 연결되면 이어서 처리할게요. 지금 메모로 남길 수도 있어요.",
    "en": "No connection, so this is kept on the device and will be handled when you're back online. You can also save it as a memo now.",
    "files": [
-    "MapHomeAIMiniChat.swift:843"
+    "MapHomeAIMiniChat.swift:842"
    ],
    "args": [],
    "targets": [
@@ -59980,7 +60056,7 @@
    "ko": "연결이 없을 때 맡겨 둔 말 {0}개를 처리했어요.",
    "en": "Handled {0} items kept while offline.",
    "files": [
-    "MapHomeAIMiniChat.swift:1079"
+    "MapHomeAIMiniChat.swift:1045"
    ],
    "args": [
     "handled"
@@ -60030,7 +60106,7 @@
    "ko": "연결한 AI",
    "en": "Connected AI",
    "files": [
-    "MapHomeAIMiniChat.swift:474"
+    "MapHomeAIMiniChat.swift:473"
    ],
    "args": [],
    "targets": [
@@ -60152,7 +60228,7 @@
    "ko": "연봉 카운터 {0}",
    "en": "Salary {0}",
    "files": [
-    "SensorCollectionLiveActivity.swift:292"
+    "SensorCollectionLiveActivity.swift:231"
    ],
    "args": [
     "$0"
@@ -60166,7 +60242,7 @@
    "ko": "연봉 카운터 ",
    "en": "Salary ",
    "files": [
-    "SensorCollectionLiveActivity.swift:281"
+    "SensorCollectionLiveActivity.swift:220"
    ],
    "args": [],
    "targets": [
@@ -60393,7 +60469,7 @@
    "ko": "열리는지 확인",
    "en": "Check it opens",
    "files": [
-    "MapHomeSettingsSheets.swift:1164"
+    "MapHomeSettingsSheets.swift:1157"
    ],
    "args": [],
    "targets": [
@@ -60458,7 +60534,7 @@
    "ko": "영상 재생",
    "en": "Play video",
    "files": [
-    "MapHomePhotoLayer.swift:467"
+    "MapHomePhotoLayer.swift:491"
    ],
    "args": [],
    "targets": [
@@ -60546,7 +60622,7 @@
    "en": "Receipt",
    "files": [
     "LedgerExport.swift:51",
-    "LedgerSheet.swift:406"
+    "LedgerSheet.swift:408"
    ],
    "args": [],
    "targets": [
@@ -60558,7 +60634,7 @@
    "ko": "영수증·캡처",
    "en": "Receipt or capture",
    "files": [
-    "LedgerSheet.swift:208"
+    "LedgerSheet.swift:210"
    ],
    "args": [],
    "targets": [
@@ -60602,9 +60678,9 @@
    ]
   },
   {
-   "key": "예: 「내일 3시 치과, 점심 12,000원 썼어」, 「다음 주 부산 2박 3일 짜 줘」|e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\" or \"Plan a 3-day trip next week\"",
-   "ko": "예: 「내일 3시 치과, 점심 12,000원 썼어」, 「다음 주 부산 2박 3일 짜 줘」",
-   "en": "e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\" or \"Plan a 3-day trip next week\"",
+   "key": "예: 「내일 3시 치과, 점심 12,000원 썼어」|e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\"",
+   "ko": "예: 「내일 3시 치과, 점심 12,000원 썼어」",
+   "en": "e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\"",
    "files": [
     "AssistantConverseView.swift:84"
    ],
@@ -60661,7 +60737,7 @@
    "ko": "예산 남음",
    "en": "Budget left",
    "files": [
-    "LedgerSheet.swift:291",
+    "LedgerSheet.swift:293",
     "LedgerSummary.swift:104"
    ],
    "args": [],
@@ -60710,7 +60786,7 @@
    "ko": "예산",
    "en": "Budget",
    "files": [
-    "LedgerSheet.swift:780",
+    "LedgerSheet.swift:782",
     "LedgerSummary.swift:104",
     "LedgerTripView.swift:51"
    ],
@@ -60947,7 +61023,7 @@
    "ko": "오늘 {0}분이 무엇을 했는지 모르는 시간이에요. 지금 정할까요?",
    "en": "{0} min today are unconfirmed. Review them now?",
    "files": [
-    "MapHomeLaunchPrompts.swift:472"
+    "MapHomeLaunchPrompts.swift:437"
    ],
    "args": [
     "minutes"
@@ -61109,7 +61185,7 @@
    "ko": "오늘 손익(세후 월급 기준)",
    "en": "Today's net (after-tax pay)",
    "files": [
-    "LedgerSheet.swift:304"
+    "LedgerSheet.swift:306"
    ],
    "args": [],
    "targets": [
@@ -61121,7 +61197,7 @@
    "ko": "오늘 쓸 수 있는 AI 대화를 다 썼어요. 내일 다시 해 주세요.",
    "en": "You've used today's AI chats. Try again tomorrow.",
    "files": [
-    "AssistantConverseView.swift:268"
+    "AssistantConverseView.swift:276"
    ],
    "args": [],
    "targets": [
@@ -61157,8 +61233,8 @@
    "ko": "오늘 요약",
    "en": "Today's summary",
    "files": [
-    "MapHomeAIMiniChat.swift:392",
-    "MapHomeAIMiniChat.swift:394"
+    "MapHomeAIMiniChat.swift:391",
+    "MapHomeAIMiniChat.swift:393"
    ],
    "args": [],
    "targets": [
@@ -61182,7 +61258,7 @@
    "ko": "오늘 일정",
    "en": "Today",
    "files": [
-    "MapHomeTodayCalendar.swift:226"
+    "MapHomeTodayCalendar.swift:188"
    ],
    "args": [],
    "targets": [
@@ -61230,7 +61306,7 @@
    "ko": "오늘 일정이 없어요.",
    "en": "No events today.",
    "files": [
-    "MapHomeTodayCalendar.swift:234"
+    "MapHomeTodayCalendar.swift:196"
    ],
    "args": [],
    "targets": [
@@ -61480,7 +61556,7 @@
    "en": "AM",
    "files": [
     "MapHomeSidebarSupport.swift:74",
-    "MapHomeTimeSidebar.swift:1158"
+    "MapHomeTimeSidebar.swift:1142"
    ],
    "args": [],
    "targets": [
@@ -61517,7 +61593,7 @@
    "en": "PM",
    "files": [
     "MapHomeSidebarSupport.swift:75",
-    "MapHomeTimeSidebar.swift:1158"
+    "MapHomeTimeSidebar.swift:1142"
    ],
    "args": [],
    "targets": [
@@ -61553,7 +61629,7 @@
    "ko": "올린 파일을 다시 확인하지 못했습니다. 기존 백업은 그대로입니다.",
    "en": "The uploaded file could not be verified. The existing backup is unchanged.",
    "files": [
-    "PlanBackupPresentation.swift:265"
+    "PlanBackupPresentation.swift:269"
    ],
    "args": [],
    "targets": [
@@ -61604,7 +61680,7 @@
    "ko": "완료 상태 다시 확인",
    "en": "Check completion again",
    "files": [
-    "AssistantSettingsView.swift:717"
+    "AssistantSettingsView.swift:706"
    ],
    "args": [],
    "targets": [
@@ -61706,7 +61782,7 @@
    "ko": "외부 AI에게 맡기기",
    "en": "Hand to your AI",
    "files": [
-    "MapHomeAIMiniChat.swift:340"
+    "MapHomeAIMiniChat.swift:339"
    ],
    "args": [],
    "targets": [
@@ -61754,7 +61830,7 @@
    "ko": "외화 되팔기 손실 ({0})",
    "en": "Loss selling back {0}",
    "files": [
-    "LedgerCore.swift:419"
+    "LedgerCore.swift:438"
    ],
    "args": [
     "sale.currency"
@@ -61768,7 +61844,7 @@
    "ko": "외화 되팔기 이익 ({0})",
    "en": "Gain selling back {0}",
    "files": [
-    "LedgerCore.swift:420"
+    "LedgerCore.swift:439"
    ],
    "args": [
     "sale.currency"
@@ -61863,7 +61939,7 @@
    "ko": "요청 대기 중",
    "en": "Waiting for a request",
    "files": [
-    "AssistantSettingsView.swift:734"
+    "AssistantSettingsView.swift:723"
    ],
    "args": [],
    "targets": [
@@ -61875,7 +61951,7 @@
    "ko": "요청 미리보기",
    "en": "Preview",
    "files": [
-    "AssistantSettingsView.swift:884"
+    "AssistantSettingsView.swift:873"
    ],
    "args": [],
    "targets": [
@@ -62020,7 +62096,7 @@
    "files": [
     "AssistantMoreActions.swift:33",
     "MapHomeInteractionPolicy.swift:507",
-    "MapHomeLaunchPrompts.swift:667"
+    "MapHomeLaunchPrompts.swift:632"
    ],
    "args": [],
    "targets": [
@@ -62404,7 +62480,7 @@
    "ko": "위아래로 쓸어 넘기고, 두 번 눌러 크게 봅니다",
    "en": "Swipe up or down to change, double-tap to enlarge",
    "files": [
-    "MapHomePhotoLayer.swift:764"
+    "MapHomePhotoLayer.swift:788"
    ],
    "args": [],
    "targets": [
@@ -62416,7 +62492,7 @@
    "ko": "위임 연결 해제",
    "en": "Unlink Plan tools",
    "files": [
-    "AssistantSettingsView.swift:929"
+    "AssistantSettingsView.swift:957"
    ],
    "args": [],
    "targets": [
@@ -62428,7 +62504,7 @@
    "ko": "위임 연결에 실패했어요. 잠시 뒤 다시 시도해 주세요.",
    "en": "Couldn't link Plan tools. Try again shortly.",
    "files": [
-    "AssistantSettingsView.swift:982"
+    "AssistantSettingsView.swift:1015"
    ],
    "args": [],
    "targets": [
@@ -62440,7 +62516,7 @@
    "ko": "위임 연결을 해제했어요.",
    "en": "Plan tools unlinked.",
    "files": [
-    "AssistantSettingsView.swift:1002"
+    "AssistantSettingsView.swift:1039"
    ],
    "args": [],
    "targets": [
@@ -62452,7 +62528,7 @@
    "ko": "위임 키 다시 연결",
    "en": "Reconnect tool key",
    "files": [
-    "AssistantSettingsView.swift:946"
+    "AssistantSettingsView.swift:977"
    ],
    "args": [],
    "targets": [
@@ -62464,7 +62540,7 @@
    "ko": "위젯 공유 기록",
    "en": "Widget shared records",
    "files": [
-    "AppModel+Backup.swift:592"
+    "AppModel+Backup.swift:599"
    ],
    "args": [],
    "targets": [
@@ -62601,7 +62677,7 @@
    "ko": "위치 권한이 모자라요",
    "en": "Location access is limited",
    "files": [
-    "MapHomeView+Menu.swift:523"
+    "MapHomeView+Menu.swift:525"
    ],
    "args": [],
    "targets": [
@@ -62637,7 +62713,7 @@
    "ko": "위치 기록을 기다리는 중",
    "en": "Waiting for location",
    "files": [
-    "MapHomeView+Menu.swift:524"
+    "MapHomeView+Menu.swift:526"
    ],
    "args": [],
    "targets": [
@@ -62699,7 +62775,7 @@
    "ko": "위치 목록",
    "en": "Location list",
    "files": [
-    "MapHomeView+Menu.swift:931"
+    "MapHomeView+Menu.swift:933"
    ],
    "args": [],
    "targets": [
@@ -62723,8 +62799,8 @@
    "ko": "위치 삭제",
    "en": "Delete location",
    "files": [
-    "MapHomeLocationSheets.swift:92",
-    "MapHomeLocationSheets.swift:170",
+    "MapHomeLocationSheets.swift:96",
+    "MapHomeLocationSheets.swift:180",
     "MapHomeTransitSheets.swift:481"
    ],
    "args": [],
@@ -62737,7 +62813,7 @@
    "ko": "위치 설정 열기",
    "en": "Open location settings",
    "files": [
-    "MapHomeView+Presentation.swift:154"
+    "MapHomeView+Presentation.swift:152"
    ],
    "args": [],
    "targets": [
@@ -62775,7 +62851,7 @@
    "ko": "위치 원본 전송에 동의함 · 다시 묻기",
    "en": "Raw location upload allowed · Ask again",
    "files": [
-    "MapHomeSettingsSheets.swift:831"
+    "MapHomeSettingsSheets.swift:824"
    ],
    "args": [],
    "targets": [
@@ -62787,7 +62863,7 @@
    "ko": "위치 원본(GPS·모션·기압)이 개발자 분석 서비스 PostHog로 전송됩니다.",
    "en": "Raw location data (GPS, motion, pressure) is sent to the developer's analytics service, PostHog.",
    "files": [
-    "MapHomeSettingsSheets.swift:801"
+    "MapHomeSettingsSheets.swift:794"
    ],
    "args": [],
    "targets": [
@@ -62799,7 +62875,7 @@
    "ko": "위치 원본을 보낼까요?",
    "en": "Send raw location data?",
    "files": [
-    "MapHomeSettingsSheets.swift:842"
+    "MapHomeSettingsSheets.swift:835"
    ],
    "args": [],
    "targets": [
@@ -62823,7 +62899,7 @@
    "ko": "위치 이름",
    "en": "Location name",
    "files": [
-    "MapHomeLocationSheets.swift:124"
+    "MapHomeLocationSheets.swift:128"
    ],
    "args": [],
    "targets": [
@@ -62945,7 +63021,7 @@
    "ko": "위치 추가",
    "en": "Add location",
    "files": [
-    "MapHomeLocationSheets.swift:254",
+    "MapHomeLocationSheets.swift:361",
     "MapHomeStickerEditor.swift:656"
    ],
    "args": [],
@@ -62958,7 +63034,7 @@
    "ko": "위치 편집",
    "en": "Edit location",
    "files": [
-    "MapHomeLocationSheets.swift:158"
+    "MapHomeLocationSheets.swift:168"
    ],
    "args": [],
    "targets": [
@@ -62970,7 +63046,7 @@
    "ko": "위치 항상 허용",
    "en": "Always Location",
    "files": [
-    "MapHomeView+Support2.swift:905"
+    "MapHomeView+Support2.swift:871"
    ],
    "args": [],
    "targets": [
@@ -62996,7 +63072,7 @@
    "files": [
     "WidgetShared.swift:75",
     "MapHomeStickerEditor.swift:628",
-    "MapHomeView+Menu.swift:918"
+    "MapHomeView+Menu.swift:920"
    ],
    "args": [],
    "targets": [
@@ -63021,7 +63097,7 @@
    "ko": "위치·카드번호 같은 정보는 빼고 보냈어요.",
    "en": "Location and card numbers were removed before sending.",
    "files": [
-    "AssistantConverseView.swift:227"
+    "AssistantConverseView.swift:235"
    ],
    "args": [],
    "targets": [
@@ -63045,7 +63121,7 @@
    "ko": "위치를 '항상 허용'으로 바꿔 주세요",
    "en": "Set location to Always",
    "files": [
-    "MapHomeView+Presentation.swift:399"
+    "MapHomeView+Presentation.swift:405"
    ],
    "args": [],
    "targets": [
@@ -63192,7 +63268,7 @@
    "ko": "음성 메모를 재생하지 못했습니다. {0}",
    "en": "Could not play the voice memo. {0}",
    "files": [
-    "AppModel+Memos.swift:458"
+    "AppModel+Memos.swift:482"
    ],
    "args": [
     "error.localizedDescription"
@@ -63238,6 +63314,18 @@
    ]
   },
   {
+   "key": "음식점|Restaurant",
+   "ko": "음식점",
+   "en": "Restaurant",
+   "files": [
+    "MapHomeLocationSheets.swift:291"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "음악 없음|No music",
    "ko": "음악 없음",
    "en": "No music",
@@ -63255,9 +63343,9 @@
    "ko": "음악",
    "en": "Music",
    "files": [
+    "MapHomeLocationSheets.swift:299",
     "MapHomePlaybackMusic.swift:398",
-    "MapHomeStickmanAction.swift:156",
-    "record-classification.json:0"
+    "MapHomeStickmanAction.swift:156"
    ],
    "args": [],
    "targets": [
@@ -63296,7 +63384,7 @@
    "ko": "의미 검색을 사용할 수 없어 기기에서 찾았어요. ",
    "en": "Semantic search unavailable. Searched on device. ",
    "files": [
-    "MapHomeAIMiniChat.swift:698"
+    "MapHomeAIMiniChat.swift:697"
    ],
    "args": [],
    "targets": [
@@ -63320,7 +63408,7 @@
    "ko": "의미가 비슷한 기록 후보예요. 날짜와 내용을 확인해 주세요.",
    "en": "Possible matches. Check the dates and details.",
    "files": [
-    "MapHomeAIMiniChat.swift:692"
+    "MapHomeAIMiniChat.swift:691"
    ],
    "args": [],
    "targets": [
@@ -63332,7 +63420,7 @@
    "ko": "이 BYOA 등록 전용 Plan 연결 키를 발급해요.",
    "en": "Issues a Plan key dedicated to this BYOA registration.",
    "files": [
-    "AssistantSettingsView.swift:967"
+    "AssistantSettingsView.swift:999"
    ],
    "args": [],
    "targets": [
@@ -63344,7 +63432,7 @@
    "ko": "이 BYOA 등록 전용 키를 따로 발급해 서버에 맡겨요. 주 키는 넘기지 않고, 해제하면 양쪽에서 함께 끊겨요.",
    "en": "Issues a dedicated key for this BYOA registration. Your owner key never leaves, and unlinking revokes both sides.",
    "files": [
-    "AssistantSettingsView.swift:958"
+    "AssistantSettingsView.swift:988"
    ],
    "args": [],
    "targets": [
@@ -63536,7 +63624,7 @@
    "ko": "이 기기 또는 iCloud에 저장된 기록에서 14일 무료 체험을 이미 사용했습니다.",
    "en": "The 14-day free trial has already been used on this device or in its synced iCloud record.",
    "files": [
-    "TaptionProAccessView.swift:323"
+    "TaptionProAccessView.swift:330"
    ],
    "args": [],
    "targets": [
@@ -63548,7 +63636,7 @@
    "ko": "이 기기가 내 차 같아요",
    "en": "This looks like your car",
    "files": [
-    "MapHomeLaunchPrompts.swift:442"
+    "MapHomeLaunchPrompts.swift:407"
    ],
    "args": [],
    "targets": [
@@ -63584,7 +63672,7 @@
    "ko": "이 기기에 남길 최근 {0}개 달(이번 달 포함)",
    "en": "Keep the latest {0} months on this device (this month included)",
    "files": [
-    "MapHomeSettingsSheets.swift:465"
+    "MapHomeSettingsSheets.swift:464"
    ],
    "args": [
     "security.localMonthsToKeep"
@@ -63634,7 +63722,7 @@
    "ko": "이 기기에서 AI 규칙 화면 열기",
    "en": "Open AI rules on this device",
    "files": [
-    "AssistantSettingsView.swift:869"
+    "AssistantSettingsView.swift:858"
    ],
    "args": [],
    "targets": [
@@ -63731,7 +63819,7 @@
    "ko": "이 기기에서는 정리됨 · 불러올 수 있음",
    "en": "Cleared from this device · can be restored",
    "files": [
-    "MapHomeSettingsSheets.swift:546"
+    "MapHomeSettingsSheets.swift:548"
    ],
    "args": [],
    "targets": [
@@ -63779,7 +63867,7 @@
    "ko": "이 기기의 모든 기록과 iCloud Drive의 BOKKI Plan 백업 파일이 모두 삭제됩니다. 백업을 지우면 복원할 방법이 없으며, 이 작업은 되돌릴 수 없습니다.",
    "en": "All records on this device and every BOKKI Plan backup file in iCloud Drive will be deleted. Once the backups are gone they cannot be restored, and this cannot be undone.",
    "files": [
-    "MapHomeSettingsSheets.swift:931"
+    "MapHomeSettingsSheets.swift:924"
    ],
    "args": [],
    "targets": [
@@ -63851,7 +63939,7 @@
    "ko": "이 날 일정이 없어요.",
    "en": "No events on this day.",
    "files": [
-    "MapHomeTodayCalendar.swift:236"
+    "MapHomeTodayCalendar.swift:198"
    ],
    "args": [],
    "targets": [
@@ -64057,7 +64145,7 @@
    "ko": "이 달 여행 지출",
    "en": "Trip spending this month",
    "files": [
-    "LedgerSheet.swift:157"
+    "LedgerSheet.swift:159"
    ],
    "args": [],
    "targets": [
@@ -64081,7 +64169,7 @@
    "ko": "이 달 지출 예산(원)",
    "en": "Spending budget this month (KRW)",
    "files": [
-    "LedgerSheet.swift:773"
+    "LedgerSheet.swift:775"
    ],
    "args": [],
    "targets": [
@@ -64117,7 +64205,7 @@
    "ko": "이 달에는 기록이 없어요. + 로 더해 보세요.",
    "en": "No entries this month. Tap + to add one.",
    "files": [
-    "LedgerSheet.swift:68"
+    "LedgerSheet.swift:70"
    ],
    "args": [],
    "targets": [
@@ -64129,7 +64217,7 @@
    "ko": "이 달을 불러올까요?",
    "en": "Restore this month?",
    "files": [
-    "MapHomeSettingsSheets.swift:381"
+    "MapHomeSettingsSheets.swift:380"
    ],
    "args": [],
    "targets": [
@@ -64166,7 +64254,7 @@
    "ko": "이 백업을 만들 때 쓴 비밀번호와 다릅니다. 비밀번호를 바꾸기 전에 만든 백업은 이전 비밀번호로 열립니다.",
    "en": "This is not the password used for this backup. Backups made before a password change open with the old password.",
    "files": [
-    "PlanBackupPresentation.swift:234"
+    "PlanBackupPresentation.swift:238"
    ],
    "args": [],
    "targets": [
@@ -64190,7 +64278,7 @@
    "ko": "이 비밀번호를 잊으면 백업을 열 수 없어요. 꼭 기억해 두세요.",
    "en": "If you forget this password, your backups can't be opened. Keep it safe.",
    "files": [
-    "MapHomeSettingsSheets.swift:315"
+    "MapHomeSettingsSheets.swift:314"
    ],
    "args": [],
    "targets": [
@@ -64386,7 +64474,7 @@
    "ko": "이 요청이 만료되었거나 일치하지 않아요. 새 요청을 만들어 주세요.",
    "en": "This request expired or does not match. Create a new request.",
    "files": [
-    "AssistantSettingsView.swift:896"
+    "AssistantSettingsView.swift:885"
    ],
    "args": [],
    "targets": [
@@ -64410,7 +64498,7 @@
    "ko": "이 위치로",
    "en": "Use this spot",
    "files": [
-    "MapHomeView+Memos.swift:580"
+    "MapHomeView+Memos.swift:567"
    ],
    "args": [],
    "targets": [
@@ -64422,7 +64510,7 @@
    "ko": "이 위치를 삭제할까요?",
    "en": "Delete this location?",
    "files": [
-    "MapHomeLocationSheets.swift:88",
+    "MapHomeLocationSheets.swift:92",
     "MapHomeTransitSheets.swift:474"
    ],
    "args": [],
@@ -64484,7 +64572,7 @@
    "ko": "이 자리",
    "en": "This spot",
    "files": [
-    "MapHomeLaunchPrompts.swift:653"
+    "MapHomeLaunchPrompts.swift:618"
    ],
    "args": [],
    "targets": [
@@ -64496,7 +64584,7 @@
    "ko": "이 장소는 바로 저장할 수 없어요. 지도를 길게 눌러 직접 추가해 주세요.",
    "en": "This place can't be saved directly. Long-press the map to add it.",
    "files": [
-    "MapHomeLocationSheets.swift:271"
+    "MapHomeLocationSheets.swift:378"
    ],
    "args": [],
    "targets": [
@@ -64688,7 +64776,7 @@
    "ko": "이대로 넣을까요?",
    "en": "Add this?",
    "files": [
-    "MapHomeAIMiniChat.swift:1119"
+    "MapHomeAIMiniChat.swift:1095"
    ],
    "args": [],
    "targets": [
@@ -65069,7 +65157,7 @@
    "ko": "이렇게 초록색이 되면 끝이에요. 이제 결제 문자가 저절로 가계부에 들어가요.",
    "en": "Green means done. Payment texts now go into the ledger by themselves.",
    "files": [
-    "BokkiShortcutsGuide.swift:171"
+    "BokkiShortcutsGuide.swift:173"
    ],
    "args": [],
    "targets": [
@@ -65081,7 +65169,7 @@
    "ko": "이렇게 초록색이 되면 끝이에요. 이제 결제 앱 알림이 저절로 가계부에 들어가요.",
    "en": "Green means done. Payment app alerts now go into the ledger by themselves.",
    "files": [
-    "BokkiShortcutsGuide.swift:163"
+    "BokkiShortcutsGuide.swift:165"
    ],
    "args": [],
    "targets": [
@@ -65240,7 +65328,7 @@
    "ko": "이름을 넣으면 계산해요.",
    "en": "Enter names to calculate.",
    "files": [
-    "LedgerSheet.swift:829"
+    "LedgerSheet.swift:831"
    ],
    "args": [],
    "targets": [
@@ -65631,7 +65719,7 @@
    "en": "Carried over",
    "files": [
     "LedgerExport.swift:86",
-    "LedgerSheet.swift:285",
+    "LedgerSheet.swift:287",
     "LedgerSummary.swift:102"
    ],
    "args": [],
@@ -65644,7 +65732,6 @@
    "ko": "이전 날짜",
    "en": "Previous date",
    "files": [
-    "MapHomeView+Support2.swift:635",
     "PlanRealityView.swift:236"
    ],
    "args": [],
@@ -65657,8 +65744,20 @@
    "ko": "이전 달",
    "en": "Previous month",
    "files": [
-    "LedgerSheet.swift:270",
+    "LedgerSheet.swift:272",
     "MapHomeCalendarSheet.swift:506"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "이전 메모 복원이 끝나지 않았습니다. 앱을 다시 열고 시도해 주세요.|The previous memo restore is incomplete. Reopen the app and try again.",
+   "ko": "이전 메모 복원이 끝나지 않았습니다. 앱을 다시 열고 시도해 주세요.",
+   "en": "The previous memo restore is incomplete. Reopen the app and try again.",
+   "files": [
+    "PlanBackupPresentation.swift:234"
    ],
    "args": [],
    "targets": [
@@ -65670,7 +65769,7 @@
    "ko": "이전 버전에서 만든 백업 {0}개는 이 버전에서 열 수 없어 목록에서 뺐습니다. 파일은 그대로 있습니다.",
    "en": "{0} backups from an earlier version cannot be opened here and are not listed. The files are untouched.",
    "files": [
-    "MapHomeSettingsSheets.swift:517"
+    "MapHomeSettingsSheets.swift:519"
    ],
    "args": [
     "model.backupUnsupportedFileCount"
@@ -65709,7 +65808,7 @@
    "en": "Back",
    "files": [
     "AssistantConnectGuide.swift:226",
-    "BokkiShortcutsGuide.swift:240",
+    "BokkiShortcutsGuide.swift:242",
     "FirstRunTutorialView.swift:80"
    ],
    "args": [],
@@ -65770,7 +65869,7 @@
    "ko": "인터넷 연결을 확인해 주세요.",
    "en": "Check your internet connection.",
    "files": [
-    "AssistantConverseView.swift:273",
+    "AssistantConverseView.swift:281",
     "MapHomeAIMiniChatHandoff.swift:175"
    ],
    "args": [],
@@ -65831,7 +65930,7 @@
    "ko": "일반",
    "en": "Normal",
    "files": [
-    "AssistantCommandEdits.swift:451",
+    "AssistantCommandEdits.swift:450",
     "AssistantDigest.swift:20"
    ],
    "args": [],
@@ -65870,7 +65969,7 @@
    "ko": "일부 경로를 읽지 못해 방문 여부를 확인할 수 없어요.",
    "en": "Some routes were unavailable, so I cannot verify this visit.",
    "files": [
-    "MapHomeAIMiniChat.swift:942"
+    "MapHomeAIMiniChat.swift:907"
    ],
    "args": [],
    "targets": [
@@ -65882,7 +65981,7 @@
    "ko": "일부 데이터를 삭제하지 못했습니다: ",
    "en": "Some data could not be deleted: ",
    "files": [
-    "AppModel+Backup.swift:304"
+    "AppModel+Backup.swift:311"
    ],
    "args": [],
    "targets": [
@@ -65914,6 +66013,18 @@
    ]
   },
   {
+   "key": "일상 기록, 가계부, 메모와 백업은 무료예요. Pro를 한 번 구매하면 외부 AI를 연결하고 서버 AI를 주 100회, 총 5,200회까지 쓸 수 있어요. 자동 갱신은 없어요.|Daily records, expenses, notes and backups are free. Buy Pro once to connect external AI and use up to 100 server AI requests a week, 5,200 in total. No auto-renewal.",
+   "ko": "일상 기록, 가계부, 메모와 백업은 무료예요. Pro를 한 번 구매하면 외부 AI를 연결하고 서버 AI를 주 100회, 총 5,200회까지 쓸 수 있어요. 자동 갱신은 없어요.",
+   "en": "Daily records, expenses, notes and backups are free. Buy Pro once to connect external AI and use up to 100 server AI requests a week, 5,200 in total. No auto-renewal.",
+   "files": [
+    "TaptionProAccessView.swift:178"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "일상 지출|Everyday spending",
    "ko": "일상 지출",
    "en": "Everyday spending",
@@ -65930,7 +66041,7 @@
    "ko": "일상",
    "en": "Everyday",
    "files": [
-    "MapHomePlaceBookTools.swift:872"
+    "MapHomePlaceBookTools.swift:873"
    ],
    "args": [],
    "targets": [
@@ -66351,7 +66462,7 @@
    "ko": "일정 추가",
    "en": "Add plan",
    "files": [
-    "MapHomeAIMiniChat.swift:387"
+    "MapHomeAIMiniChat.swift:386"
    ],
    "args": [],
    "targets": [
@@ -66375,7 +66486,7 @@
    "ko": "일정",
    "en": "Plan",
    "files": [
-    "MapHomeAIMiniChat.swift:268",
+    "MapHomeAIMiniChat.swift:267",
     "MapHomeAIOnDevice.swift:98",
     "TravelPlanSheetExport.swift:27"
    ],
@@ -66402,7 +66513,7 @@
    "en": "Schedule",
    "files": [
     "WidgetShared.swift:73",
-    "AssistantConverseView.swift:284",
+    "AssistantConverseView.swift:292",
     "AssistantDigest.swift:159"
    ],
    "args": [],
@@ -66417,7 +66528,7 @@
    "ko": "일정",
    "en": "Schedules",
    "files": [
-    "AssistantSettingsView.swift:493"
+    "AssistantSettingsView.swift:495"
    ],
    "args": [],
    "targets": [
@@ -66453,7 +66564,7 @@
    "ko": "일정에 가안 넣기",
    "en": "Add draft to plan",
    "files": [
-    "MapHomeAIMiniChat.swift:312"
+    "MapHomeAIMiniChat.swift:311"
    ],
    "args": [],
    "targets": [
@@ -66550,7 +66661,7 @@
    "ko": "일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.",
    "en": "Events are read for the map and activity detection and stay on this device.",
    "files": [
-    "MapHomeTodayCalendar.swift:313"
+    "MapHomeTodayCalendar.swift:275"
    ],
    "args": [],
    "targets": [
@@ -66706,7 +66817,7 @@
    "ko": "읽지 못해 AI에게 확인을 맡겼어요. 메모 › AI에서 볼 수 있어요.",
    "en": "Couldn't read it, so it was sent to your AI. See Memo › AI.",
    "files": [
-    "LedgerSheet.swift:228"
+    "LedgerSheet.swift:230"
    ],
    "args": [],
    "targets": [
@@ -66718,7 +66829,7 @@
    "ko": "읽지 못했어요. + 로 직접 넣어 주세요.",
    "en": "Couldn't read it. Tap + to enter it yourself.",
    "files": [
-    "LedgerSheet.swift:231"
+    "LedgerSheet.swift:233"
    ],
    "args": [],
    "targets": [
@@ -66904,7 +67015,7 @@
    "ko": "자동 기록 권한",
    "en": "Automatic recording permissions",
    "files": [
-    "MapHomeView+Support2.swift:823"
+    "MapHomeView+Support2.swift:789"
    ],
    "args": [],
    "targets": [
@@ -66916,7 +67027,7 @@
    "ko": "자동 기록 조정",
    "en": "Fix day records",
    "files": [
-    "AssistantSettingsView.swift:487"
+    "AssistantSettingsView.swift:489"
    ],
    "args": [],
    "targets": [
@@ -66991,7 +67102,7 @@
    "ko": "자동 정산으로 되돌리기",
    "en": "Back to automatic settlement",
    "files": [
-    "LedgerSheet.swift:668"
+    "LedgerSheet.swift:670"
    ],
    "args": [],
    "targets": [
@@ -67088,7 +67199,7 @@
    "ko": "자동차(내 차·택시)",
    "en": "Car (mine or a taxi)",
    "files": [
-    "MapHomeLaunchPrompts.swift:585"
+    "MapHomeLaunchPrompts.swift:550"
    ],
    "args": [],
    "targets": [
@@ -67101,8 +67212,8 @@
    "en": "Car",
    "files": [
     "WidgetShared.swift:518",
-    "MapHomeStickmanAction.swift:186",
-    "MapHomeTripLegs.swift:55"
+    "MapHomeLocationSheets.swift:301",
+    "MapHomeStickmanAction.swift:186"
    ],
    "args": [],
    "targets": [
@@ -67129,7 +67240,7 @@
    "ko": "자동화 › +",
    "en": "Automation › +",
    "files": [
-    "BokkiShortcutsGuide.swift:289"
+    "BokkiShortcutsGuide.swift:291"
    ],
    "args": [],
    "targets": [
@@ -67141,8 +67252,8 @@
    "ko": "자동화",
    "en": "Automation",
    "files": [
-    "BokkiShortcutsGuide.swift:290",
-    "BokkiShortcutsGuide.swift:294"
+    "BokkiShortcutsGuide.swift:292",
+    "BokkiShortcutsGuide.swift:296"
    ],
    "args": [],
    "targets": [
@@ -67230,7 +67341,7 @@
    "ko": "자전거를 탔나요?",
    "en": "Did you ride a bicycle?",
    "files": [
-    "MapHomeLaunchPrompts.swift:489"
+    "MapHomeLaunchPrompts.swift:454"
    ],
    "args": [],
    "targets": [
@@ -67242,7 +67353,7 @@
    "ko": "자주 가는 곳",
    "en": "Frequent place",
    "files": [
-    "AppModel+FrequentPlaces.swift:716"
+    "AppModel+FrequentPlaces.swift:723"
    ],
    "args": [],
    "targets": [
@@ -67326,7 +67437,7 @@
    "ko": "자주 머무는 곳 등록",
    "en": "Register a place you stay often",
    "files": [
-    "MapHomeLaunchPrompts.swift:389"
+    "MapHomeLaunchPrompts.swift:354"
    ],
    "args": [],
    "targets": [
@@ -67350,7 +67461,7 @@
    "ko": "자주 머무는 곳이 있어요",
    "en": "You stay here often",
    "files": [
-    "MapHomeLaunchPrompts.swift:465"
+    "MapHomeLaunchPrompts.swift:430"
    ],
    "args": [],
    "targets": [
@@ -67374,7 +67485,7 @@
    "ko": "작업 중입니다",
    "en": "Working",
    "files": [
-    "MapHomeSettingsSheets.swift:437"
+    "MapHomeSettingsSheets.swift:436"
    ],
    "args": [],
    "targets": [
@@ -67411,7 +67522,7 @@
    "en": "Balance",
    "files": [
     "LedgerExport.swift:24",
-    "LedgerSheet.swift:288",
+    "LedgerSheet.swift:290",
     "LedgerSummary.swift:103"
    ],
    "args": [],
@@ -67678,7 +67789,7 @@
    "ko": "장소",
    "en": "Place",
    "files": [
-    "LedgerSheet.swift:484",
+    "LedgerSheet.swift:486",
     "MapHomeNLEClipEditor.swift:293"
    ],
    "args": [],
@@ -67827,8 +67938,8 @@
    "ko": "재시도",
    "en": "Retry",
    "files": [
-    "MapHomeSettingsSheets.swift:791",
-    "MapHomeSettingsSheets.swift:825"
+    "MapHomeSettingsSheets.swift:784",
+    "MapHomeSettingsSheets.swift:818"
    ],
    "args": [],
    "targets": [
@@ -67852,7 +67963,7 @@
    "ko": "저장 대기 중인 가계부 기록을 읽지 못했어요.",
    "en": "Pending ledger entries could not be read.",
    "files": [
-    "LedgerCore.swift:569"
+    "LedgerCore.swift:597"
    ],
    "args": [],
    "targets": [
@@ -67890,8 +68001,8 @@
    "ko": "저장",
    "en": "Save",
    "files": [
-    "LedgerSheet.swift:528",
-    "LedgerSheet.swift:786",
+    "LedgerSheet.swift:530",
+    "LedgerSheet.swift:788",
     "LedgerTravelAutomationViews.swift:127"
    ],
    "args": [],
@@ -67916,8 +68027,8 @@
    "ko": "저장된 위치 삭제",
    "en": "Delete saved location",
    "files": [
-    "MapHomeSettingsSheets.swift:1087",
-    "MapHomeSettingsSheets.swift:1118"
+    "MapHomeSettingsSheets.swift:1080",
+    "MapHomeSettingsSheets.swift:1111"
    ],
    "args": [],
    "targets": [
@@ -67929,7 +68040,7 @@
    "ko": "저장된 위치를 삭제할까요?",
    "en": "Delete the saved location?",
    "files": [
-    "MapHomeSettingsSheets.swift:1110"
+    "MapHomeSettingsSheets.swift:1103"
    ],
    "args": [],
    "targets": [
@@ -68064,8 +68175,8 @@
    "ko": "저장할 층수",
    "en": "Floor to save",
    "files": [
-    "MapHomeLocationSheets.swift:278",
-    "MapHomeSettingsSheets.swift:1033",
+    "MapHomeLocationSheets.swift:385",
+    "MapHomeSettingsSheets.swift:1026",
     "MapHomeTransitSheets.swift:669"
    ],
    "args": [],
@@ -68114,7 +68225,7 @@
    "ko": "적용",
    "en": "Apply",
    "files": [
-    "MapHomeAIMiniChat.swift:309",
+    "MapHomeAIMiniChat.swift:308",
     "MapHomeNLEClipEditor.swift:260",
     "MapHomePlaybackVideoSheet.swift:836"
    ],
@@ -68200,7 +68311,7 @@
    "ko": "전송 · 다시 묻지 않기",
    "en": "Send · Don't ask again",
    "files": [
-    "MapHomeSettingsSheets.swift:848"
+    "MapHomeSettingsSheets.swift:841"
    ],
    "args": [],
    "targets": [
@@ -68239,7 +68350,7 @@
    "ko": "전송",
    "en": "Send",
    "files": [
-    "MapHomeSettingsSheets.swift:843"
+    "MapHomeSettingsSheets.swift:836"
    ],
    "args": [],
    "targets": [
@@ -68478,7 +68589,7 @@
    "ko": "정리",
    "en": "Clear",
    "files": [
-    "MapHomeSettingsSheets.swift:401"
+    "MapHomeSettingsSheets.swift:400"
    ],
    "args": [],
    "targets": [
@@ -68651,7 +68762,7 @@
    "en": "Settle up",
    "files": [
     "LedgerExport.swift:155",
-    "LedgerSheet.swift:843"
+    "LedgerSheet.swift:845"
    ],
    "args": [],
    "targets": [
@@ -68744,7 +68855,7 @@
    "ko": "정확한 위치",
    "en": "Precise Location",
    "files": [
-    "MapHomeView+Support2.swift:907"
+    "MapHomeView+Support2.swift:873"
    ],
    "args": [],
    "targets": [
@@ -68820,7 +68931,7 @@
    "ko": "제안을 확인해 주세요.",
    "en": "Please review the suggestions.",
    "files": [
-    "AssistantConverseView.swift:221"
+    "AssistantConverseView.swift:230"
    ],
    "args": [],
    "targets": [
@@ -68962,7 +69073,7 @@
    "ko": "종료",
    "en": "Stopped",
    "files": [
-    "MapHomeView+Support2.swift:934"
+    "MapHomeView+Support2.swift:900"
    ],
    "args": [],
    "targets": [
@@ -69000,8 +69111,8 @@
    "ko": "종류",
    "en": "Type",
    "files": [
-    "LedgerSheet.swift:536",
-    "LedgerSheet.swift:649",
+    "LedgerSheet.swift:538",
+    "LedgerSheet.swift:651",
     "LedgerTravelAutomationViews.swift:207"
    ],
    "args": [],
@@ -69027,7 +69138,7 @@
    "en": "All day",
    "files": [
     "LedgerMemoPanel.swift:639",
-    "MapHomeTodayCalendar.swift:240"
+    "MapHomeTodayCalendar.swift:202"
    ],
    "args": [],
    "targets": [
@@ -69115,7 +69226,7 @@
    "ko": "좌표는 보내지 않아요. 개인 문맥을 포함할지 선택해 주세요.",
    "en": "Coordinates are never sent. Choose whether to include personal context.",
    "files": [
-    "MapHomeAIMiniChat.swift:170"
+    "MapHomeAIMiniChat.swift:169"
    ],
    "args": [],
    "targets": [
@@ -69305,6 +69416,30 @@
    ]
   },
   {
+   "key": "주차장|Parking",
+   "ko": "주차장",
+   "en": "Parking",
+   "files": [
+    "MapHomeLocationSheets.swift:300"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "주택|House",
+   "ko": "주택",
+   "en": "House",
+   "files": [
+    "MapHomeLocationSheets.swift:286"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "주홍 깃발|Vermilion flag",
    "ko": "주홍 깃발",
    "en": "Vermilion flag",
@@ -69481,7 +69616,7 @@
    "ko": "중요",
    "en": "Important",
    "files": [
-    "AssistantCommandEdits.swift:451",
+    "AssistantCommandEdits.swift:450",
     "AssistantDigest.swift:20",
     "MapHomePlanSwipeRow.swift:171"
    ],
@@ -69496,6 +69631,18 @@
    "en": "Important trip notice",
    "files": [
     "TripShareNoticeAlerts.swift:89"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "즐겨찾기|Favorite",
+   "ko": "즐겨찾기",
+   "en": "Favorite",
+   "files": [
+    "MapHomeLocationSheets.swift:304"
    ],
    "args": [],
    "targets": [
@@ -69581,7 +69728,7 @@
    "ko": "지금 기록을 Face ID로만 열리는 사본으로 이 기기에 둡니다. 아직 없어요.",
    "en": "Keeps a copy of your records on this device that only Face ID opens. None yet.",
    "files": [
-    "MapHomeSettingsSheets.swift:1146"
+    "MapHomeSettingsSheets.swift:1139"
    ],
    "args": [],
    "targets": [
@@ -69618,7 +69765,7 @@
    "ko": "지금 백업",
    "en": "Back up now",
    "files": [
-    "MapHomeSettingsSheets.swift:437"
+    "MapHomeSettingsSheets.swift:436"
    ],
    "args": [],
    "targets": [
@@ -69714,7 +69861,7 @@
    "ko": "지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
    "en": "Saved a memo at your current place and time. Tap it on the map to edit the text.",
    "files": [
-    "MapHomeAIMiniChat.swift:1167"
+    "MapHomeAIMiniChat.swift:1176"
    ],
    "args": [],
    "targets": [
@@ -69726,7 +69873,7 @@
    "ko": "지금 있는 곳과 하던 일에 메모로 남겼어요.",
    "en": "Saved as a memo at your current place and activity.",
    "files": [
-    "MapHomeAIMiniChat.swift:1154"
+    "MapHomeAIMiniChat.swift:1142"
    ],
    "args": [],
    "targets": [
@@ -69738,7 +69885,7 @@
    "ko": "지금 정하기",
    "en": "Review now",
    "files": [
-    "MapHomeLaunchPrompts.swift:469"
+    "MapHomeLaunchPrompts.swift:434"
    ],
    "args": [],
    "targets": [
@@ -69900,8 +70047,8 @@
    "ko": "지금은 반영할 수 없어요. 잠시 뒤 다시 해 주세요.",
    "en": "Can't apply right now. Try again shortly.",
    "files": [
-    "AssistantConverseView.swift:259",
-    "MapHomeAIMiniChat.swift:1127"
+    "AssistantConverseView.swift:267",
+    "MapHomeAIMiniChat.swift:1103"
    ],
    "args": [],
    "targets": [
@@ -70033,7 +70180,7 @@
    "ko": "지도 검색에서 「{0}」 찾기",
    "en": "Search the map for \"{0}\"",
    "files": [
-    "MapHomeAIMiniChat.swift:251"
+    "MapHomeAIMiniChat.swift:250"
    ],
    "args": [
     "search.query"
@@ -70131,7 +70278,7 @@
    "ko": "지도 스타일 선택",
    "en": "Choose map style",
    "files": [
-    "MapHomeView+Menu.swift:1067"
+    "MapHomeView+Menu.swift:1069"
    ],
    "args": [],
    "targets": [
@@ -70143,7 +70290,7 @@
    "ko": "지도 스타일",
    "en": "Map style",
    "files": [
-    "MapHomeView+Menu.swift:1061"
+    "MapHomeView+Menu.swift:1063"
    ],
    "args": [],
    "targets": [
@@ -70331,7 +70478,7 @@
    "en": "Map",
    "files": [
     "FirstRunAIConnectPage.swift:141",
-    "MapHomeAIMiniChat.swift:266",
+    "MapHomeAIMiniChat.swift:265",
     "MapHomeScreenRecording.swift:808"
    ],
    "args": [],
@@ -70368,7 +70515,7 @@
    "ko": "지도를 움직여 핀 위치를 맞추세요",
    "en": "Move the map to place the pin",
    "files": [
-    "MapHomeView+Memos.swift:543"
+    "MapHomeView+Memos.swift:530"
    ],
    "args": [],
    "targets": [
@@ -70428,7 +70575,7 @@
    "ko": "지도에 메모 추가",
    "en": "Add map memo",
    "files": [
-    "MapHomeView+Presentation.swift:530"
+    "MapHomeView+Presentation.swift:536"
    ],
    "args": [],
    "targets": [
@@ -70589,7 +70736,7 @@
    "en": "Clear",
    "files": [
     "SeasonPackMemoView.swift:32",
-    "MapHomeMenuShortcuts.swift:245",
+    "MapHomeMenuShortcuts.swift:247",
     "MapHomeNLEClipEditor.swift:536"
    ],
    "args": [],
@@ -70604,7 +70751,7 @@
    "files": [
     "VoiceMemoServices.swift:545",
     "FlightAlertNotice.swift:113",
-    "LedgerSheet.swift:59"
+    "LedgerSheet.swift:61"
    ],
    "args": [],
    "targets": [
@@ -70640,7 +70787,7 @@
    "ko": "지우면 이 메모는 「메모로만」이 돼 다시 가계부에 들어오지 않아요.",
    "en": "Deleting makes this memo note-only so it won't come back to the ledger.",
    "files": [
-    "LedgerSheet.swift:510"
+    "LedgerSheet.swift:512"
    ],
    "args": [],
    "targets": [
@@ -70690,7 +70837,7 @@
    "ko": "지웠어요.",
    "en": "Erased.",
    "files": [
-    "AssistantSettingsView.swift:264"
+    "AssistantSettingsView.swift:266"
    ],
    "args": [],
    "targets": [
@@ -70728,7 +70875,7 @@
    "ko": "지출 기록",
    "en": "Log expense",
    "files": [
-    "MapHomeAIMiniChat.swift:382"
+    "MapHomeAIMiniChat.swift:381"
    ],
    "args": [],
    "targets": [
@@ -70830,7 +70977,7 @@
    "ko": "지출",
    "en": "Spent",
    "files": [
-    "LedgerSheet.swift:287",
+    "LedgerSheet.swift:289",
     "MapHomeInteractionPolicy.swift:508"
    ],
    "args": [],
@@ -70968,7 +71115,7 @@
    "ko": "지하철·버스 탑승 확인",
    "en": "Check a subway or bus ride",
    "files": [
-    "MapHomeLaunchPrompts.swift:377"
+    "MapHomeLaunchPrompts.swift:342"
    ],
    "args": [],
    "targets": [
@@ -70994,7 +71141,7 @@
    "ko": "지하철역",
    "en": "subway station",
    "files": [
-    "PlaceModels.swift:90"
+    "PlaceModels.swift:114"
    ],
    "args": [],
    "targets": [
@@ -71032,6 +71179,18 @@
    ]
   },
   {
+   "key": "직장|Work",
+   "ko": "직장",
+   "en": "Work",
+   "files": [
+    "MapHomeLocationSheets.swift:287"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "직접 고치기|Edit as manual trip",
    "ko": "직접 고치기",
    "en": "Edit as manual trip",
@@ -71062,7 +71221,7 @@
    "ko": "직접 넣는 환율 (1단위 = 원)",
    "en": "Manual rate (1 unit = KRW)",
    "files": [
-    "LedgerSheet.swift:594"
+    "LedgerSheet.swift:596"
    ],
    "args": [],
    "targets": [
@@ -71110,8 +71269,8 @@
    "ko": "직접 쓰기",
    "en": "Write",
    "files": [
-    "MapHomeAIMiniChat.swift:367",
-    "MapHomeAIMiniChat.swift:369"
+    "MapHomeAIMiniChat.swift:366",
+    "MapHomeAIMiniChat.swift:368"
    ],
    "args": [],
    "targets": [
@@ -71223,7 +71382,7 @@
    "ko": "직접 편집한 여행 일정이 있어요. 편집을 마친 뒤 AI 변경을 반영할까요?",
    "en": "You edited this trip. Apply the AI changes after editing?",
    "files": [
-    "MapHomeAIMiniChat.swift:1118"
+    "MapHomeAIMiniChat.swift:1094"
    ],
    "args": [],
    "targets": [
@@ -71298,7 +71457,7 @@
    "ko": "진단 로그",
    "en": "Diagnostics log",
    "files": [
-    "AppModel+Backup.swift:600"
+    "AppModel+Backup.swift:607"
    ],
    "args": [],
    "targets": [
@@ -71384,7 +71543,7 @@
    "ko": "집 그림을 눌러 성장 카드와 오늘 하루 요약을 엽니다",
    "en": "Tap the home image to open growth and today's summary",
    "files": [
-    "MapHomeMapAnnotations.swift:227"
+    "MapHomeMapAnnotations.swift:237"
    ],
    "args": [],
    "targets": [
@@ -71396,7 +71555,7 @@
    "ko": "집 레벨 {0} · 성장 카드와 오늘 하루 요약 열기",
    "en": "Home level {0} · Open growth and today's summary",
    "files": [
-    "MapHomeMapAnnotations.swift:250"
+    "MapHomeMapAnnotations.swift:260"
    ],
    "args": [
     "level"
@@ -71410,7 +71569,7 @@
    "ko": "집 레벨 {0}",
    "en": "Home level {0}",
    "files": [
-    "MapHomeMapAnnotations.swift:113"
+    "MapHomeMapAnnotations.swift:115"
    ],
    "args": [
     "growthLevel"
@@ -71436,7 +71595,7 @@
    "ko": "집 성장과 오늘 하루 요약 보기",
    "en": "View home growth and today's summary",
    "files": [
-    "MapHomeMapAnnotations.swift:226"
+    "MapHomeMapAnnotations.swift:236"
    ],
    "args": [],
    "targets": [
@@ -71578,7 +71737,7 @@
    "ko": "집이 등록돼 있지 않아요",
    "en": "No home place yet",
    "files": [
-    "MapHomeView+Presentation.swift:150"
+    "MapHomeView+Presentation.swift:148"
    ],
    "args": [],
    "targets": [
@@ -71713,7 +71872,7 @@
    "ko": "찾는 메뉴가 없어요",
    "en": "No matching menu",
    "files": [
-    "MapHomeMenuShortcuts.swift:259"
+    "MapHomeMenuShortcuts.swift:261"
    ],
    "args": [],
    "targets": [
@@ -72105,7 +72264,7 @@
    "ko": "최근 {0}개 달을 뺀 지난 달 중 백업을 다시 읽어 확인된 달만 이 기기에서 지웁니다. 지운 달은 백업 목록에서 다시 불러올 수 있습니다.",
    "en": "Past months older than the latest {0} are removed from this device only after their backup is read back and verified. You can restore them from the backup list.",
    "files": [
-    "MapHomeSettingsSheets.swift:403"
+    "MapHomeSettingsSheets.swift:402"
    ],
    "args": [
     "security.localMonthsToKeep"
@@ -72131,7 +72290,7 @@
    "ko": "최근 저장",
    "en": "Last saved",
    "files": [
-    "SensorCollectionLiveActivity.swift:258"
+    "SensorCollectionLiveActivity.swift:197"
    ],
    "args": [],
    "targets": [
@@ -72209,8 +72368,8 @@
    "en": "Recent",
    "files": [
     "FlightSearchViews.swift:44",
-    "MapHomeMenuShortcuts.swift:273",
-    "MapHomeStickerPicker.swift:99"
+    "MapHomeMenuShortcuts.swift:275",
+    "MapHomeStickerPicker.swift:100"
    ],
    "args": [],
    "targets": [
@@ -72246,7 +72405,7 @@
    "ko": "추가 결제나 자동 갱신 없이 모든 기능을 계속 사용할 수 있습니다.",
    "en": "Keep using every feature with no additional payment or renewal.",
    "files": [
-    "TaptionProAccessView.swift:198"
+    "TaptionProAccessView.swift:202"
    ],
    "args": [],
    "targets": [
@@ -72298,8 +72457,8 @@
    "ko": "추가가 끝나면 왼쪽 위 「<」를 눌러요.",
    "en": "Then tap < at the top left.",
    "files": [
-    "BokkiShortcutsGuide.swift:160",
-    "BokkiShortcutsGuide.swift:168"
+    "BokkiShortcutsGuide.swift:162",
+    "BokkiShortcutsGuide.swift:170"
    ],
    "args": [],
    "targets": [
@@ -72323,7 +72482,7 @@
    "ko": "추적 끝냄",
    "en": "Tracking stopped",
    "files": [
-    "AssistantCommandRunner.swift:488"
+    "AssistantCommandRunner.swift:494"
    ],
    "args": [],
    "targets": [
@@ -72348,7 +72507,7 @@
    "ko": "추천: {0}",
    "en": "Suggested: {0}",
    "files": [
-    "MapHomeLaunchPrompts.swift:544"
+    "MapHomeLaunchPrompts.swift:509"
    ],
    "args": [
     "rule.label"
@@ -72778,7 +72937,7 @@
    "files": [
     "AssistantMoreActions.swift:32",
     "MapHomeInteractionPolicy.swift:506",
-    "MapHomeLaunchPrompts.swift:666"
+    "MapHomeLaunchPrompts.swift:631"
    ],
    "args": [],
    "targets": [
@@ -72833,7 +72992,7 @@
    "files": [
     "FlightFare.swift:114",
     "LedgerMemoPanel.swift:412",
-    "LedgerSheet.swift:380"
+    "LedgerSheet.swift:382"
    ],
    "args": [],
    "targets": [
@@ -72917,7 +73076,7 @@
    "ko": "층수 저장",
    "en": "Save floor",
    "files": [
-    "MapHomeSettingsSheets.swift:1049"
+    "MapHomeSettingsSheets.swift:1042"
    ],
    "args": [],
    "targets": [
@@ -73012,7 +73171,7 @@
    "ko": "카드 결제 · 1 {0} ≈ {1}원 (환전 현금에서 빼지 않아요)",
    "en": "Card · 1 {0} ≈ ₩{1} (doesn't use exchanged cash)",
    "files": [
-    "LedgerSheet.swift:581"
+    "LedgerSheet.swift:583"
    ],
    "args": [
     "code",
@@ -73027,7 +73186,7 @@
    "ko": "카드 결제 · 환율을 몰라요. 아래에 직접 넣어 주세요.",
    "en": "Card · rate unknown. Enter it below.",
    "files": [
-    "LedgerSheet.swift:582"
+    "LedgerSheet.swift:584"
    ],
    "args": [],
    "targets": [
@@ -73039,7 +73198,7 @@
    "ko": "카드 결제 문자를 복사해 붙여 넣거나 영수증 사진·결제 화면 캡처를 고르면 채워 드려요. 「결제 문자 자동으로 넣기」로 단축어를 걸면 문자가 오자마자 들어가요.",
    "en": "Paste a card payment text, or pick a receipt photo or a payment screenshot, to fill an entry. Set up \"Add payment texts automatically\" so texts go in as they arrive.",
    "files": [
-    "LedgerSheet.swift:218"
+    "LedgerSheet.swift:220"
    ],
    "args": [],
    "targets": [
@@ -73126,7 +73285,7 @@
    "en": "Card",
    "files": [
     "AssistantDigest.swift:92",
-    "LedgerSheet.swift:547",
+    "LedgerSheet.swift:549",
     "LedgerTripView.swift:320"
    ],
    "args": [],
@@ -73317,6 +73476,18 @@
    ]
   },
   {
+   "key": "카페|Café",
+   "ko": "카페",
+   "en": "Café",
+   "files": [
+    "MapHomeLocationSheets.swift:290"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "카페·간식|Cafe",
    "ko": "카페·간식",
    "en": "Cafe",
@@ -73420,7 +73591,7 @@
    "en": "Connect calendar",
    "files": [
     "AssistantDataCommands.swift:538",
-    "MapHomeTodayCalendar.swift:308"
+    "MapHomeTodayCalendar.swift:270"
    ],
    "args": [],
    "targets": [
@@ -73458,7 +73629,7 @@
    "ko": "캘린더 접근 허용",
    "en": "Allow calendar access",
    "files": [
-    "MapHomeTodayCalendar.swift:171"
+    "MapHomeTodayCalendar.swift:133"
    ],
    "args": [],
    "targets": [
@@ -73470,7 +73641,7 @@
    "ko": "캘린더 접근이 꺼져 있어요. 설정 > 개인정보 보호에서 허용해 주세요.",
    "en": "Calendar access is off. Enable it in Settings > Privacy.",
    "files": [
-    "MapHomeTodayCalendar.swift:183"
+    "MapHomeTodayCalendar.swift:145"
    ],
    "args": [],
    "targets": [
@@ -73523,7 +73694,7 @@
    "ko": "캘린더에도",
    "en": "also your calendar",
    "files": [
-    "AssistantConverseView.swift:304"
+    "AssistantConverseView.swift:312"
    ],
    "args": [],
    "targets": [
@@ -73688,7 +73859,7 @@
    "ko": "켤 때 보일 하루",
    "en": "Saved startup day",
    "files": [
-    "AppModel+Backup.swift:491"
+    "AppModel+Backup.swift:498"
    ],
    "args": [],
    "targets": [
@@ -73821,7 +73992,7 @@
    "ko": "쿠폰 할인 금액 (선택)",
    "en": "Coupon discount (optional)",
    "files": [
-    "LedgerSheet.swift:564"
+    "LedgerSheet.swift:566"
    ],
    "args": [],
    "targets": [
@@ -74010,7 +74181,7 @@
    "ko": "탈것 탑승 확인",
    "en": "Check a ride",
    "files": [
-    "MapHomeLaunchPrompts.swift:379"
+    "MapHomeLaunchPrompts.swift:344"
    ],
    "args": [],
    "targets": [
@@ -74364,7 +74535,7 @@
    "ko": "특정 시간",
    "en": "Time of Day",
    "files": [
-    "BokkiShortcutsGuide.swift:295"
+    "BokkiShortcutsGuide.swift:297"
    ],
    "args": [],
    "targets": [
@@ -74389,7 +74560,7 @@
    "ko": "파일을 교체했지만 다시 내려받아 확인하지 못했습니다. 잠시 뒤 백업을 다시 시도해 주세요.",
    "en": "The backup file was replaced, but it could not be downloaded for verification. Try backing up again shortly.",
    "files": [
-    "PlanBackupPresentation.swift:255"
+    "PlanBackupPresentation.swift:259"
    ],
    "args": [],
    "targets": [
@@ -74571,8 +74742,8 @@
    "ko": "편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.",
    "en": "Items being edited were skipped. Try again after editing.",
    "files": [
-    "AssistantConverseView.swift:256",
-    "MapHomeAIMiniChat.swift:1141"
+    "AssistantConverseView.swift:264",
+    "MapHomeAIMiniChat.swift:1121"
    ],
    "args": [],
    "targets": [
@@ -74689,7 +74860,7 @@
    "ko": "포스트호그 로그 업로드",
    "en": "PostHog Log Upload",
    "files": [
-    "MapHomeSettingsSheets.swift:296"
+    "MapHomeSettingsSheets.swift:295"
    ],
    "args": [],
    "targets": [
@@ -74798,7 +74969,7 @@
    "en": "Display",
    "files": [
     "MapHomeMenuShortcuts.swift:14",
-    "MapHomeView+Menu.swift:1030"
+    "MapHomeView+Menu.swift:1032"
    ],
    "args": [],
    "targets": [
@@ -74967,7 +75138,7 @@
    "ko": "하단에서 성장 카드와 오늘 하루 요약을 엽니다",
    "en": "Opens growth and today's summary below",
    "files": [
-    "MapHomeMapAnnotations.swift:251"
+    "MapHomeMapAnnotations.swift:261"
    ],
    "args": [],
    "targets": [
@@ -74991,7 +75162,7 @@
    "ko": "하루 요약 보기",
    "en": "View daily summary",
    "files": [
-    "MapHomeMapAnnotations.swift:113"
+    "MapHomeMapAnnotations.swift:115"
    ],
    "args": [],
    "targets": [
@@ -75015,7 +75186,7 @@
    "ko": "하루 요약 카드",
    "en": "Day summary card",
    "files": [
-    "AssistantSettingsView.swift:491"
+    "AssistantSettingsView.swift:493"
    ],
    "args": [],
    "targets": [
@@ -75065,7 +75236,7 @@
    "files": [
     "AssistantRelay.swift:8",
     "LedgerMemoPanel.swift:175",
-    "MapHomeDaySummaryBand.swift:70"
+    "FirstRunTutorialGuides.swift:62"
    ],
    "args": [],
    "targets": [
@@ -75150,8 +75321,8 @@
    "en": "Daily spending",
    "files": [
     "LedgerMemoPanel.swift:543",
-    "MapHomeAIMiniChat.swift:749",
-    "MapHomeAIMiniChat.swift:750"
+    "MapHomeAIMiniChat.swift:748",
+    "MapHomeAIMiniChat.swift:749"
    ],
    "args": [],
    "targets": [
@@ -75334,6 +75505,18 @@
    ]
   },
   {
+   "key": "하트|Heart",
+   "ko": "하트",
+   "en": "Heart",
+   "files": [
+    "MapHomeLocationSheets.swift:303"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "하품하는 중|yawning",
    "ko": "하품하는 중",
    "en": "yawning",
@@ -75351,7 +75534,8 @@
    "en": "School",
    "files": [
     "AssistantMoreActions.swift:29",
-    "MapHomeLaunchPrompts.swift:663"
+    "MapHomeLaunchPrompts.swift:628",
+    "MapHomeLocationSheets.swift:288"
    ],
    "args": [],
    "targets": [
@@ -75436,7 +75620,7 @@
    "en": "Academy",
    "files": [
     "AssistantMoreActions.swift:30",
-    "MapHomeLaunchPrompts.swift:664",
+    "MapHomeLaunchPrompts.swift:629",
     "record-classification.json:0"
    ],
    "args": [],
@@ -75500,7 +75684,19 @@
    "ko": "한 번 결제 · 자동 갱신 없음",
    "en": "One-time purchase · No auto-renewal",
    "files": [
-    "TaptionProAccessView.swift:287"
+    "TaptionProAccessView.swift:305"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "한 번 구매로 총 5,200회|5,200 requests in total per purchase",
+   "ko": "한 번 구매로 총 5,200회",
+   "en": "5,200 requests in total per purchase",
+   "files": [
+    "TaptionProAccessView.swift:94"
    ],
    "args": [],
    "targets": [
@@ -75633,23 +75829,11 @@
    ]
   },
   {
-   "key": "할 일 목록|To-do list",
-   "ko": "할 일 목록",
-   "en": "To-do list",
-   "files": [
-    "MapHomeLaunchPrompts.swift:318"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "할 일|To-dos",
    "ko": "할 일",
    "en": "To-dos",
    "files": [
-    "AssistantSettingsView.swift:495"
+    "AssistantSettingsView.swift:497"
    ],
    "args": [],
    "targets": [
@@ -75661,7 +75845,7 @@
    "ko": "할인 전 금액",
    "en": "Before discount",
    "files": [
-    "LedgerSheet.swift:569"
+    "LedgerSheet.swift:571"
    ],
    "args": [],
    "targets": [
@@ -75805,7 +75989,7 @@
    "ko": "함께 쓴 돈",
    "en": "Total spent",
    "files": [
-    "LedgerSheet.swift:836"
+    "LedgerSheet.swift:838"
    ],
    "args": [],
    "targets": [
@@ -75832,7 +76016,7 @@
    "ko": "함께한 사람 (쉼표로, 예: 민수, 지영)",
    "en": "People (comma separated)",
    "files": [
-    "LedgerSheet.swift:820"
+    "LedgerSheet.swift:822"
    ],
    "args": [],
    "targets": [
@@ -76177,7 +76361,7 @@
    "ko": "해당 장소의 방문일을 확인하지 못했어요.",
    "en": "I could not verify a visit date.",
    "files": [
-    "MapHomeAIMiniChat.swift:717"
+    "MapHomeAIMiniChat.swift:716"
    ],
    "args": [],
    "targets": [
@@ -76237,7 +76421,7 @@
    "ko": "행동 분류 목록",
    "en": "Activity category list",
    "files": [
-    "MapHomeView+Menu.swift:687"
+    "MapHomeView+Menu.swift:689"
    ],
    "args": [],
    "targets": [
@@ -76249,7 +76433,7 @@
    "ko": "행동 분류",
    "en": "Activity categories",
    "files": [
-    "MapHomeView+Menu.swift:674"
+    "MapHomeView+Menu.swift:676"
    ],
    "args": [],
    "targets": [
@@ -76345,7 +76529,7 @@
    "ko": "허용",
    "en": "Allow",
    "files": [
-    "AssistantSettingsView.swift:722"
+    "AssistantSettingsView.swift:711"
    ],
    "args": [],
    "targets": [
@@ -76369,7 +76553,7 @@
    "ko": "허용하고 열기",
    "en": "Allow and open",
    "files": [
-    "AssistantSettingsView.swift:886"
+    "AssistantSettingsView.swift:875"
    ],
    "args": [],
    "targets": [
@@ -76382,7 +76566,7 @@
    "en": "Allow",
    "files": [
     "FirstRunTutorialGuides.swift:543",
-    "MapHomeView+Support2.swift:920",
+    "MapHomeView+Support2.swift:886",
     "PermissionOnboardingSheet.swift:283"
    ],
    "args": [],
@@ -76415,12 +76599,24 @@
    ]
   },
   {
+   "key": "헬스장|Gym",
+   "ko": "헬스장",
+   "en": "Gym",
+   "files": [
+    "MapHomeLocationSheets.swift:297"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "현금|Cash",
    "ko": "현금",
    "en": "Cash",
    "files": [
     "AssistantDigest.swift:92",
-    "LedgerSheet.swift:546"
+    "LedgerSheet.swift:548"
    ],
    "args": [],
    "targets": [
@@ -76461,7 +76657,7 @@
    "ko": "현재 날씨 {0}, {1}",
    "en": "Current weather {0}, {1}",
    "files": [
-    "MapHomeMapAnnotations.swift:268"
+    "MapHomeMapAnnotations.swift:278"
    ],
    "args": [
     "badge.condition",
@@ -76486,6 +76682,31 @@
    ]
   },
   {
+   "key": "현재 여행 계획은 지원하지 않아요.|Trip planning isn’t available right now.",
+   "ko": "현재 여행 계획은 지원하지 않아요.",
+   "en": "Trip planning isn’t available right now.",
+   "files": [
+    "AssistantConverseView.swift:226",
+    "MapHomeAIMiniChat.swift:1060"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "현재 여행 알림은 지원하지 않아요.|Travel alerts aren’t available right now.",
+   "ko": "현재 여행 알림은 지원하지 않아요.",
+   "en": "Travel alerts aren’t available right now.",
+   "files": [
+    "FlightIntents.swift:55"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "현재 오디오 입력 형식을 확인할 수 없습니다.|The current audio input format could not be determined.",
    "ko": "현재 오디오 입력 형식을 확인할 수 없습니다.",
    "en": "The current audio input format could not be determined.",
@@ -76502,7 +76723,7 @@
    "ko": "현재 위치 기록 중",
    "en": "Recording current location",
    "files": [
-    "MapHomeView+Menu.swift:521"
+    "MapHomeView+Menu.swift:523"
    ],
    "args": [],
    "targets": [
@@ -76542,7 +76763,7 @@
    "ko": "현재 위치로 다시 저장",
    "en": "Update current location",
    "files": [
-    "MapHomeSettingsSheets.swift:1070"
+    "MapHomeSettingsSheets.swift:1063"
    ],
    "args": [],
    "targets": [
@@ -76567,7 +76788,7 @@
    "ko": "현재 위치로 저장",
    "en": "Save current location",
    "files": [
-    "MapHomeSettingsSheets.swift:1069"
+    "MapHomeSettingsSheets.swift:1062"
    ],
    "args": [],
    "targets": [
@@ -76603,7 +76824,7 @@
    "ko": "현재 위치를 기준으로 저장할 수 있습니다",
    "en": "Save this place from your current location",
    "files": [
-    "MapHomeSettingsSheets.swift:992"
+    "MapHomeSettingsSheets.swift:985"
    ],
    "args": [],
    "targets": [
@@ -76627,7 +76848,7 @@
    "ko": "현재 위치를 받는 중입니다. 위치 기록이 잡히면 저장할 수 있습니다.",
    "en": "Waiting for location. Save becomes available when a location is recorded.",
    "files": [
-    "MapHomeSettingsSheets.swift:1023"
+    "MapHomeSettingsSheets.swift:1016"
    ],
    "args": [],
    "targets": [
@@ -76639,7 +76860,7 @@
    "ko": "현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
    "en": "Your location isn't available yet. Use Write to add the memo.",
    "files": [
-    "MapHomeAIMiniChat.swift:1170"
+    "MapHomeAIMiniChat.swift:1179"
    ],
    "args": [],
    "targets": [
@@ -76663,7 +76884,7 @@
    "ko": "현재 위치를 이 장소의 기준 위치로 저장합니다. 좌표는 화면에 표시하지 않습니다.",
    "en": "Save the current location as this place. Coordinates are not shown.",
    "files": [
-    "MapHomeSettingsSheets.swift:1019"
+    "MapHomeSettingsSheets.swift:1012"
    ],
    "args": [],
    "targets": [
@@ -76675,7 +76896,7 @@
    "ko": "현재 저장 상태",
    "en": "Saved",
    "files": [
-    "MapHomeSettingsSheets.swift:984"
+    "MapHomeSettingsSheets.swift:977"
    ],
    "args": [],
    "targets": [
@@ -76711,7 +76932,7 @@
    "ko": "현지 시각",
    "en": "Local time",
    "files": [
-    "LedgerSheet.swift:605"
+    "LedgerSheet.swift:607"
    ],
    "args": [],
    "targets": [
@@ -76783,18 +77004,6 @@
    ]
   },
   {
-   "key": "화랑이 장식|Hwarang accessory",
-   "ko": "화랑이 장식",
-   "en": "Hwarang accessory",
-   "files": [
-    "MapHomeGrowthSheet.swift:593"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "화랑이 카운터 보이기·숨기기|Show or hide counters",
    "ko": "화랑이 카운터 보이기·숨기기",
    "en": "Show or hide counters",
@@ -76850,7 +77059,7 @@
    "ko": "화면 녹화",
    "en": "Screen recording",
    "files": [
-    "MapHomeView+Support.swift:371"
+    "MapHomeView+Support.swift:372"
    ],
    "args": [],
    "targets": [
@@ -76912,7 +77121,7 @@
    "ko": "화면",
    "en": "View",
    "files": [
-    "MapHomeView+Menu.swift:477"
+    "MapHomeView+Menu.swift:479"
    ],
    "args": [],
    "targets": [
@@ -77002,7 +77211,7 @@
    "files": [
     "AppModel+WidgetLiveActivity.swift:145",
     "WatchTodayCards.swift:86",
-    "SensorCollectionLiveActivity.swift:171"
+    "SensorCollectionLiveActivity.swift:125"
    ],
    "args": [],
    "targets": [
@@ -77121,7 +77330,7 @@
    "files": [
     "AppShellView.swift:212",
     "AssistantConnectView.swift:226",
-    "AssistantPINSheet.swift:61"
+    "AssistantPINSheet.swift:72"
    ],
    "args": [],
    "targets": [
@@ -77158,7 +77367,7 @@
    "ko": "확인된 체류 시간에 맞는 결제를 찾지 못했어요. ‘그때 얼마 썼어?’로 방문일 전체를 확인할 수 있어요.",
    "en": "No matching payments during confirmed stays. Ask for the full visit dates instead.",
    "files": [
-    "MapHomeAIMiniChat.swift:742"
+    "MapHomeAIMiniChat.swift:741"
    ],
    "args": [],
    "targets": [
@@ -77170,7 +77379,7 @@
    "ko": "확인된 체류 시간에 작성한 메모를 찾지 못했어요. ‘그때 메모 보여줘’로 방문일 전체를 확인할 수 있어요.",
    "en": "No notes found during confirmed stays. Ask for notes from the full visit dates instead.",
    "files": [
-    "MapHomeAIMiniChat.swift:739"
+    "MapHomeAIMiniChat.swift:738"
    ],
    "args": [],
    "targets": [
@@ -77219,7 +77428,7 @@
    "ko": "확인할 것은 연결된 AI에게 넘길 수 있어요. 넘긴 것은 「AI」 탭에서 볼 수 있고, AI가 확신이 없으면 앱에서 다시 물어봐요.",
    "en": "You can hand these to your connected AI. Handed items appear in the AI tab, and the AI asks you in the app when it isn't sure.",
    "files": [
-    "MapHomeLaunchPrompts.swift:401"
+    "MapHomeLaunchPrompts.swift:366"
    ],
    "args": [],
    "targets": [
@@ -77443,7 +77652,7 @@
    "ko": "환율을 몰라요. 아래에 직접 넣어 주세요.",
    "en": "Rate unknown. Enter it below.",
    "files": [
-    "LedgerSheet.swift:591"
+    "LedgerSheet.swift:593"
    ],
    "args": [],
    "targets": [
@@ -77467,7 +77676,7 @@
    "ko": "환전 기록",
    "en": "Exchanges",
    "files": [
-    "LedgerSheet.swift:635"
+    "LedgerSheet.swift:637"
    ],
    "args": [],
    "targets": [
@@ -77479,7 +77688,7 @@
    "ko": "환전한 금액 ({0}, 비우면 환율만)",
    "en": "Amount exchanged ({0}, blank = rate only)",
    "files": [
-    "LedgerSheet.swift:595"
+    "LedgerSheet.swift:597"
    ],
    "args": [
     "code"
@@ -77493,7 +77702,7 @@
    "ko": "환전한 돈으로 셈해요: 1 {0} = {1}원 · 남은 돈 {2} {3}",
    "en": "Using exchanged cash: 1 {0} = ₩{1} · {2} {3} left",
    "files": [
-    "LedgerSheet.swift:586"
+    "LedgerSheet.swift:588"
    ],
    "args": [
     "code",
@@ -77510,7 +77719,7 @@
    "ko": "환전한 돈을 다 쓸 때까지 그 환율로 셈하고, 다 쓰면 그날 환율로 셈해요. 밀어서 지울 수 있어요.",
    "en": "Spending uses each exchange's rate until that cash runs out, then the daily rate. Swipe to delete.",
    "files": [
-    "LedgerSheet.swift:638"
+    "LedgerSheet.swift:640"
    ],
    "args": [],
    "targets": [
@@ -77686,7 +77895,7 @@
    "files": [
     "AssistantMoreActions.swift:31",
     "FirstRunTutorialGuides.swift:690",
-    "MapHomeLaunchPrompts.swift:665"
+    "MapHomeLaunchPrompts.swift:630"
    ],
    "args": [],
    "targets": [

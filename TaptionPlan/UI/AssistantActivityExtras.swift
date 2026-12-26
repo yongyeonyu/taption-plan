@@ -593,7 +593,7 @@ enum AssistantAppStateSync {
         let monthSpan = calendar.dateInterval(of: .month, for: now)
         let tripSpent = monthSpan.map { book.tripRollups(from: $0.start, to: $0.end).reduce(0) { $0 + $1.amountKRW } } ?? 0
         // 어디에 갔는지에서 나온 값이라 공유 수준이 「방문까지」일 때만 만든다.
-        let tripCompare = AssistantShareLevel.current(defaults) == .visits ? AssistantTripPlans.compare(
+        let tripCompare = TravelFeature.isEnabled && AssistantShareLevel.current(defaults) == .visits ? AssistantTripPlans.compare(
             trips: model.snapshot.settings.travelTrips ?? [], items: model.snapshot.settings.travelTripItems ?? [],
             actuals: model.snapshot.actuals, now: now, calendar: calendar
         ) : nil
@@ -604,17 +604,17 @@ enum AssistantAppStateSync {
             display: Dictionary(uniqueKeysWithValues: AssistantDisplayOption.allCases.map { ($0.rawValue, preferences.value($0.defaultsKey) != "false") }),
             shareLevel: AssistantShareLevel.current(defaults), retentionDays: AssistantRetention.current(defaults).rawValue,
             aiConnections: AssistantKeyLabels.connectionCount(defaults),
-            actionsOff: AssistantActionKind.allCases.filter { !AssistantActionToggles.isEnabled($0, defaults: defaults) },
+            actionsOff: AssistantActionKind.allCases.filter { !TravelFeature.allowsKind($0) || !AssistantActionToggles.isEnabled($0, defaults: defaults) },
             paymentShortcutLink: BokkiPaymentShortcut.hasAutomationLink, paymentAlertLink: BokkiPaymentShortcut.alertLink != nil,
             entries: book.entries.filter { $0.transfer == nil }, budgetKRW: book.budget(for: month)?.amountKRW,
             spentKRW: LedgerBook.total(daily, .expense) + tripSpent, incomeKRW: LedgerBook.total(daily, .income),
             ownAccounts: LedgerOwnAccounts.names(defaults), review: preferences.review.items,
-            ledgerTrips: book.trips, tripEntries: book.entries,
+            ledgerTrips: TravelFeature.isEnabled ? book.trips : [], tripEntries: TravelFeature.isEnabled ? book.entries : [],
             exchanges: book.exchanges, exchangeSales: book.exchangeSales,
             inbox: PaymentInbox.items(defaults, now: now), rules: LedgerMessageRules.rules(defaults),
             places: model.snapshot.settings.frequentPlaces, categories: model.snapshot.categories,
-            trips: model.snapshot.settings.travelTrips ?? [],
-            tripItems: model.snapshot.settings.travelTripItems ?? [],
+            trips: TravelFeature.isEnabled ? model.snapshot.settings.travelTrips ?? [] : [],
+            tripItems: TravelFeature.isEnabled ? model.snapshot.settings.travelTripItems ?? [] : [],
             tripResults: tripCompare?.results ?? [:],
             tripUnplanned: tripCompare?.unplanned ?? [:],
             tripModeDiffers: tripCompare != nil ? AssistantTripPlans.modeDiffers(
@@ -641,7 +641,7 @@ enum AssistantAppStateSync {
             alertsOn: AssistantOperations.alertsOn(defaults),
             outfit: AssistantOperations.growthHistory(defaults).map { .init(owned: $0.season.accessories, worn: [$0.season.equippedHat, $0.season.equippedScarf, $0.season.equippedRibbon].compactMap { $0 }) },
             mapColors: AssistantOperations.mapColors(model),
-            aiJobs: AssistantAIJob.enabled(defaults)
+            aiJobs: AssistantAIJob.enabled(defaults).filter(TravelFeature.allowsJob)
         )
     }
 

@@ -130,7 +130,7 @@ enum PaymentTextCapture {
                                   entries: { LedgerBook.shared.entries }, compare: compareMerchants) {
         case .separate: return nil
         case .merge(let existing):
-            if entry.kind == .expense, !canceled, await FlightFareLinker.merge(text, into: existing, now: now) == .attached {
+            if TravelFeature.isEnabled, entry.kind == .expense, !canceled, await FlightFareLinker.merge(text, into: existing, now: now) == .attached {
                 return (language.text("이미 넣은 결제예요. 항공편 정보는 합쳤어요.", "That payment is already in the ledger. The flight details were merged."), .duplicate)
             }
             return (language.text("이미 가계부에 넣은 결제예요.", "That payment is already in the ledger."), .duplicate)
@@ -251,7 +251,7 @@ enum PaymentTextCapture {
             }
             let saved = await LedgerBook.shared.save(entry)
             // 규칙으로 읽은 항공권 결제도 비행 카드에 잇는다(FLT1129A03, 전에는 규칙 길에서 빠져 있었다).
-            if !income, !draft.isCancel {
+            if TravelFeature.isEnabled, !income, !draft.isCancel {
                 if FlightFare.classify(text) != .notFlight { PaymentFlightTexts.remember(text, for: saved.id, now: now) }
                 await FlightFareLinker.handle(saved, text: text)
                 await AssistantCommandRefresh.model?.linkStayPayment(saved, text: text, now: now)
@@ -332,11 +332,11 @@ enum PaymentTextCapture {
         }
         let saved = await LedgerBook.shared.save(entry)
         // 항공권 결제로 보이면 그 항공편 카드에 가격을 붙인다(FLT1120A01 C). 정해지지 않으면 아무것도 붙이지 않는다.
-        // 같은 결제의 다른 글이 곧 올 수 있어 원문을 잠깐 기억한다(C-9-2).
-        if FlightFare.classify(text) != .notFlight { PaymentFlightTexts.remember(text, for: saved.id, now: now) }
-        await FlightFareLinker.handle(saved, text: text)
-        // 숙박 예약 결제면 숙소 칸을 만들고 금액을 붙인다(STAY1120A01 H-5-1).
-        await AssistantCommandRefresh.model?.linkStayPayment(saved, text: text, now: now)
+        if TravelFeature.isEnabled {
+            if FlightFare.classify(text) != .notFlight { PaymentFlightTexts.remember(text, for: saved.id, now: now) }
+            await FlightFareLinker.handle(saved, text: text)
+            await AssistantCommandRefresh.model?.linkStayPayment(saved, text: text, now: now)
+        }
         // 앱이 먼저 넣고, 연결된 AI가 가게 이름·분류를 다듬는다(대표 결정).
         // 가게 규칙으로 이미 정해진 결제는 맡기지 않는다(AIX1114A01 P3: 같은 판단을 AI에게 다시 묻지 않는다).
         let settledByRule = LedgerMessageParser.learnedMerchant(saved.title) != nil || parsedMerchantRule

@@ -1,4 +1,4 @@
-# 지금 상태·다음 순서·이어가기 (2026-12-26 확인)
+# 지금 상태·다음 순서·이어가기 (2026-12-27 확인)
 
 [남은 작업과 실기기 확인 목록](../test.md)이 정본입니다. 이 문서는 다음 작업의 순서와 합격 기준을 정리합니다. Git, 기기와 배포 상태는 시작할 때 다시 확인합니다.
 
@@ -7,14 +7,15 @@
 ```text
 BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작성해. 저장소 /Users/u_mo_c/Documents/BOKKI Plan에서 git status --short --branch, git log --oneline -5, AGENTS.md, docs/NEXT_PLAN.md 1~2절, test.md 남은 작업 색인과 실기기 확인 목록부터 확인해. 기존 변경과 자료는 보존해.
 
-[기준 상태 (2026-12-26)]
-- TestFlight 최신 배포본: 1.0 (431) (내부·외부 베타 VALID/APPROVED/IN_BETA_TESTING, BYOA 미포함). TestFlight 432는 아직 미업로드.
+[기준 상태 (2026-12-27)]
+- TestFlight 내부 배포본 1.0 (435)은 BYOA·코드 리뷰·사용자 위치 아이콘 20개·백업 보호 개선을 포함한다. 435 실기기 설치는 미확인이다. 외부 베타는 431까지 확인했다.
+- 12월 27일 07:39 KST 앱 1.0과 일회성 Pro의 심사가 접수됐다. 승인 후 자동 출시 설정이다. 재제출 전에 Apple 상태와 새 메시지 유무를 먼저 확인한다.
 - 완료: DEV1223A01(조사 교정·날짜 전환/영상 개선·경로 진단), TFB1223A01(431 배포), BYO1223A01·BYO1224A01·BYO1224A02(BOKKI BYOA 정식 위임 연결·쓰기 승인 규칙·깨우기 SQLite 전체 기간 조회·피클 /browser/plan 한국어 안내·Release IPA App Attest production 서명 검증), CIF1224A01(원격 CI 51470619551 5/5 통과), TRV1226A01(여행 UI 단일 스위치 TravelFeature.isEnabled = false 비활성화, 데이터 보존, iOS Debug 빌드·시뮬레이터 204/204 통과), ADM1226A01(맥 운영 콘솔 9개 탭 실검증 및 심볼릭 링크/host 폴백 버그 2건 수정, 74/74 통과).
-- 환경 주의: 맥 재부팅 뒤 /Volumes/TaptionPlanBuild가 미마운트 상태라 build 심볼릭 링크가 끊겨 있음. 빌드/도시팩 생성 전 마운트 상태를 확인하고, 미마운트면 DerivedData는 /tmp/taptionplan-dd/, 운영 콘솔 출력은 ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin을 사용.
+- 환경 주의: 435 배포 시 /Volumes/TaptionPlanBuild 마운트와 build 심볼릭 링크 정상 확인. 빌드/도시팩 생성 전 마운트 상태를 확인하고, 미마운트면 DerivedData는 /tmp/taptionplan-dd/, 운영 콘솔 출력은 ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin을 사용.
 
 [우선순위]
 1. 최신 main HEAD 커밋의 원격 GitHub Actions CI 통과 여부를 먼저 확인하고 실패한 작업이 있으면 원인 수정 후 재검증해.
-2. BYOA 운영 전환(BOKKI BYOA/Docs/PLAN-BYOA-RESPONSE-01.md 6절): Cloudflare 로그인 → 운영 hub_issuers(product='plan') 읽기 전용 확인 → BYOA Worker 배포(plan-link.sql, PLAN_LINK_SECRET, PLAN_RELAY_MCP_URL) → Plan trip-relay 배포 → 대표 지시 시 TestFlight 432 업로드 → iPhone 18 실기기 왕복(등록·예치·읽기/깨우기 pending 재조회·쓰기 자동 반영·삭제 승인·해제 시 양쪽 폐기) → 피클·Claude·ChatGPT·Gemini 실계정 검증.
+2. BYOA 운영 검증. 두 서버 배포 완료(BYO1226A02) → TestFlight 433 내부 배포·기기 및 관리 앱 등록 완료 → 435 내부 배포 완료 → iPhone 18 실기기 왕복(예치·읽기/깨우기 pending 재조회·쓰기 자동 반영·삭제 승인·해제 시 양쪽 폐기) → 피클·Claude·ChatGPT·Gemini 실계정 검증.
 3. iPhone 11 Pro 확인: 430·Plan Check·복원 자료 보존. docs/CHAT_QUESTION_AUDIT.md 실장부 질문표, 데이터 보호 닫기·터치·숫자 패드, 12월 21일 지도·경로, 음성 입력 경로 분리(기본 음성 메모 무음 제보), 날짜 전환 100ms·영상 인코딩을 순서대로 확인해.
 4. 맥 운영 콘솔 청구 키 6종(AWS·ElevenLabs·Deepgram·PostHog·Atlas·Algolia)은 대표 필요 시 API 키 탭에 등록해 credits-sync.mjs 자동 수집을 켠다.
 
@@ -23,15 +24,18 @@ BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작�
 
 ## 1. 지금 상태
 
-2026-12-26 기준으로 `95eda765`까지 원격 CI [`51470619551`](https://github.com/yongyeonyu/taption-plan/actions/runs/51470619551) **5/5 통과**를 확인했고, 이후 `TRV1226A01`(여행 UI 비활성화)·`ADM1226A01`(맥 운영 콘솔 실검증·수정)·`DOC1226A01`(문서 갱신)을 반영했다.
+2026-12-26 기준으로 `18110f1e`의 원격 CI [`51955699061`](https://github.com/yongyeonyu/taption-plan/actions/runs/51955699061) **5/5 통과**를 확인했다. 이 커밋은 `TRV1226A01`(여행 UI 비활성화)·`ADM1226A01`(맥 운영 콘솔 실검증·수정)·`DOC1226A01`(문서 갱신)을 반영했다.
 
 | 영역 | 확인한 결과 | 남은 판단 |
 | --- | --- | --- |
-| 배포와 기기 · TFB1223A01, BYO1224A02 | [TestFlight 1.0 (431)](TESTFLIGHT.md) 내부·외부 베타 `VALID`·`APPROVED`·`IN_BETA_TESTING` 확인. 로컬 Release `TaptionPlan.ipa`(`431` 유지)에서 App Attest `production`·`get-task-allow=false`·`PlanBYOADeviceHost` 주입 검증 완료. | 431에는 BYOA·TRV1226A01 미포함. 432 업로드는 대표 지시 및 운영 동시 배포 시점에 진행. |
-| 외부 AI · BYO1223A01~BYO1224A02 | 단일 입구 BOKKI BYOA, SDK `1.0.0` 고정, 기본 `.write` 권한, 쓰기/승인 규칙(`AGENTS.md` 4절), 깨우기 SQLite 전체 기간 조회(`query_device_records`·`get_device_query_result`, 좌표 `422` 차단), 피클 `/browser/plan` 한국어 도구 30개·`empty` 안내 반영. 서버 649/649·CI 5/5 통과. | 운영 `hub_issuers` 확인, BYOA Worker + `trip-relay` 동시 배포, `iPhone 18` 실기기 왕복, 피클·Claude·ChatGPT·Gemini 실계정 검증 대기. |
+| 심사 · RLS1227A01 | 435와 기존 비소모성 Pro 모두 심사 대기. 기본 영어·한국어 영상과 화면, Apple 날씨 출처 실기기 증빙 첨부 완료. | 승인·공개 상태와 새 심사 피드백 확인. |
+| 내부 배포 · TFB1227A03 | [TestFlight 1.0 (435)](TESTFLIGHT.md) VALID·미만료·내부 그룹·테스터 1명 확인. | 실제 기기 간 암호화 백업·복원, Pro 구매·복원과 BYOA 왕복 확인. |
+| 이전 배포 · TFB1227A02 | [TestFlight 1.0 (434)](TESTFLIGHT.md) VALID·미만료·내부 그룹 연결·테스터 1명 확인. | 실기기에서 사용자 지정 위치 아이콘 및 BYOA 동작 확인 대기. |
+| 이전 배포와 기기 · TFB1227A01 | [TestFlight 1.0 (433)](TESTFLIGHT.md) 내부 그룹 연결·테스터 1명·운영 App Attest 서명 확인. 아이폰 18 Pro Max에서 위임 화면 유지·취소·재진입 확인. | 실제 위임·명령 결과는 `test.md` BYO1227A01 참조. |
+| 외부 AI · BYO1223A01~BYO1224A02 | 단일 입구 BOKKI BYOA, SDK `1.0.0` 고정, 기본 `.write` 권한, 쓰기/승인 규칙(`AGENTS.md` 4절), 깨우기 SQLite 전체 기간 조회(`query_device_records`·`get_device_query_result`, 좌표 `422` 차단), 피클 `/browser/plan` 주요 도구 30개 한국어 안내·`empty` 안내 반영. 서버 649/649·CI 5/5 통과. | BYO1226A02 운영 배포 완료(BYOA `a5540676`, Plan `0bdf8605` 각 100%). 인증 챌린지와 접근 제한 확인. `iPhone 18` 실기기 왕복, 피클·Claude·ChatGPT·Gemini 실계정 검증 대기. |
 | 여행 UI · TRV1226A01 | 대표 지시로 `TravelFeature.isEnabled = false` 단일 가역 스위치 적용(홈 단추·여행일 판정·여행/여권 시트·자동 열기·메뉴 여권·가계부 여행 장부·여행 알림 단축어 비표시). 기존 데이터·백업 호환 보존. iOS Debug 빌드·시뮬레이터 204/204 통과. | 실기기 눈 확인 대기. 재활성화 지시 시 `true`로 복귀. |
 | 맥 운영 대시보드 · ADM1226A01 | `tools/admin-console` 9개 탭 실서버(`trip.bokkiyaw.com`) 읽기 전용·연습 E2E 통과, 단위 시험 74/74 통과. 심볼릭 링크 `build` 위 Python 3.15 `mkdir` 실패(`build_trip_pack.py`·`build_bpack.py`) 및 `credits-sync.mjs` CLI `host` 폴백 수정. | `/Volumes/TaptionPlanBuild` 재마운트 필요(미마운트 시 `ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin`). 청구 키 6종 미등록. |
-| 원격 CI · CIF1224A01 | `SensorTimelineRefreshTests` 배경 역지오코딩 경쟁 차단(`hasCustomLookup` 가드 + `makeHarness` 캐시 초기화). 로컬 13/13·원격 CI `51470619551` 5/5 통과. | 이번 `DOC1226A01` 푸시 커밋의 새 CI 통과 확인 필요. |
+| 원격 CI · CIF1224A01 | `SensorTimelineRefreshTests` 배경 역지오코딩 경쟁 차단(`hasCustomLookup` 가드 + `makeHarness` 캐시 초기화). 로컬 13/13·원격 CI `51470619551` 5/5 통과. | `CIF1226A01`에서 `18110f1e` CI 5/5 성공 확인. 앱 단위 시험 27건 건너뜀. |
 | 질문 해석·복원 · QRY1222A02~06 | [한국어 질문 시험](CHAT_QUESTION_AUDIT.md) 합성 10,000건 처리 경로 일치. 11 Pro 별도 Plan Check에 12월 사본 복원, 월 수입·지출 대조 완료. | 실제 장부 거래별 전수 대조·후속 질문·조사 교정(KOR1222A01) 실기기 확인 미완료. |
 | 데이터 보호·지도·음성 · CLR/PIN/CLS/RTE/MIC1223A01 | 대비 개선·닫기 시트·숫자 입력 시뮬레이터 통과. 12월 21일 복원본 위치 변경 4쌍 연속성 제외 확인. 음성 권한 허용 상태에서 무음/1110 발생(기본 음성 메모도 무음 제보). | 실기기 직접 터치·원본 지도 대조·정상 입력 확보 후 전사/답변 대조 미검증. |
 | 속도 · OPT1222A01 | `DEV1223A01` 개선 반영 완료(이전 11 Pro 합성 측정: 첫 방문 평균 163.2ms, 재방문 97.8ms, 12초 영상 평균 7.510초 중 인코더 대기 2.235초). | 실자료 기준 100ms 목표 및 실제 하루 재생·영상 저장·사진 앱 재생 확인 대기. |
@@ -39,7 +43,7 @@ BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작�
 ## 2. 다음 순서
 
 1. **작업 환경과 CI**. `git rev-parse HEAD`와 `git rev-parse origin/main`을 대조하고 `gh run list --branch main --commit "$(git rev-parse HEAD)"`로 최신 커밋 CI를 확인한다. `/Volumes/TaptionPlanBuild` 마운트 여부와 빌드·기기 잠금(`/tmp/taptionplan-xcodebuild.lock`)을 먼저 점검한다.
-2. **BYOA 운영 전환 (`PLAN-BYOA-RESPONSE-01.md` 6절)**. Cloudflare 로그인 → 운영 `hub_issuers`(`product='plan'`) 읽기 전용 확인 → BYOA Worker 배포(`plan-link.sql`, `PLAN_LINK_SECRET`, `PLAN_RELAY_MCP_URL`) → Plan `trip-relay` 배포 → 대표 지시 시 TestFlight `432` 업로드 → `iPhone 18` 실기기 왕복 → 피클·Claude·ChatGPT·Gemini 실계정 검증.
+2. BYOA 운영 검증. 두 서버 배포 완료(BYO1226A02) → TestFlight `433` 내부 배포·관리 앱 등록 완료 → `435` 내부 배포 완료 → `iPhone 18` 실기기 왕복 → 피클·Claude·ChatGPT·Gemini 실계정 검증.
 3. **마이크 없이 가능한 11 Pro 확인**. TestFlight 430·Plan Check·복원 자료 보존. [실장부 질문표](CHAT_QUESTION_AUDIT.md) 대조, 데이터 보호 닫기·재진입·아래로 쓸기·복원 숫자 패드 직접 터치 확인.
 4. **지도·방문일·영상·음성**. 12월 21일 430 원본과 복원본 대조, 한글 방문일 검색·날짜 전환·하루 재생/저장/사진 앱 재생, 날씨 알약·미확인 원·카운터 간격 확인. 음성은 [입력 경로별 확인 절차](../DEVELOPMENT.md)로 정상 신호 확보 후 전사와 답변 대조.
 5. **성능 재측정**. 동일 조건으로 날짜 전환 100ms 목표(첫 방문·재방문)와 영상 인코딩 병목 재측정.

@@ -210,6 +210,7 @@ struct MapHomePlacePinItem: View, Equatable {
             name: place.name,
             floor: place.floor,
             destination: place.destination,
+            customIcon: place.customIcon,
             growthLevel: place.growthLevel,
             isLeapDay: place.isLeapDay,
             growthStatus: place.growthStatus,
@@ -233,6 +234,7 @@ extension MapHomePlaceAnnotation {
     /// 핀이 그리는 값만 본다(지도 좌표는 위치로만 쓰인다).
     func hasSamePinContent(as other: Self) -> Bool {
         id == other.id && name == other.name && floor == other.floor && destination == other.destination
+            && customIcon == other.customIcon
             && growthLevel == other.growthLevel && isLeapDay == other.isLeapDay && growthStatus == other.growthStatus
             && isGrowthQualifiedToday == other.isGrowthQualifiedToday && growthStreak == other.growthStreak
             && pendingWeeklyRewards == other.pendingWeeklyRewards && isCatAtHome == other.isCatAtHome

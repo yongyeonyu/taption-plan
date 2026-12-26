@@ -125,6 +125,7 @@ enum PlanBYOALink {
     enum Failure: Error, Equatable {
         case invalidEndpoint
         case keyCreationFailed(String?)
+        case revocationFailed
         case rejected(Int)
         case invalidResponse
     }
@@ -222,7 +223,7 @@ enum PlanBYOALink {
         let decoded: Status
         do { decoded = try JSONDecoder().decode(Status.self, from: data) }
         catch { throw Failure.invalidResponse }
-        guard decoded.linked else { throw Failure.invalidResponse }
+        guard decoded.linked, decoded.keyId == keyID, decoded.scope == scope else { throw Failure.invalidResponse }
         return decoded
     }
 
@@ -237,6 +238,24 @@ enum PlanBYOALink {
     @MainActor
     static func rememberedLinkedKeyID(defaults: UserDefaults = .standard) -> String? {
         defaults.string(forKey: rememberedKeyDefaults)
+    }
+
+    private static let pendingRevocations = "byoaPendingPlanRevocations"
+
+    /// 네트워크 오류로 폐기하지 못한 키 번호만 보존한다. 재진입 중 다른 폐기 결과를 덮어쓰지 않는다.
+    @MainActor
+    private static func revokeOrDefer(_ id: String, defaults: UserDefaults, revoke: Revoker) async -> Bool {
+        let success = await revoke(id)
+        var pending = defaults.stringArray(forKey: pendingRevocations) ?? []
+        if success {
+            if pending.contains(id) {
+                pending.removeAll { $0 == id }
+                defaults.set(pending, forKey: pendingRevocations)
+            }
+        } else if !pending.contains(id) {
+            defaults.set(pending + [id], forKey: pendingRevocations)
+        }
+        return success
     }
 
     @MainActor
@@ -268,10 +287,12 @@ enum PlanBYOALink {
         do {
             let result = try await deposit(hub: hub, token: token, scope: scope, keyID: key.id, expires: expires, transport: transport)
             rememberLinkedKeyID(key.id, defaults: env.defaults)
-            if let previousKeyID, previousKeyID != key.id { _ = await revoke(previousKeyID) }
+            if let previousKeyID, previousKeyID != key.id {
+                _ = await revokeOrDefer(previousKeyID, defaults: env.defaults, revoke: revoke)
+            }
             return result
         } catch {
-            _ = await revoke(key.id)
+            _ = await revokeOrDefer(key.id, defaults: env.defaults, revoke: revoke)
             throw error
         }
     }
@@ -284,14 +305,19 @@ enum PlanBYOALink {
         transport: Transport = liveTransport,
         revoke: Revoker = { id in await TripRelay.revokeScopedKey(id) }
     ) async throws -> Status {
+        let saved = rememberedLinkedKeyID(defaults: defaults)
+        let revokeID = keyID ?? saved
         let (code, data) = try await transport(makeRequest(hub: hub, method: "DELETE"))
         guard (200..<300).contains(code) else { throw Failure.rejected(code) }
         let decoded: Status
         do { decoded = try JSONDecoder().decode(Status.self, from: data) }
         catch { throw Failure.invalidResponse }
-        let revokeID = keyID ?? rememberedLinkedKeyID(defaults: defaults)
-        if let revokeID { _ = await revoke(revokeID) }
-        rememberLinkedKeyID(nil, defaults: defaults)
+        guard !decoded.linked else { throw Failure.invalidResponse }
+        if let revokeID, !(await revokeOrDefer(revokeID, defaults: defaults, revoke: revoke)) {
+            throw Failure.revocationFailed
+        }
+        guard rememberedLinkedKeyID(defaults: defaults) == saved else { throw Failure.invalidResponse }
+        if saved == revokeID { rememberLinkedKeyID(nil, defaults: defaults) }
         return decoded
     }
 
@@ -303,24 +329,33 @@ enum PlanBYOALink {
         transport: Transport = liveTransport,
         revoke: Revoker = { id in await TripRelay.revokeScopedKey(id) }
     ) async -> Status? {
+        let saved = rememberedLinkedKeyID(defaults: defaults)
+        let current: Status?
         do {
-            let current = try await status(hub: hub, transport: transport)
-            if current.linked {
-                if let id = current.keyId { rememberLinkedKeyID(id, defaults: defaults) }
-            } else if let saved = rememberedLinkedKeyID(defaults: defaults) {
-                _ = await revoke(saved)
-                rememberLinkedKeyID(nil, defaults: defaults)
-            }
-            return current
+            current = try await status(hub: hub, transport: transport)
         } catch Failure.rejected(401) {
-            if let saved = rememberedLinkedKeyID(defaults: defaults) {
-                _ = await revoke(saved)
-                rememberLinkedKeyID(nil, defaults: defaults)
-            }
-            return nil
+            current = nil
         } catch {
             return nil
         }
+
+        // 조회 중 재연결했다면 이전 응답으로 새 위임을 변경하지 않는다.
+        guard !Task.isCancelled, rememberedLinkedKeyID(defaults: defaults) == saved else { return nil }
+        let active = current?.linked == true ? current?.keyId : nil
+        if current?.linked == true {
+            guard let active, !active.isEmpty else { return nil }
+            rememberLinkedKeyID(active, defaults: defaults)
+        }
+        var pending = defaults.stringArray(forKey: pendingRevocations) ?? []
+        if active == nil, let saved, !pending.contains(saved) { pending.append(saved) }
+        for id in pending where id != active {
+            guard !Task.isCancelled, rememberedLinkedKeyID(defaults: defaults) == (active ?? saved) else { return nil }
+            let revoked = await revokeOrDefer(id, defaults: defaults, revoke: revoke)
+            if id == saved && !revoked { return nil }
+        }
+        guard rememberedLinkedKeyID(defaults: defaults) == (active ?? saved) else { return nil }
+        if active == nil { rememberLinkedKeyID(nil, defaults: defaults) }
+        return current
     }
 }
 

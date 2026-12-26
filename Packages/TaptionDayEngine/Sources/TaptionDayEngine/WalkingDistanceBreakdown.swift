@@ -23,7 +23,6 @@ public struct WalkingDistanceBreakdown: Equatable, Sendable {
         }
     }
 
-    private static let cleanAccuracy = WalkingStride.maximumAccuracyMeters
     /// 재지 못한 날의 기본 보폭. 추정임을 근거에 함께 적는다.
     public static let defaultStride = 0.7
 

@@ -166,7 +166,7 @@ public struct MisclassificationCollector {
     }
 }
 
-private extension JSONEncoder {
+extension JSONEncoder {
     /// 한 줄에 하나라 줄바꿈이 없는 압축 형식.
     public static var line: JSONEncoder {
         let encoder = JSONEncoder()

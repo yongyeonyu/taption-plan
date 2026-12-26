@@ -508,24 +508,6 @@ final class SensorDayStoreTests: XCTestCase {
     }
 
     @MainActor
-    private func waitForWatchSummary(
-        _ summary: TaptionWatchSensorSummary,
-        in span: TimeSpan,
-        model: AppModel
-    ) async -> Bool {
-        for _ in 0..<1_500 { // 조건이 맞으면 바로 나온다. 부하 높은 병렬 실행에서 1초로는 모자랐다(REL1130A02).
-            let loaded = await model.sensorReadingsLoadResult(in: span)
-            if loaded.watchSummaries.contains(where: {
-                $0.rawEventID == summary.rawEventID
-            }) {
-                return true
-            }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return false
-    }
-
-    @MainActor
     private func waitForWatchSummaryApplied(
         _ summary: TaptionWatchSensorSummary
     ) async -> Bool {

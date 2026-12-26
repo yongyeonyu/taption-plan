@@ -96,86 +96,11 @@ enum MapHomeRoute: Equatable, Sendable {
     }
 }
 
-enum AddPlanContext: Equatable {
-    case quick
-    case goal
-    case child(UUID)
-
-    var isGoal: Bool {
-        if case .goal = self { return true }
-        return false
-    }
-
-    var parentID: UUID? {
-        if case .child(let id) = self { return id }
-        return nil
-    }
-}
-
 /// 메모 입력 화면이 아는 전부. 계획도 기록도 없이 순간 하나와, 그 순간에 이미
 /// 놓여 있던 메모만 들고 있다.
 struct MemoEntry: Equatable, Sendable {
     var occurredAt: Date
     var memoIDs: [UUID] = []
-}
-
-enum AppDetail: Equatable {
-    case group
-    case goal
-    case actual(UUID)
-    case actualEditor(UUID)
-    case actualSegment(UUID, TimeSpan)
-    case actualSegmentEditor(UUID, TimeSpan)
-    case unconfirmedEditor(TimeSpan)
-    case locationTimeline
-    case memo
-    case inference
-    case catPicker
-    case categoryManager
-    case categorySetup
-    case widgetPreview
-}
-
-struct QuickActionItem: Identifiable {
-    let id = UUID()
-    let planID: UUID?
-    let title: String
-    let time: String
-    let context: String
-
-    init(
-        planID: UUID? = nil,
-        title: String,
-        time: String,
-        context: String
-    ) {
-        self.planID = planID
-        self.title = title
-        self.time = time
-        self.context = context
-    }
-}
-
-struct PlanEditorRequest: Identifiable, Equatable {
-    let id: UUID
-}
-
-enum RootTab: String, CaseIterable, Identifiable {
-    case schedule = "시간표"
-    case goals = "루틴"
-    case review = "기록"
-    case settings = "설정"
-
-    var id: Self { self }
-
-    var systemImage: String {
-        switch self {
-        case .schedule: "chart.bar.xaxis"
-        case .goals: "scope"
-        case .review: "clock.arrow.circlepath"
-        case .settings: "gearshape"
-        }
-    }
 }
 
 enum TimeScale: String, CaseIterable, Identifiable {

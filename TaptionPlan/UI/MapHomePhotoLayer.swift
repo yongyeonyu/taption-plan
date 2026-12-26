@@ -156,21 +156,27 @@ final class LockedRequestID: Sendable {
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
+    private let cancelRequest: @Sendable (PHImageRequestID) -> Void
+
+    init(cancelRequest: @escaping @Sendable (PHImageRequestID) -> Void = { PHImageManager.default().cancelImageRequest($0) }) {
+        self.cancelRequest = cancelRequest
+    }
 
     func set(_ newID: PHImageRequestID) {
         let cancelled = state.withLock { state in
             state.id = newID
             return state.isCancelled
         }
-        if cancelled { PHImageManager.default().cancelImageRequest(newID) }
+        if cancelled { cancelRequest(newID) }
     }
 
     func cancel() {
-        let current = state.withLock { state in
+        let current = state.withLock { state -> PHImageRequestID? in
+            guard !state.isCancelled else { return nil }
             state.isCancelled = true
             return state.id
         }
-        if let current { PHImageManager.default().cancelImageRequest(current) }
+        if let current { cancelRequest(current) }
     }
 }
 
@@ -195,14 +201,19 @@ final class MapHomePhotoImageLoader {
         #if DEBUG && targetEnvironment(simulator)
         if SimulatorDay.active != nil { return Bundle.main.url(forResource: localIdentifier, withExtension: nil).map { AVPlayerItem(url: $0) } }
         #endif
-        guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else { return nil }
-        let options = PHVideoRequestOptions()
-        options.isNetworkAccessAllowed = true
-        return await withCheckedContinuation { continuation in
-            PHImageManager.default().requestPlayerItem(forVideo: asset, options: options) { item, _ in
-                continuation.resume(returning: item)
+        guard !Task.isCancelled, let asset = await PhotoLibraryQueue.asset(localIdentifier),
+              !Task.isCancelled, asset.mediaType == .video else { return nil }
+        let request = LockedRequestID()
+        let item: AVPlayerItem? = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let options = PHVideoRequestOptions()
+                options.isNetworkAccessAllowed = true
+                request.set(PHImageManager.default().requestPlayerItem(forVideo: asset, options: options) { item, _ in
+                    continuation.resume(returning: item)
+                })
             }
-        }
+        } onCancel: { request.cancel() }
+        return Task.isCancelled ? nil : item
     }
 
     /// 한 번 읽은 영상 길이(사진이면 nil). 같은 항목은 바뀌지 않는다.
@@ -246,12 +257,13 @@ final class MapHomePhotoImageLoader {
         if let cached = cache.object(forKey: key) { return cached }
         if PerfBenchBefore.has("photo") { _ = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject }
         let image = await Self.requestImage(localIdentifier, size: CGSize(width: pixels, height: pixels))
+        guard !Task.isCancelled else { return nil }
         if let image { cache.setObject(image, forKey: key, cost: Self.byteCost(of: image)) }
         return image
     }
 
     nonisolated private static func requestImage(_ localIdentifier: String, size: CGSize) async -> UIImage? {
-        guard let asset = await PhotoLibraryQueue.asset(localIdentifier) else {
+        guard !Task.isCancelled, let asset = await PhotoLibraryQueue.asset(localIdentifier), !Task.isCancelled else {
             return nil
         }
         let requestID = LockedRequestID()
@@ -650,7 +662,7 @@ struct MapHomePhotoArcBrowser: View {
     @State private var ringActivity = 0
 
     /// 손가락이 이만큼 움직이면 사진 한 장을 넘긴다.
-    private static let pointsPerPhoto: CGFloat = 36
+    private nonisolated static let pointsPerPhoto: CGFloat = 36
     private static let swipeDepth: CGFloat = MapHomePlaybackPhotoStrip.arcDrop + 46
 
     init(
@@ -881,21 +893,21 @@ struct MapHomePlaybackPhotoStrip: View {
     let photos: [Photo]
 
     /// 많으면 호 위에서 겹쳐 쌓인다(대표 지시).
-    static let slotsPerSide = 12
-    static let centerSide: CGFloat = 168
+    nonisolated static let slotsPerSide = 12
+    nonisolated static let centerSide: CGFloat = 168
     /// 여행 날 재생에서 사진 띠를 키우는 배율(TPS1204A01).
     static let travelScale: CGFloat = 1.25
     /// 키우기 전에 양옆에서 줄여 두는 폭. 375pt 화면에서 키운 띠가 화면 안에 든다.
     static let travelSideInset: CGFloat = 44
     /// 키우면 호가 내려가는 깊이도 함께 커져 아래 단추 줄 뒤로 들어간다. 그만큼 띠를 올린다.
     static let travelBottomLift: CGFloat = 72
-    static let bottomInset: CGFloat = 104
+    nonisolated static let bottomInset: CGFloat = 104
     /// 새 사진이 크게 보이는 시간(대표 지시). 지나면 다른 칸과 같은 크기로 돌아간다.
     static let enlargedSeconds: UInt64 = 2
-    private static let gap: CGFloat = 5
-    private static let maxArcDegrees: CGFloat = 85
+    private nonisolated static let gap: CGFloat = 5
+    private nonisolated static let maxArcDegrees: CGFloat = 85
     /// 호가 내려가는 깊이. 아래 단추 줄에 닿기 전까지다.
-    static let arcDrop: CGFloat = bottomInset - 16
+    nonisolated static let arcDrop: CGFloat = bottomInset - 16
 
     /// 지금까지 지나간 마지막 사진. 첫 사진 전이면 nil이고, 되감으면 그 자리로 돌아간다.
     nonisolated static func currentIndex(minute: Double, photos: [Photo]) -> Int? {

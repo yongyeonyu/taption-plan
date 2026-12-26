@@ -302,7 +302,9 @@ public actor TaptionBackupEngine {
             didCleanUploads = true
         }
         // 이전 실행이 남긴 복원 준비 파일: 커밋 뒤 못 끝낸 메모는 마저 합치고 나머지는 지운다.
-        await TaptionRestoreStaging.recover(store: store, memoStore: memoStore)
+        if case .retryLater = await TaptionRestoreStaging.recover(store: store, memoStore: memoStore) {
+            throw TaptionBackupError.pendingMemoRestore
+        }
     }
 
     // MARK: 목록
@@ -591,7 +593,7 @@ public actor TaptionBackupEngine {
                     failed.append(.init(name: info.name, message: "\(error)"))
                 }
             }
-            let remaining = try? await destination.list().map(\.name)
+            let remaining = try await destination.list().map(\.name)
             return DeleteAllBackupsResult(removed: removed, failed: failed, remaining: remaining)
         }
     }

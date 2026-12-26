@@ -224,12 +224,11 @@ struct MapHomeSecuritySheet: View {
     /// 기기에 보관된 비밀번호가 있으면 그것을, 없으면(기존 사용자 첫 1회) 입력한 값을 쓴다.
     private var password: String { remembered ?? backupPassword }
     private var needsPasswordEntry: Bool { hasPIN && remembered == nil }
-    /// 목록·복원에 쓸 비밀번호. 복원 카드에 넣은 값이 먼저다.
     private var listingPassword: String? {
-        [restorePassword, password].first { $0.count == securityPINDigits }
+        Self.passwordForListing(restore: restorePassword, backup: password, pinDigits: securityPINDigits)
     }
     private var showsRestorePasswordField: Bool {
-        !needsPasswordEntry && (remembered == nil || model.backupListings.contains(where: \.needsAnotherPassword))
+        !restorePassword.isEmpty || remembered == nil || model.backupListings.contains(where: \.needsAnotherPassword)
     }
     private var hasDownloadingBackups: Bool { model.backupListings.contains(where: \.isDownloading) }
     private var canUseBackupPassword: Bool {
@@ -240,7 +239,7 @@ struct MapHomeSecuritySheet: View {
         let value = model.rememberedBackupPassword
         guard value != remembered else { return }
         remembered = value
-        if let value { Task { await model.refreshBackupListings(password: value) } }
+        if let value, restorePassword.isEmpty { Task { await model.refreshBackupListings(password: value) } }
     }
 
     /// 백업 버튼이 꺼져 있을 때 이유를 알려 준다. 켜져 있으면 nil.
@@ -415,8 +414,8 @@ struct MapHomeSecuritySheet: View {
                 pinInput(language.text("비밀번호", "Password"), text: $backupPassword, field: .backup)
                     .onChange(of: backupPassword) { _, value in
                         backupPassword = numericPIN(value)
-                        let shown = backupPassword.count == securityPINDigits ? backupPassword : nil
-                        Task { await model.refreshBackupListings(password: shown) }
+                        guard restorePassword.isEmpty else { return }
+                        Task { await model.refreshBackupListings(password: listingPassword) }
                     }
                 BackupPasswordForgotView(model: model, language: language) { backupPassword = $0 }
             }
@@ -488,10 +487,13 @@ struct MapHomeSecuritySheet: View {
                 pinInput(language.text("백업 비밀번호", "Backup password"), text: $restorePassword, field: .restore)
                     .onChange(of: restorePassword) { _, value in
                         if feedbackArea == .restore { message = nil }
-                        let digits = numericPIN(value)
-                        if digits != value { restorePassword = digits }
-                        guard digits.count == securityPINDigits || digits.isEmpty else { return }
-                        Task { await model.refreshBackupListings(password: listingPassword) }
+                        restorePassword = numericPIN(value)
+                    }
+                    .task(id: restorePassword) {
+                        guard !restorePassword.isEmpty || showsRestorePasswordField else { return }
+                        if await Self.waitForRestoreInput(restorePassword) {
+                            await model.refreshBackupListings(password: listingPassword)
+                        }
                     }
                 BackupPasswordForgotView(model: model, language: language) { restorePassword = $0 }
             }
@@ -581,15 +583,6 @@ struct MapHomeSecuritySheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        }
-    }
-
-    private func icon(for kind: PlanBackupItem.Kind) -> String {
-        switch kind {
-        case .done: "checkmark.circle.fill"
-        case .unchanged: "equal.circle.fill"
-        case .rejected: "exclamationmark.triangle.fill"
-        case .skipped: "minus.circle.fill"
         }
     }
 
@@ -711,7 +704,7 @@ struct MapHomeSecuritySheet: View {
     private var emptyListingText: String {
         if let error = model.backupListingError { return error }
         if listingPassword == nil {
-            return language.text("비밀번호 \(securityPINDigits)자리를 넣으면 iCloud 백업이 보입니다.", "Enter your \(securityPINDigits)-digit password to see iCloud backups.")
+            return language.text("백업할 때 쓴 6자리 또는 예전 4자리 비밀번호를 입력해 주세요.", "Enter the 6-digit or older 4-digit password used for this backup.")
         }
         return language.text("iCloud에 백업 파일이 없습니다.", "No backup files in iCloud.")
     }

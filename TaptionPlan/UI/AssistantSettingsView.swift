@@ -26,7 +26,7 @@ struct AssistantSettingsView: View {
     @State private var store = AssistantConnectionStore()
     @AppStorage(AssistantRegistration.reconnectKey) private var needsReconnect = false
     @State private var access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
-    @State private var jobCount = AssistantAIJob.enabled().count
+    @State private var jobCount = AssistantAIJob.enabled().filter(TravelFeature.allowsJob).count
 
     var body: some View {
         NavigationStack {
@@ -127,7 +127,7 @@ struct AssistantSettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } }
             }
-            .onAppear { jobCount = AssistantAIJob.enabled().count }
+            .onAppear { jobCount = AssistantAIJob.enabled().filter(TravelFeature.allowsJob).count }
             .task(id: mayRestore) {
                 guard mayRestore else { restored = nil; return }
                 let saved: BYOAHub?
@@ -164,7 +164,9 @@ struct AssistantSettingsView: View {
                    ProcessInfo.processInfo.arguments.contains("-offlineManagerCheck") { return }
                 #endif
                 AssistantLiveSync.resetHiddenChoices()
-                await AssistantRegistration.ensureReady()
+                if await AssistantRegistration.ensureReady() {
+                    await TaptionProServerSync.retryAfterRegistration()
+                }
                 relayKey = TripRelay.key
                 _ = await AssistantCommandGateway.fetchQuota(env: .live)
                 access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
@@ -531,7 +533,7 @@ struct AssistantAIJobsView: View {
         Form {
             Group {
                 TPSection(language.text("AI에게 맡길 일", "Jobs for the AI")) {
-                    toggles(AssistantAIJob.allCases.filter { !$0.isReminder })
+                    toggles(AssistantAIJob.allCases.filter { !$0.isReminder && TravelFeature.allowsJob($0) })
                 }
                 TPSection(language.text("리마인드", "Reminders")) {
                     toggles(AssistantAIJob.allCases.filter(\.isReminder))
@@ -649,19 +651,6 @@ final class PlanDeviceIdentity {
         let hub = try await BYOAHub.connect(to: connection, ticket: ticket)
         guard !Task.isCancelled, allowed() else { throw BYOAHub.Failure.declined }
         try HubKeychain.save(hub, account: saved.account)
-        return hub
-    }
-}
-
-struct PlanHubIdentity: Sendable {
-    let connection: AgentConnection
-    let account: UUID
-
-    func session(ticket: @Sendable () async throws -> String) async throws -> BYOAHub {
-        if let saved = try HubKeychain.load(connection, account: account),
-           saved.session.expires > Int(Date.now.timeIntervalSince1970) { return saved }
-        let hub = try await BYOAHub.connect(to: connection, ticket: ticket())
-        try HubKeychain.save(hub, account: account)
         return hub
     }
 }
@@ -906,6 +895,46 @@ private struct PlanLocalHandoff: View {
     }
 }
 
+#if DEBUG && targetEnvironment(simulator)
+struct PlanLinkPreview: View {
+    @State private var presented = true
+    @State private var model = AppModel()
+
+    var body: some View {
+        Color.clear.sheet(isPresented: $presented) {
+            NavigationStack {
+                Form {
+                    if let sample = Self.sample {
+                        PlanBYOALinkSection(hub: sample, model: model, language: .korean, onChanged: {})
+                    } else {
+                        Text("위임 연결 시험 세션을 만들지 못했어요.")
+                    }
+                }
+                .navigationTitle("AI 연결")
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private static let sample: BYOAHub? = {
+        struct Fixture: Encodable {
+            let host = "sample.invalid"
+            let token = String((UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").prefix(43))
+            let expires = 4_102_444_800
+        }
+        let fixture = Fixture()
+        guard let connection = AgentConnection(host: fixture.host) else { return nil }
+        do {
+            let data = try JSONEncoder().encode(fixture)
+            let session = try JSONDecoder().decode(BYOAHub.Session.self, from: data)
+            return try BYOAHub(connection: connection, session: session)
+        } catch {
+            return nil
+        }
+    }()
+}
+#endif
+
 private struct PlanBYOALinkSection: View {
     let hub: BYOAHub
     let model: AppModel
@@ -916,7 +945,6 @@ private struct PlanBYOALinkSection: View {
     @State private var scope: AssistantKeyScope = .write
     @State private var duration: AgentGrantDuration = .month
     @State private var busy = false
-    @State private var askingPIN = false
     @State private var note: String?
 
     var body: some View {
@@ -942,10 +970,12 @@ private struct PlanBYOALinkSection: View {
                     Text(item.title(language)).tag(item)
                 }
             }
-            Button(linkStatus?.linked == true
-                   ? language.text("위임 키 다시 연결", "Reconnect tool key")
-                   : language.text("Plan 도구 위임 연결", "Link Plan tools")) {
-                askingPIN = true
+            NavigationLink {
+                passwordScreen
+            } label: {
+                Text(linkStatus?.linked == true
+                     ? language.text("위임 키 다시 연결", "Reconnect tool key")
+                     : language.text("Plan 도구 위임 연결", "Link Plan tools"))
             }
             .disabled(busy || model.isAppLocked)
             if busy { ProgressView() }
@@ -961,32 +991,39 @@ private struct PlanBYOALinkSection: View {
             ))
         }
         .task(id: hub.session.expires) { await refresh() }
-        .sheet(isPresented: $askingPIN) {
-            AssistantPINSheet.gate(
-                language: language,
-                purpose: language.text("이 BYOA 등록 전용 Plan 연결 키를 발급해요.", "Issues a Plan key dedicated to this BYOA registration.")
-            ) { pin in
-                busy = true
-                defer { busy = false }
-                do {
-                    let result = try await PlanBYOALink.link(
-                        hub: hub, scope: scope, duration: duration, pin: pin, previousKeyID: linkStatus?.keyId
-                    )
-                    linkStatus = result
-                    note = language.text("Plan 도구 위임을 연결했어요.", "Plan tools linked.")
-                    onChanged()
-                    return nil
-                } catch let PlanBYOALink.Failure.keyCreationFailed(message) {
-                    return message ?? language.text("연결 키를 만들지 못했어요.", "Couldn't create a connection key.")
-                } catch {
-                    return language.text("위임 연결에 실패했어요. 잠시 뒤 다시 시도해 주세요.", "Couldn't link Plan tools. Try again shortly.")
-                }
+    }
+
+    private var passwordScreen: some View {
+        AssistantPINSheet(
+            language: language,
+            purpose: language.text("이 BYOA 등록 전용 Plan 연결 키를 발급해요.", "Issues a Plan key dedicated to this BYOA registration."),
+            embedded: true
+        ) { pin in
+            busy = true
+            defer { busy = false }
+            do {
+                let result = try await PlanBYOALink.link(
+                    hub: hub, scope: scope, duration: duration, pin: pin, previousKeyID: linkStatus?.keyId
+                )
+                linkStatus = result
+                note = language.text("Plan 도구 위임을 연결했어요.", "Plan tools linked.")
+                onChanged()
+                return nil
+            } catch let PlanBYOALink.Failure.keyCreationFailed(message) {
+                return message ?? language.text("연결 키를 만들지 못했어요.", "Couldn't create a connection key.")
+            } catch {
+                return language.text("위임 연결에 실패했어요. 잠시 뒤 다시 시도해 주세요.", "Couldn't link Plan tools. Try again shortly.")
             }
         }
     }
 
     private func refresh() async {
-        linkStatus = await PlanBYOALink.syncRevocationIfNeeded(hub: hub)
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-planLinkPreview") { return }
+        #endif
+        guard let updated = await PlanBYOALink.syncRevocationIfNeeded(hub: hub),
+              !busy, !Task.isCancelled else { return }
+        linkStatus = updated
         if let current = linkStatus?.scope { scope = current }
     }
 

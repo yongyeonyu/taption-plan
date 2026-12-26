@@ -329,6 +329,13 @@ final class ClassifierSleepAndMetricTests: XCTestCase {
         XCTAssertEqual(away.unknownSeconds, 8 * 3_600)
     }
 
+    func testInstantDistanceBelongsOnlyToContainingDay() {
+        let points = [-1.0, 0, 10, 11].map { time in
+            ClassifiedSegment(interval: spanInSeconds(time, time), mode: .car, score: 0.9, distanceMeters: 50, evidence: [])
+        }
+        XCTAssertEqual(DayMetrics.distanceByMode(points, in: spanInSeconds(0, 10))[.car], 50)
+    }
+
     func testDistanceByModeProratesAcrossDay() {
         let day = ClassifierInterval(start: Synthetic.start, end: Synthetic.start.addingTimeInterval(3_600))
         let segment = ClassifiedSegment(interval: ClassifierInterval(start: Synthetic.start.addingTimeInterval(1_800), end: Synthetic.start.addingTimeInterval(5_400)), mode: .car, score: 0.9, distanceMeters: 10_000, evidence: [])

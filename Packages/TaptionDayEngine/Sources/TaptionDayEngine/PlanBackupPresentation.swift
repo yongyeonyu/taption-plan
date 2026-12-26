@@ -56,7 +56,7 @@ public struct PlanBackupReport: Equatable, Sendable {
     public var failure: String?
     public var summary: String
 
-    public var succeeded: Bool { failure == nil }
+    public var succeeded: Bool { failure == nil && !items.contains { $0.kind == .rejected } }
 
     public init(
         operation: Operation,
@@ -228,6 +228,10 @@ public enum PlanBackupPresenter: Sendable {
 extension TaptionBackupError {
     public var userMessage: String {
         switch self {
+        case .pendingLocalChanges:
+            return AppLanguagePreference.text("기록 변경을 저장하거나 다시 읽지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not save or reload your changes. Please try again shortly.")
+        case .pendingMemoRestore:
+            return AppLanguagePreference.text("이전 메모 복원이 끝나지 않았습니다. 앱을 다시 열고 시도해 주세요.", "The previous memo restore is incomplete. Reopen the app and try again.")
         case .emptyPassword:
             return AppLanguagePreference.text("비밀번호를 입력해 주세요.", "Enter your password.")
         case .wrongPassword:

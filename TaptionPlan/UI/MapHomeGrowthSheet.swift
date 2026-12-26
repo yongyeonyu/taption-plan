@@ -587,16 +587,6 @@ struct MapHomeGrowthSheet: View {
         return ["건축": "Architecture", "자연": "Nature", "문화": "Culture"][category]
             .map { UITextPack.translate(english: $0) } ?? category
     }
-
-    private func accessoryName(_ accessoryID: String) -> String {
-        guard let candidate = MapHomeLandmarkCatalog.candidates.first(where: { $0.accessoryID == accessoryID }) else {
-            return language.text("화랑이 장식", "Hwarang accessory")
-        }
-        return language.text(
-            "\(candidate.name) \(accessoryKindName(candidate.accessoryKind))",
-            "\(candidate.englishName) \(accessoryKindName(candidate.accessoryKind).lowercased())"
-        )
-    }
 }
 
 /// 도감 위 패션쇼: 착용한 장식을 입은 고양이가 동작을 무작위로 이어 보여 준다. 고른 장식은 미리 입어 본다.

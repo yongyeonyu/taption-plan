@@ -828,11 +828,6 @@ struct MapHomeNLEClipEditor: View {
         track.clips.contains(where: \.isDirty) || subTrack.clips.contains(where: \.isDirty)
     }
 
-    /// 고쳐서 아직 저장하지 않은 클립 수. '적용'이 흐려 있는 이유를 알려 주는 데 쓴다.
-    private var dirtyClipCount: Int {
-        track.clips.filter(\.isDirty).count + subTrack.clips.filter(\.isDirty).count
-    }
-
     /// 화면 가운데가 속한 날. 위로 넘겨 전날을 보면 머리말도 바뀐다.
     private var visibleDateTitle: String {
         let visibleMinutes = minuteHeight > 0 ? Double(containerHeight / minuteHeight) : 0

@@ -159,3 +159,39 @@ enum MapHomeAICommandContext {
               merchants: LedgerBook.shared.entries.suffix(2_000).map(\.title))
     }
 }
+
+extension MapHomeAIMiniChat {
+    /// 짧은 요약 숫자: 어제는 확정한 하루, 오늘은 열 때 만든 하루(공유를 꺼 두었으면 기기 안에서만 다시 만든다).
+    func onDeviceSummary(yesterday: Bool) async -> AssistantDaySummary? {
+        let now = Date.now
+        if yesterday {
+            guard let date = Calendar.current.date(byAdding: .day, value: -1, to: now) else { return nil }
+            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            return AssistantRecordQueryEngine.summary(model.sealedDay(for: date), titles: titles, ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
+        }
+        if let day { return MapHomeAICommandContext.summary(day) }
+        guard let input = await model.assistantActivityInput(for: now, now: now, calendar: .current),
+              let built = AssistantActivityBuilder.make(input, level: .summary) else { return nil }
+        return MapHomeAICommandContext.summary(built)
+    }
+
+    /// 서버가 막은 요청(체험 종료·한도·예산)을 사유 코드별로 센다(5-3). 숫자만 남는다.
+    func countServerBlock(_ failure: AssistantCommandGateway.Failure, text: String) {
+        guard MapHomeAIOnDevice.blocksServer(failure) else { return }
+        DeviceUsageReport.recordAIRoute(.serverBlocked, reason: AssistantRequestRoute.reason(for: text))
+    }
+
+    /// 서버에 싣는 문맥: 오늘 전체 기록·오늘/어제 요약·날씨. 좌표는 없다.
+    func commandContext(base: AssistantConverse.Context, consent: AssistantAIConsent) -> AssistantCommandGateway.Context {
+        let now = Date.now
+        var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: now)
+        context.learningConsent = consent.learning
+        context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: now)
+        if day != nil, let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) {
+            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            context.yesterdaySummary = AssistantRecordQueryEngine.summary(model.sealedDay(for: yesterday), titles: titles,
+                                                                          ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
+        }
+        return context
+    }
+}

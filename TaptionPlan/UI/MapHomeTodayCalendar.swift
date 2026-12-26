@@ -93,44 +93,6 @@ struct MapHomeCalendarTitleMenu: View {
     }
 }
 
-/// 왼쪽 상단의 일정 버튼. 구글 캘린더(구글 계정이 추가된 기기 캘린더) 아이콘이다.
-struct MapHomeCalendarButton: View {
-    let isExpanded: Bool
-    /// 선택한 날 일정 개수. 0보다 크면 오른쪽 위에 숫자로 표시한다(메모 버튼과 같은 모양).
-    var count: Int = 0
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            MapHomeCalendarSourceLogo()
-                .shadow(color: Color.tpShadow.opacity(0.28), radius: 1, y: 1)
-                .padding(10)
-                .frame(width: 40, height: 40)
-                .background { TaptionStickerDisc() }
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        Text("\(count)")
-                            .font(.tp(10, .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Color.tpReferenceBlue, in: Capsule())
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: isExpanded ? "chevron.up.circle.fill" : "calendar.circle.fill")
-                        .font(.system(size: TaptionType.scaled(TaptionType.snapped(13))))
-                        .foregroundStyle(Color.tpSecondary)
-                        .background(Color.white, in: Circle())
-                        .overlay { Circle().strokeBorder(Color.tpLine, lineWidth: TaptionBorder.width) }
-                        .offset(x: 2, y: 2)
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Google Calendar"))
-    }
-}
-
 /// 고른 날짜의 일정 목록. 권한이 없으면 요청 버튼을, 있으면 그날(자정~다음 자정) 일정을
 /// 시간순으로 보여 준다. 날짜를 바꾸면 그 날짜의 일정으로 다시 불러온다.
 struct MapHomeTodayCalendarList: View {

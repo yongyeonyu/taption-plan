@@ -115,52 +115,6 @@ private struct SensorCollectionDaySummaryView: View {
     }
 }
 
-private struct SensorCollectionCompactSensorIcon: View {
-    let state: SensorCollectionActivityAttributes.ContentState
-
-    var body: some View {
-        if state.isCollecting {
-            TaptionPlanAppIcon()
-                .frame(width: 18, height: 18)
-                .accessibilityLabel(AppLanguagePreference.text("센서 아이콘", "Sensor icon"))
-        } else {
-            Color.clear
-                .frame(width: 18, height: 18)
-        }
-    }
-}
-
-private struct SensorCollectionCompactHeartRate: View {
-    let state: SensorCollectionActivityAttributes.ContentState
-
-    var body: some View {
-        TimelineView(
-            .animation(minimumInterval: 1, paused: !state.isCollecting)
-        ) { timeline in
-            if state.isCollecting,
-               state.sensorHUDUntil.map({ timeline.date < $0 }) == true {
-                // 빨간 심박은 외부 센서의 3분 안 값일 때만 보인다(REV1110A04).
-                if let heart = SensorExternalHeartPolicy.text(
-                    isExternalSample: state.isExternalSample,
-                    heartRate: state.latestHeartRate,
-                    updatedAt: state.heartRateUpdatedAt,
-                    now: timeline.date
-                ), let heartRate = state.latestHeartRate {
-                    Text(heart)
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.red)
-                        .accessibilityLabel("\(Int(heartRate.rounded())) BPM")
-                } else {
-                    Text(AppLanguagePreference.text("♥︎ 대기", "♥︎ Waiting"))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.75))
-                }
-            }
-        }
-    }
-}
-
 private struct SensorCollectionLockScreenView: View {
     let context: ActivityViewContext<SensorCollectionActivityAttributes>
 
@@ -213,21 +167,6 @@ private struct SensorCollectionLockScreenView: View {
             sensorCollectionAccessibilityLabel(for: context.state)
         )
         .widgetURL(URL(string: "taptionplan://sensor"))
-    }
-}
-
-private struct TaptionPlanAppIcon: View {
-    var body: some View {
-        Image("SensorCollectionAppIcon")
-            .renderingMode(.original)
-            .resizable()
-            .scaledToFit()
-            .clipShape(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-            )
-            .accessibilityLabel(
-                AppLanguagePreference.text("BOKKI Plan 앱 아이콘", "BOKKI Plan app icon")
-            )
     }
 }
 

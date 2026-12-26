@@ -181,7 +181,7 @@ actor FlightBriefingScheduler {
     }
 
     private func notifyDelayIfEnabled(_ briefing: FlightBriefing) async {
-        guard isEnabled else { return }
+        guard TravelFeature.isEnabled, isEnabled else { return }
         let settings = await center.notificationSettings()
         guard Self.allowsNotifications(enabled: isEnabled, authorization: settings.authorizationStatus) else {
             await reconcile(items: [], enabled: false, now: .now)
@@ -225,6 +225,8 @@ extension AppModel {
 
     @MainActor
     func scheduleFlightBriefings(items: [TravelTripItem], enabled: Bool, revision: UInt64, force: Bool = false, now: Date = .now) {
+        let items = TravelFeature.isEnabled ? items : []
+        let enabled = TravelFeature.isEnabled && enabled
         guard hasLoadedFullSnapshot, hasCurrentDataGeneration,
               flightBriefingSyncState.shouldSynchronize(items: items, enabled: enabled, revision: revision, force: force) else { return }
         let previous = flightBriefingTask

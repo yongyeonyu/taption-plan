@@ -23,7 +23,11 @@ extension LedgerBook {
             await previous?.value
             return await work()
         }
-        memoQueues[id] = Task { _ = await task.value }
+        let tail = Task { _ = await task.value }
+        memoQueues[id] = tail
+        defer {
+            if memoQueues[id] == tail { memoQueues[id] = nil }
+        }
         return await task.value
     }
 

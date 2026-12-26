@@ -30,6 +30,7 @@ enum TravelAlertAutomation {
 /// 단축어 자동화 「메시지를 받을 때」(SMS)나 「알림 › 앱 푸시」에 걸어 쓴다. 카카오톡 알림톡이 「알림 › 앱 푸시」로 잡히는지는
 /// 기기에서 확인하는 항목이다. 발신 채널을 확인할 수 없는 카톡 자동 수신은 직접 붙여넣거나 공유한다.
 struct AddFlightAlertIntent: AppIntent {
+    static let isDiscoverable = TravelFeature.isEnabled
     static let title: LocalizedStringResource = "항공 알림 넣기"
     static let description = IntentDescription("항공편·기차·버스·배·숙소 예약 알림을 읽어 BOKKI Plan 여행 카드에 붙여요. 읽기만 하고 예약·결제는 하지 않아요.")
     static let openAppWhenRun = false
@@ -48,8 +49,11 @@ enum FlightIntentRunner {
     private static var inFlight: Set<String> = []
 
     /// 처리하고 답변 문구를 돌려준다. 앱 모델이 아직 준비되지 않았으면 읽을 수 있는 글만 보관함에 두었다가 앱이 열릴 때 붙인다.
-    static func run(_ input: String, now: Date = .now) async -> String {
+    static func run(_ input: String, now: Date = .now, travelEnabled: Bool = TravelFeature.isEnabled) async -> String {
         let language = MapHomeLanguage.current
+        guard travelEnabled else {
+            return language.text("현재 여행 알림은 지원하지 않아요.", "Travel alerts aren’t available right now.")
+        }
         let (source, text) = PaymentAlertSources.split(input)
         if let blocked = TravelAlertAutomation.blockedMessage(source: source, text: text, language: language) { return blocked }
         // 한 문자에 여러 트리거 낱말이 들어 있을 수 있다. 먼저 시작한 반영이 끝나기 전에는 같은 글을 다시 처리하지 않는다.
@@ -71,7 +75,7 @@ enum FlightIntentRunner {
 /// 앱이 아직 준비되지 않았으면 공유 확장과 같은 보관함에 두었다가 앱이 열릴 때 처리한다.
 struct AddSharedTextIntent: AppIntent {
     static let title: LocalizedStringResource = "글을 일정으로 넣기"
-    static let description = IntentDescription("받은 문자나 메시지 글을 읽어 BOKKI Plan 일정이나 항공편 카드로 넣어요. 못 읽으면 연결된 AI에게 맡기고, AI가 없으면 메모로 남겨요.")
+    static let description = IntentDescription("받은 문자나 메시지 글을 읽어 BOKKI Plan 일정에 넣어요. 못 읽으면 연결된 AI에게 맡기고, AI가 없으면 메모로 남겨요.")
     static let openAppWhenRun = false
 
     @Parameter(title: "글 내용", inputConnectionBehavior: .connectToPreviousIntentResult)
@@ -94,7 +98,8 @@ enum SharedTextIntentRunner {
             guard FlightShareStore.enqueue(text: text, now: now, container: container) else { return FlightIngest.message(for: .unreadable, language: language) }
             return language.text("받았어요. 앱을 열면 일정으로 넣을게요.", "Got it. I'll add it to your schedule when the app opens.")
         }
-        var reply = await model.ingestFlightAlert(text, source: .intent, now: now)
+        var reply: FlightIngest.Reply = .unreadable
+        if TravelFeature.isEnabled { reply = await model.ingestFlightAlert(text, source: .intent, now: now) }
         if case .unreadable = reply { reply = await model.routeSharedText(text, now: now) }
         FlightAlertCenter.shared.show(reply)
         return FlightIngest.message(for: reply, language: language)

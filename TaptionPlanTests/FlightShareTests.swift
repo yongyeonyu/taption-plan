@@ -161,7 +161,7 @@ final class FlightShareTests: XCTestCase {
         XCTAssertTrue(saved)
         XCTAssertTrue(FlightShareStore.enqueue(text: booking, now: now, container: container))
         XCTAssertTrue(FlightShareStore.enqueue(passData: zip([("pass.json", passJSON(flight: "AB 124", origin: "BKK", destination: "ICN", relevant: "2027-03-11T01:00:00+07:00"), true)]), now: now.addingTimeInterval(60), container: container))
-        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(120), container: container)
+        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(120), container: container, travelEnabled: true)
         let flights = (model.settings.travelTripItems ?? []).filter(\.isFlight)
         XCTAssertEqual(flights.count, 2, "출국 안내문과 귀국 탑승권이 각각 카드가 된다")
         XCTAssertTrue(FlightShareStore.pending(now: now.addingTimeInterval(121), container: container).isEmpty)
@@ -175,7 +175,7 @@ final class FlightShareTests: XCTestCase {
         FlightAlertCenter.shared.clearMessage()
         // 읽을 수 없는 탑승권 파일만 있으면 「못 읽음」이고 보관함은 비운다.
         XCTAssertTrue(FlightShareStore.enqueue(passData: Data("garbage".utf8), now: now, container: container))
-        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(5), container: container)
+        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(5), container: container, travelEnabled: true)
         XCTAssertTrue(FlightShareStore.pending(now: now.addingTimeInterval(6), container: container).isEmpty, "못 읽은 것도 지운다")
         XCTAssertEqual(FlightAlertCenter.shared.message, FlightIngest.message(for: .unreadable))
         XCTAssertTrue((model.settings.travelTripItems ?? []).isEmpty)
@@ -210,9 +210,24 @@ final class FlightShareTests: XCTestCase {
     }
 
     @MainActor
+    func testDisabledTravelLeavesPassInInboxAndImportsOrdinarySchedule() async throws {
+        let model = try await tripModel()
+        let before = model.snapshot.plans.count
+        XCTAssertFalse(AddFlightAlertIntent.isDiscoverable)
+        _ = await FlightIntentRunner.run(booking, now: now)
+        XCTAssertTrue(FlightInbox.pending().isEmpty)
+        XCTAssertTrue(FlightShareStore.enqueue(passData: Data("pass".utf8), now: now, container: container))
+        XCTAssertTrue(FlightShareStore.enqueue(text: "3월 8일 오후 2시 박물관 관람", now: now, container: container))
+        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(5), container: container)
+        XCTAssertEqual(FlightShareStore.pending(now: now.addingTimeInterval(6), container: container).map(\.kind), [.pass])
+        XCTAssertEqual(model.snapshot.plans.count, before + 1)
+        XCTAssertTrue((model.settings.travelTripItems ?? []).isEmpty)
+    }
+
+    @MainActor
     func testSharedTextInsideATripBecomesATripItemWithoutSendingAnythingOut() async throws {
         let model = try await tripModel()
-        let reply = await model.routeSharedText("3월 8일 오후 2시 박물관 관람", now: now)
+        let reply = await model.routeSharedText("3월 8일 오후 2시 박물관 관람", now: now, travelEnabled: true)
         XCTAssertEqual(reply, .planAdded)
         let item = try XCTUnwrap((model.settings.travelTripItems ?? []).first)
         XCTAssertEqual(item.tripID, "t1")
@@ -242,7 +257,7 @@ final class FlightShareTests: XCTestCase {
         XCTAssertEqual(FlightAlertCenter.shared.message, FlightIngest.message(for: .planAdded))
         XCTAssertTrue(FlightShareStore.pending(now: now.addingTimeInterval(6), container: container).isEmpty)
         XCTAssertTrue(FlightShareStore.enqueue(text: booking, now: now, container: container))
-        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(10), container: container)
+        await FlightShareIntake.drain(into: model, now: now.addingTimeInterval(10), container: container, travelEnabled: true)
         XCTAssertEqual((model.settings.travelTripItems ?? []).filter(\.isFlight).count, 1)
     }
 
@@ -267,7 +282,7 @@ final class FlightShareTests: XCTestCase {
         XCTAssertNotEqual(rejected, needsSharing)
         XCTAssertNil(TravelAlertAutomation.blockedMessage(source: "가상항공", text: booking, language: language))
 
-        _ = await FlightIntentRunner.run(channel, now: now)
+        _ = await FlightIntentRunner.run(channel, now: now, travelEnabled: true)
         _ = await SharedTextIntentRunner.run(friend, now: now, container: container)
         _ = await SharedTextIntentRunner.run(channel, now: now, container: container)
         XCTAssertTrue(FlightInbox.pending().isEmpty)
@@ -275,7 +290,7 @@ final class FlightShareTests: XCTestCase {
 
         // 직접 공유하는 기존 통로와 카카오톡이 아닌 앱의 자동 수신은 계속 사용할 수 있다.
         XCTAssertTrue(FlightShareStore.enqueue(text: booking, now: now, container: container))
-        _ = await FlightIntentRunner.run("[앱: 가상항공]\n" + booking, now: now)
+        _ = await FlightIntentRunner.run("[앱: 가상항공]\n" + booking, now: now, travelEnabled: true)
         XCTAssertEqual(FlightInbox.pending().map(\.text), [booking])
         XCTAssertEqual(FlightShareStore.pending(now: now, container: container).count, 1)
     }
@@ -284,7 +299,7 @@ final class FlightShareTests: XCTestCase {
     func testTravelMarketingFromShortcutIsDiscardedBeforeStorage() async {
         AppModel.live = nil
         let text = "[광고] " + booking
-        _ = await FlightIntentRunner.run(text, now: now)
+        _ = await FlightIntentRunner.run(text, now: now, travelEnabled: true)
         _ = await SharedTextIntentRunner.run(text, now: now, container: container)
         XCTAssertTrue(FlightInbox.pending().isEmpty)
         XCTAssertTrue(FlightShareStore.pending(now: now, container: container).isEmpty)

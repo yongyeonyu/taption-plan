@@ -38,6 +38,30 @@ public enum FrequentPlaceKind: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// 사용자 위치의 표시 전용 아이콘. 장소 분류·자동 판정과 무관하다.
+public enum CustomPlaceIcon: String, CaseIterable, Sendable {
+    case apartment = "building.2.fill"
+    case house = "house.fill"
+    case work = "briefcase.fill"
+    case school = "graduationcap.fill"
+    case library = "books.vertical.fill"
+    case cafe = "cup.and.saucer.fill"
+    case dining = "fork.knife"
+    case market = "cart.fill"
+    case shop = "bag.fill"
+    case hospital = "cross.case.fill"
+    case park = "tree.fill"
+    case mountain = "mountain.2.fill"
+    case gym = "dumbbell.fill"
+    case pets = "pawprint.fill"
+    case music = "music.note"
+    case parking = "parkingsign.circle.fill"
+    case car = "car.fill"
+    case lodging = "bed.double.fill"
+    case heart = "heart.fill"
+    case favorite = "star.fill"
+}
+
 public enum UserTransitLocationKind: String, Codable, CaseIterable, Hashable, Sendable {
     case subwayStation
     case busStop
@@ -309,6 +333,9 @@ public struct FrequentPlace: Identifiable, Codable, Hashable, Sendable {
 
     public var id: UUID
     public var kind: FrequentPlaceKind
+    public var customIcon: CustomPlaceIcon?
+    public var displayedIcon: CustomPlaceIcon? { kind == .custom ? customIcon : nil }
+    public var locationSymbol: String { displayedIcon?.rawValue ?? kind.systemImage }
     public var name: String
     public var point: GeoPoint?
     public var floor: Int?
@@ -375,6 +402,7 @@ public struct FrequentPlace: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id
         case kind
+        case customIcon
         case name
         case point
         case floor
@@ -400,6 +428,7 @@ public struct FrequentPlace: Identifiable, Codable, Hashable, Sendable {
         ) ?? .custom
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         kind = decodedKind
+        customIcon = try values.decodeIfPresent(String.self, forKey: .customIcon).flatMap(CustomPlaceIcon.init(rawValue:))
         name = try values.decodeIfPresent(String.self, forKey: .name)
             ?? decodedKind.defaultName
         point = try values.decodeIfPresent(GeoPoint.self, forKey: .point)
@@ -464,6 +493,7 @@ public struct FrequentPlace: Identifiable, Codable, Hashable, Sendable {
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encode(id, forKey: .id)
         try values.encode(kind, forKey: .kind)
+        try values.encodeIfPresent(customIcon?.rawValue, forKey: .customIcon)
         try values.encode(name, forKey: .name)
         try values.encodeIfPresent(point, forKey: .point)
         try values.encodeIfPresent(floor, forKey: .floor)

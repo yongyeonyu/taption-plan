@@ -86,6 +86,13 @@ enum TaptionBackupStaging {
         var cleanup: URL
     }
 
+    /// 삭제 대상이 폴더인 경우 하위 파일까지 지우는 동작을 막는다.
+    static func removeFile(at url: URL) throws {
+        guard unlink(url.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+    }
+
     static func make(name: String, near target: URL, in override: URL?) throws -> Staged {
         let fileManager = FileManager.default
         let leaf = ".\(name).uploading-\(UUID().uuidString)"
@@ -108,11 +115,16 @@ enum TaptionBackupStaging {
     static func removeStaleUploads(in directory: URL, olderThan age: TimeInterval = 3_600, now: Date = Date()) {
         let fileManager = FileManager.default
         guard let names = try? fileManager.contentsOfDirectory(atPath: directory.path) else { return }
-        for name in names where name.hasPrefix(".") && name.contains(".uploading-") {
+        for name in names where name.hasPrefix(".") {
+            guard let separator = name.range(of: ".uploading-"),
+                  TaptionBackupScope(fileName: String(name[..<separator.lowerBound].dropFirst())) != nil,
+                  UUID(uuidString: String(name[separator.upperBound...])) != nil else { continue }
             let url = directory.appendingPathComponent(name)
-            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            if let modified, now.timeIntervalSince(modified) < age { continue }
-            try? fileManager.removeItem(at: url)
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]),
+                  values.isRegularFile == true, values.isSymbolicLink == false,
+                  let modified = values.contentModificationDate, now.timeIntervalSince(modified) >= age else { continue }
+            // 확인 뒤 같은 이름의 폴더로 바뀌어도 하위 항목을 지우지 않는다.
+            try? removeFile(at: url)
         }
     }
 }
@@ -133,11 +145,12 @@ public struct TaptionLocalFolderBackupDestination: TaptionBackupDestination {
 
     public func list() async throws -> [TaptionBackupFileInfo] {
         guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
-        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
         return try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys)
             .filter { $0.pathExtension == TaptionBackupMonth.fileExtension && !$0.lastPathComponent.hasPrefix(".") }
-            .map { url in
+            .compactMap { url -> TaptionBackupFileInfo? in
                 let values = try url.resourceValues(forKeys: Set(keys))
+                guard values.isRegularFile == true else { return nil }
                 return TaptionBackupFileInfo(
                     name: url.lastPathComponent,
                     size: values.fileSize ?? 0,
@@ -182,7 +195,7 @@ public struct TaptionLocalFolderBackupDestination: TaptionBackupDestination {
     public func remove(name: String) async throws {
         let url = directory.appendingPathComponent(name, isDirectory: false)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        try FileManager.default.removeItem(at: url)
+        try TaptionBackupStaging.removeFile(at: url)
     }
 
     public func cleanupStaleUploads() async {
@@ -316,7 +329,7 @@ public struct TaptionSystemUbiquityFileSystem: TaptionUbiquityFileSystem {
     }
 
     public func coordinatedRemove(_ url: URL) throws {
-        try Self.coordinatedWrite(url, options: .forDeleting) { try FileManager.default.removeItem(at: $0) }
+        try Self.coordinatedWrite(url, options: .forDeleting) { try TaptionBackupStaging.removeFile(at: $0) }
     }
 
     private static func coordinatedRead(_ url: URL, _ body: (URL) throws -> Void) throws {

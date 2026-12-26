@@ -138,6 +138,12 @@ enum AssistantCommandRunner {
             guard let keys = await TripRelay.scopedKeys(env: env) else { return .nothing }
             let split = AssistantKeyFilter.split(batch, active: AssistantKeyFilter.activeIDs(keys), builtIn: AssistantAIConsent.current(defaults).cloud)
             batch = split.kept
+            let disabled = batch.commands.filter { !TravelFeature.allowsAction($0.action) }
+            if !disabled.isEmpty {
+                journal.record(disabled.map { .init(id: $0.id, applied: false, reason: "disabled") })
+                journal.log(disabled.map { AssistantLogEntry.rejected($0, reason: "disabled", defaults: defaults) })
+                batch = batch.excluding(Set(disabled.map(\.id)))
+            }
             journal.record(split.inactiveIDs.map { .init(id: $0, applied: false, reason: "revoked") })
             await deliver(journal, env: env)
         }

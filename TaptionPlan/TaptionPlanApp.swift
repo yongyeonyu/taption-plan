@@ -262,6 +262,10 @@ struct TaptionPlanApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-securityPreview") {
                 // 보안·백업 시트 모양 확인용(DSN1201A02, Debug 전용). 새 AppModel이라 이 시뮬레이터의 시험용 상태를 읽는다.
                 TaptionFontRoot { SecurityPreviewHost() }
+            } else if ProcessInfo.processInfo.arguments.contains("-planLinkPreview") {
+                #if targetEnvironment(simulator)
+                TaptionFontRoot { PlanLinkPreview() }
+                #endif
             } else if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview") {
                 // AI 연결 화면 모양 확인용(AIS1111A01, Debug 전용).
                 TaptionFontRoot {

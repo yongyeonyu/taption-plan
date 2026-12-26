@@ -102,6 +102,39 @@ final class BackupPasswordVaultTests: XCTestCase {
         XCTAssertEqual(store.value, "739104")
     }
 
+    func testNewDeviceRegistrationAndUnlockPreserveSyncedPassword() async throws {
+        let shared = FakeStore()
+        let first = service(store: shared)
+        try first.setPIN(password)
+        let second = service(store: shared)
+        let initial = try XCTUnwrap(FirstRunTutorialPolicy.pinToRegister(hasPIN: second.hasPIN))
+        XCTAssertNotEqual(initial, password)
+        try second.setPIN(initial)
+        XCTAssertEqual(shared.value, password)
+        try await second.verifyPINAsync(initial)
+        second.keepOpenedBackupPassword(initial)
+        let shown = await second.revealBackupPassword(reason: "")
+        XCTAssertEqual(shown, .revealed(password))
+        XCTAssertEqual(shared.value, password)
+    }
+
+    func testRestorePasswordLengthIsIndependentOfAppPIN() {
+        let legacy = String(password.prefix(PlanPINVerifier.legacyDigits))
+        func selected(_ value: String) -> String? {
+            MapHomeSecuritySheet.passwordForListing(restore: value, backup: password, pinDigits: PlanPINVerifier.currentDigits)
+        }
+        XCTAssertEqual(selected(""), password)
+        XCTAssertEqual(selected(legacy), legacy)
+        XCTAssertEqual(selected(password), password)
+        XCTAssertNil(selected(String(password.prefix(5))))
+        XCTAssertNil(selected("abcd"))
+        XCTAssertNil(selected("1"))
+        XCTAssertEqual(MapHomeSecuritySheet.passwordForListing(
+            restore: password, backup: legacy, pinDigits: PlanPINVerifier.legacyDigits
+        ), password)
+        XCTAssertThrowsError(try PlanPINVerifier(pin: legacy))
+    }
+
     func testExistingPasswordIsSavedWhenItIsVerified() throws {
         let credentials = InMemoryPlanCredentialStore()
         try service(credentials: credentials, store: FakeStore()).setPIN(password)
@@ -157,12 +190,38 @@ final class BackupPasswordVaultTests: XCTestCase {
         XCTAssertEqual(shown, .revealed(password))
     }
 
+    func testLegacyBackupRestoresWithCurrentAppPINRegistered() async throws {
+        let backups = try makeDirectory().appendingPathComponent("backups", isDirectory: true)
+        let source = try makeModel(backups: backups, store: FakeStore())
+        let day = Date(timeIntervalSince1970: 1_790_000_000)
+        let month = TaptionBackupMonth(date: day, calendar: source.store.calendar)
+        let legacy = String(password.prefix(PlanPINVerifier.legacyDigits))
+        try await source.store.appendImmutableReadings([SensorReading(timestamp: day)])
+        _ = try await source.engine.backup(month: month, password: legacy, now: day.addingTimeInterval(86_400))
+
+        let shared = FakeStore()
+        let target = try makeModel(backups: backups, store: shared)
+        try target.model.configureBackupPIN(password)
+        let selected = try XCTUnwrap(MapHomeSecuritySheet.passwordForListing(
+            restore: legacy, backup: password, pinDigits: target.model.securityStatus.pinDigits
+        ))
+        await target.model.refreshBackupListings(password: selected)
+        let row = try XCTUnwrap(target.model.backupListings.first)
+        XCTAssertEqual(row.state, .ok)
+        await target.model.restoreBackup(row.scope, password: selected)
+        XCTAssertEqual(target.model.lastBackupReport?.succeeded, true)
+        let count = try await target.store.readingCount()
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(shared.value, password)
+    }
+
     /// 시뮬레이터 키체인에 동기화 항목으로 쓰고 읽고 지운다(iCloud로 실제 올라가는지는 확인하지 못한다).
     func testKeychainStoreRoundTrip() throws {
         let store = KeychainBackupPasswordStore(account: "backup-password-test-\(UUID().uuidString)")
         defer { try? store.delete() }
         XCTAssertNil(try store.read())
-        try store.write(password)
+        try store.insertIfMissing(password)
+        try store.insertIfMissing(String(password.reversed()))
         XCTAssertEqual(try store.read(), password)
         try store.write("739104")
         XCTAssertEqual(try store.read(), "739104")
@@ -187,7 +246,9 @@ final class BackupPasswordVaultTests: XCTestCase {
         return root
     }
 
-    private func makeModel(backups: URL, store vaultStore: FakeStore) throws -> (model: AppModel, store: TaptionStoreV2) {
+    private func makeModel(
+        backups: URL, store vaultStore: FakeStore
+    ) throws -> (model: AppModel, store: TaptionStoreV2, engine: TaptionBackupEngine) {
         let root = try makeDirectory()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
@@ -213,6 +274,6 @@ final class BackupPasswordVaultTests: XCTestCase {
             dayDatabase: PlanDayDatabase(store: store)
         )
         model.isBootstrapped = true
-        return (model, store)
+        return (model, store, engine)
     }
 }

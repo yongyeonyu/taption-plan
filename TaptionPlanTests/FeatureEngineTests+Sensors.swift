@@ -78,7 +78,8 @@ extension FeatureEngineTests {
                 archive: archive,
                 archivedReadingsLoader: { _ in [] }
             ),
-            cloudSyncService: nil
+            cloudSyncService: nil,
+            registersHealthBackgroundHandler: false
         )
 
         // 대조군: 화면이 없을 때는 저장까지 간다(무거운 경로를 실제로 돈다).
@@ -90,7 +91,8 @@ extension FeatureEngineTests {
         XCTAssertGreaterThan(savesWhileBackground, 0, "배경에서는 저장까지 간다")
 
         // 화면이 떠 있으면 같은 갱신을 다시 하지 않는다.
-        await model.sceneBecameActive()
+        // 실제 화면 활성화는 지연된 별도 저장도 재개하므로 배경 갱신의 분기만 격리한다.
+        model.isSceneActive = true
         let foreground = await model.performBackgroundRefresh(
             wakeReason: .bgAppRefresh
         )

@@ -16,6 +16,32 @@ products = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(products)
 
 
+BYOA_SPEC = importlib.util.spec_from_file_location("check_plan_byoa", Path(__file__).with_name("check-plan-byoa.py"))
+byoa = importlib.util.module_from_spec(BYOA_SPEC)
+BYOA_SPEC.loader.exec_module(byoa)
+
+
+class AppAttestTests(unittest.TestCase):
+    def check_release(self, signed, allowed):
+        info = {"CFBundleIdentifier": "com.taption.plan", "PlanBYOADeviceEnabled": True,
+                "PlanBYOADeviceHost": "example.invalid"}
+        identity = {"application-identifier": "TEST.com.taption.plan"}
+        return all(byoa.check(info, {**identity, byoa.ATTEST: signed},
+                              {**identity, byoa.ATTEST: allowed}).values())
+
+    def test_profile_may_allow_both_environments(self):
+        for allowed in ("production", ["production"], ["development", "production"]):
+            self.assertTrue(self.check_release("production", allowed))
+
+    def test_profile_must_explicitly_allow_production(self):
+        for allowed in (None, [], ["development"], "not-production", {"production": True}):
+            self.assertFalse(self.check_release("production", allowed))
+
+    def test_signature_is_not_a_list(self):
+        for signed in (None, "development", ["production"]):
+            self.assertFalse(self.check_release(signed, ["development", "production"]))
+
+
 class WaitTests(unittest.TestCase):
     def run_wait(self, replies, timeout=3):
         config = {"testflight": {"pollIntervalSeconds": 1}}

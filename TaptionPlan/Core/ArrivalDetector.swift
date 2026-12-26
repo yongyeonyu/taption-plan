@@ -69,18 +69,31 @@ enum ArrivalDetector {
 
     /// 장소를 넣은 일반 일정(PLB1114A18). 루틴·건너뛴 일정과, 이미 여행 핀이 이어진 일정은 뺀다. 시각 창은 그 일정의 시간이다.
     static func planCandidates(plans: [PlanRecord], memos: [ActionMemo], pinned: Set<UUID>) -> [ArrivalCandidate] {
-        plans.compactMap { plan in
+        var candidates = plans.compactMap { plan -> ArrivalCandidate? in
             guard let place = plan.place, plan.status != .skipped, !pinned.contains(plan.id), !GoalRecordPolicy.isGoal(plan),
                   CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)) else { return nil }
-            let notes = memos.filter { $0.planID == plan.id }.sorted { $0.createdAt < $1.createdAt }
-                .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             return ArrivalCandidate(
                 stopID: plan.id, title: place.name, latitude: place.latitude, longitude: place.longitude,
                 opensAt: plan.span.start.addingTimeInterval(-leadTime), closesAt: max(plan.span.end, plan.span.start),
-                planSpan: plan.span, note: notes.isEmpty ? nil : notes.joined(separator: "\n"),
+                planSpan: plan.span,
                 plannedSpendKRW: plan.plannedSpendKRW
             )
         }
+        guard !candidates.isEmpty, !memos.isEmpty else { return candidates }
+        let ids = Set(candidates.lazy.map(\.stopID))
+        var indices: [UUID: [Int]] = [:]
+        for i in memos.indices {
+            guard let id = memos[i].planID, ids.contains(id) else { continue }
+            indices[id, default: []].append(i)
+        }
+        for i in candidates.indices {
+            guard let matches = indices[candidates[i].stopID] else { continue }
+            let notes: String = matches.sorted { memos[$0].createdAt < memos[$1].createdAt }
+                .lazy.map { memos[$0].text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            candidates[i].note = notes.isEmpty ? nil : notes
+        }
+        return candidates
     }
 
     /// 반경 안이고 시각 창 안이며 아직 보이지 않은 일정 중 가장 가까운 곳. 정확도가 반경보다 나쁘거나 위치가 오래됐으면 nil.
@@ -95,7 +108,7 @@ enum ArrivalDetector {
               age >= -5, age <= maximumFixAge,
               CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: fix.latitude, longitude: fix.longitude)) else { return nil }
         let here = CLLocation(latitude: fix.latitude, longitude: fix.longitude)
-        return candidates
+        return candidates.lazy
             .filter { !shown.contains($0.stopID) && now >= $0.opensAt && now <= $0.closesAt }
             .map { ($0, here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))) }
             .filter { $0.1 <= radius }

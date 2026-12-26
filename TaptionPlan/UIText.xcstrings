@@ -4236,160 +4236,6 @@
         }
       }
     },
-    "1초|1 s" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 giây"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 dtk"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 วิ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 सेकंड"
-          }
-        }
-      }
-    },
-    "1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.|1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒は通話中の高速モードで、30分後に3秒へ戻ります。低電力モードでは3秒ごとに確認します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒是通话中的快速模式，30分钟后会回到3秒。低电量模式下每3秒检查一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1秒是通話中的快速模式，30分鐘後會回到3秒。低電量模式下每3秒檢查一次。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s ist ein schneller Modus für Anrufe und kehrt nach 30 Minuten zu 3 s zurück. Im Stromsparmodus wird alle 3 s geprüft."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s est un mode rapide pour les appels et revient à 3 s après 30 minutes. En mode économie d’énergie, la vérification se fait toutes les 3 s."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s è una modalità rapida per le chiamate e dopo 30 minuti torna a 3 s. In modalità risparmio energetico il controllo avviene ogni 3 s."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s es un modo rápido para llamadas y vuelve a 3 s tras 30 minutos. Con el modo de bajo consumo se comprueba cada 3 s."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 s é um modo rápido para chamadas e volta a 3 s após 30 minutos. No modo de baixo consumo, a verificação ocorre a cada 3 s."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 giây là chế độ nhanh khi đang gọi và quay lại 3 giây sau 30 phút. Ở chế độ tiết kiệm pin, ứng dụng kiểm tra mỗi 3 giây."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 dtk adalah mode cepat saat menelepon dan kembali ke 3 dtk setelah 30 menit. Pada mode daya rendah, pengecekan dilakukan tiap 3 dtk."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 วินาทีเป็นโหมดเร็วระหว่างโทร และจะกลับเป็น 3 วินาทีหลังผ่านไป 30 นาที ในโหมดประหยัดพลังงานจะตรวจสอบทุก 3 วินาที"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 सेकंड कॉल के दौरान तेज़ मोड है और 30 मिनट बाद 3 सेकंड पर लौट आता है। लो पावर मोड में हर 3 सेकंड पर जाँच होती है।"
-          }
-        }
-      }
-    },
     "2. 걸은 거리|2. Distance walked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5541,83 +5387,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "श्रेणी 3 (बड़ा)"
-          }
-        }
-      }
-    },
-    "3초|3 s" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3秒"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3秒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3秒"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 s"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 s"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 s"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 s"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 s"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 giây"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 dtk"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 วิ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3 सेकंड"
           }
         }
       }
@@ -94249,6 +94018,83 @@
         }
       }
     },
+    "|Backup complete · {0} uploaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップ完了 · {0}件アップロード済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份完成 · 已上传 {0} 个文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份完成 · 已上傳 {0} 個檔案"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup abgeschlossen · Hochgeladen: {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde terminée · Fichiers envoyés : {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup completato · File caricati: {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia de seguridad completada · Archivos subidos: {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup concluído · {0} arquivos enviados"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao lưu hoàn tất · Đã tải lên {0} tệp"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencadangan selesai · {0} file diunggah"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำรองข้อมูลเสร็จแล้ว · อัปโหลดแล้ว {0} ไฟล์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैकअप पूरा हुआ · {0} फ़ाइलें अपलोड हुईं"
+          }
+        }
+      }
+    },
     "|Backup failed: " : {
       "extractionState" : "manual",
       "localizations" : {
@@ -94326,79 +94172,79 @@
         }
       }
     },
-    "|Backup finished: {0} uploaded, {1} rejected" : {
+    "|Backup incomplete · {0} files were not backed up." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バックアップ完了: {0}件アップロード、{1}件拒否"
+            "value" : "バックアップ未完了 · {0}件のファイルをバックアップできませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份完成：已上传{0}，已拒绝{1}"
+            "value" : "备份未完成 · 有 {0} 个文件未能备份。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備份完成：已上傳 {0} 個，已拒絕 {1} 個"
+            "value" : "備份未完成 · 有 {0} 個檔案未能備份。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup beendet: {0} hochgeladen, {1} abgelehnt"
+            "value" : "Backup unvollständig · Nicht gesicherte Dateien: {0}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sauvegarde terminée : {0} envoyés, {1} rejetés"
+            "value" : "Sauvegarde incomplète · Fichiers non sauvegardés : {0}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup completato: {0} caricati, {1} rifiutati"
+            "value" : "Backup incompleto · File non salvati: {0}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia terminada: {0} subidos, {1} rechazados"
+            "value" : "Copia incompleta · Archivos sin respaldar: {0}"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup concluído: {0} enviados, {1} rejeitados"
+            "value" : "Backup incompleto · Não foi possível fazer o backup de {0} arquivos."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sao lưu xong: đã tải lên {0}, bị từ chối {1}"
+            "value" : "Sao lưu chưa hoàn tất · Không thể sao lưu {0} tệp."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pencadangan selesai: {0} diunggah, {1} ditolak"
+            "value" : "Pencadangan belum selesai · {0} file gagal dicadangkan."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สำรองข้อมูลเสร็จแล้ว: อัปโหลด {0} ถูกปฏิเสธ {1}"
+            "value" : "สำรองข้อมูลไม่ครบ · สำรองข้อมูลไม่ได้ {0} ไฟล์"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकअप पूरा: {0} अपलोड, {1} अस्वीकृत"
+            "value" : "बैकअप अधूरा है · {0} फ़ाइलों का बैकअप नहीं लिया जा सका।"
           }
         }
       }
@@ -158005,79 +157851,79 @@
         }
       }
     },
-    "|Memos can contain up to 1,000 characters." : {
+    "|Memos can contain up to {0} characters." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモは1,000文字まで入力できます。"
+            "value" : "メモは{0}文字まで保存できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备忘最多可包含1,000个字符。"
+            "value" : "每条备忘最多可保存 {0} 个字符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備忘最多可包含 1,000 個字元。"
+            "value" : "每則備忘最多可儲存 {0} 個字元。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memos dürfen bis zu 1.000 Zeichen lang sein."
+            "value" : "Memos dürfen bis zu {0} Zeichen lang sein."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mémos peuvent contenir jusqu'à 1 000 caractères."
+            "value" : "Les mémos peuvent contenir jusqu’à {0} caractères."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I memo possono contenere fino a 1.000 caratteri."
+            "value" : "I memo possono contenere fino a {0} caratteri."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notas pueden tener hasta 1000 caracteres."
+            "value" : "Las notas pueden tener hasta {0} caracteres."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notas podem ter até 1.000 caracteres."
+            "value" : "Cada nota pode ter até {0} caracteres."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghi chú có thể dài tới 1.000 ký tự."
+            "value" : "Mỗi ghi chú có thể chứa tối đa {0} ký tự."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memo dapat berisi hingga 1.000 karakter."
+            "value" : "Setiap memo dapat berisi hingga {0} karakter."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โน้ตมีได้สูงสุด 1,000 ตัวอักษร"
+            "value" : "แต่ละโน้ตมีได้สูงสุด {0} อักขระ"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मेमो में अधिकतम 1,000 अक्षर हो सकते हैं।"
+            "value" : "हर मेमो में ज़्यादा से ज़्यादा {0} अक्षर हो सकते हैं।"
           }
         }
       }
@@ -223378,6 +223224,160 @@
         }
       }
     },
+    "가격 다시 불러오기|Reload price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格を再読み込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载价格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新載入價格"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preis neu laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser le prix"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricarica il prezzo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a cargar el precio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recarregar preço"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải lại giá"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muat ulang harga"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โหลดราคาอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कीमत फिर लोड करें"
+          }
+        }
+      }
+    },
+    "가격 확인 중|Checking price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格を確認中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查询价格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查詢價格"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preis wird geprüft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification du prix"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica del prezzo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando el precio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando preço"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang kiểm tra giá"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memeriksa harga"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังตรวจสอบราคา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कीमत जाँची जा रही है"
+          }
+        }
+      }
+    },
     "가계부 {0} 표|Ledger {0} table" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -241088,6 +241088,83 @@
         }
       }
     },
+    "공원|Park" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公園"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公园"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公園"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Park"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parc"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parco"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parque"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parque"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công viên"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taman"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สวนสาธารณะ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पार्क"
+          }
+        }
+      }
+    },
     "공유 만들기|Create share" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -246247,83 +246324,6 @@
         }
       }
     },
-    "구매 한 번에 모두 5,200회(약 1년)|5,200 requests in total per purchase (about a year)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1回の購入で合計5,200回(約1年)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次购买共 5,200 次(约一年)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次購買共 5,200 次(約一年)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Insgesamt 5.200 Anfragen pro Kauf (etwa ein Jahr)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 200 requêtes au total par achat (environ un an)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5.200 richieste in totale per acquisto (circa un anno)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5.200 solicitudes en total por compra (aprox. un año)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5.200 solicitações no total por compra (cerca de um ano)"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tổng cộng 5.200 lượt cho mỗi lần mua (khoảng một năm)"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total 5.200 permintaan per pembelian (sekitar setahun)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รวม 5,200 ครั้งต่อการซื้อหนึ่งครั้ง (ประมาณหนึ่งปี)"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हर ख़रीद पर कुल 5,200 अनुरोध (लगभग एक साल)"
-          }
-        }
-      }
-    },
     "구매를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.|The purchase could not be completed. Please try again later." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -246397,6 +246397,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "खरीदारी पूरी नहीं हो सकी। कृपया बाद में फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "구매를 확인했어요. 서버 AI와 외부 AI 연결 권한을 확인하고 있어요. 연결되지 않으면 다시 시도해 주세요.|Your purchase is verified. We're checking access to server AI and external agents. Retry if access is still pending." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入を確認しました。サーバーAIと外部AIへの接続権限を確認中です。接続できない場合は、もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已验证购买。正在检查服务器 AI 和外部 AI 的连接权限。如果仍无法连接，请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已確認購買。正在檢查伺服器 AI 和外部 AI 的連線權限。若仍無法連線，請再試一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Kauf wurde bestätigt. Wir prüfen deinen Zugriff auf die Server-KI und externe KI-Assistenten. Versuch es erneut, falls die Verbindung noch nicht klappt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre achat est confirmé. Nous vérifions votre accès à l’IA du serveur et aux assistants IA externes. Si la connexion échoue, réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acquisto verificato. Stiamo verificando l’accesso all’IA del server e agli assistenti IA esterni. Se non riesci a connetterti, riprova."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compra verificada. Estamos comprobando tu acceso a la IA del servidor y a los asistentes de IA externos. Si no puedes conectarte, inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua compra foi confirmada. Estamos verificando o acesso à IA do servidor e a agentes externos de IA. Se o acesso continuar pendente, tente novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xác minh giao dịch mua. Đang kiểm tra quyền dùng AI máy chủ và kết nối với AI bên ngoài. Nếu vẫn chưa kết nối được, vui lòng thử lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembelian Anda sudah dikonfirmasi. Kami sedang memeriksa akses ke AI server dan agen AI eksternal. Jika akses masih tertunda, coba lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันการซื้อแล้ว กำลังตรวจสอบสิทธิ์เข้าถึง AI บนเซิร์ฟเวอร์และการเชื่อมต่อกับ AI ภายนอก หากยังเชื่อมต่อไม่ได้ โปรดลองอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी खरीदारी की पुष्टि हो गई है। हम सर्वर के AI और बाहरी AI एजेंटों तक पहुँच की जाँच कर रहे हैं। अगर अभी भी पहुँच नहीं मिली है, तो फिर कोशिश करें।"
           }
         }
       }
@@ -249785,160 +249862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "टेक्स्ट कॉपी"
-          }
-        }
-      }
-    },
-    "글꼴 선택|Choose font" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォントを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择字体"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇字體"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schrift wählen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisir la police"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scegli il font"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir fuente"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolher fonte"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn phông chữ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pilih font"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือกแบบอักษร"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़ॉन्ट चुनें"
-          }
-        }
-      }
-    },
-    "글꼴|Font" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォント"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字体"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字體"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schrift"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Police"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Font"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuente"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fonte"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phông chữ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Font"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แบบอักษร"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़ॉन्ट"
           }
         }
       }
@@ -253793,6 +253716,83 @@
         }
       }
     },
+    "기록 변경을 저장하거나 다시 읽지 못했습니다. 잠시 후 다시 시도해 주세요.|Could not save or reload your changes. Please try again shortly." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更内容を保存または再読み込みできませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存或重新加载更改。请稍后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存或重新載入變更。請稍後再試。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen konnten nicht gespeichert oder neu geladen werden. Versuch es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer ou de recharger vos modifications. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare o ricaricare le modifiche. Riprova tra poco."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar o volver a cargar los cambios. Inténtalo de nuevo en un momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar ou recarregar suas alterações. Tente novamente em instantes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể lưu hoặc tải lại các thay đổi. Vui lòng thử lại sau ít phút."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan tidak dapat disimpan atau dimuat ulang. Coba lagi dalam beberapa saat."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกหรือโหลดการเปลี่ยนแปลงอีกครั้งไม่ได้ โปรดลองอีกครั้งในอีกสักครู่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके बदलाव सेव या फिर से लोड नहीं किए जा सके। थोड़ी देर बाद फिर कोशिश करें।"
+          }
+        }
+      }
+    },
     "기록 새로고침|Records refreshed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -254713,6 +254713,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "रिकॉर्ड"
+          }
+        }
+      }
+    },
+    "기록과 백업은 계속 무료|Records and backups stay free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録とバックアップは引き続き無料"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录和备份继续免费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紀錄與備份繼續免費"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge und Backups bleiben kostenlos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal et sauvegardes toujours gratuits"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registri e backup restano gratuiti"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros y copias de seguridad gratis"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros e backups continuam grátis"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chép và sao lưu vẫn miễn phí"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan dan pencadangan tetap gratis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกและสำรองข้อมูลได้ฟรีเสมอ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्ड और बैकअप मुफ़्त रहेंगे"
           }
         }
       }
@@ -256407,6 +256484,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बेसिक"
+          }
+        }
+      }
+    },
+    "기본|Default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinito"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padrão"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าเริ่มต้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट"
+          }
+        }
+      }
+    },
+    "기본으로|Reset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期設定に戻す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原預設值"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar padrão"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kembalikan ke default"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คืนค่าเริ่มต้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट पर लौटें"
           }
         }
       }
@@ -278510,6 +278741,83 @@
         }
       }
     },
+    "도서관|Library" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "図書館"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图书馆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖書館"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothek"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư viện"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perpustakaan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสมุด"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइब्रेरी"
+          }
+        }
+      }
+    },
     "도시 {0}곳|{0} cities" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -286364,6 +286672,83 @@
         }
       }
     },
+    "마트|Grocery store" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スーパー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超市"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超市"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermarkt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermarché"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermercato"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermercado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermercado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siêu thị"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toko bahan makanan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านขายของชำ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किराने की दुकान"
+          }
+        }
+      }
+    },
     "마트|Mart" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -292986,79 +293371,156 @@
         }
       }
     },
-    "메모는 1,000자까지 저장할 수 있습니다.|Memos can contain up to 1,000 characters." : {
+    "메모는 {0}자까지 저장할 수 있습니다.|Memos can contain up to {0} characters." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモは1,000文字まで入力できます。"
+            "value" : "メモは{0}文字まで保存できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备忘最多可包含1,000个字符。"
+            "value" : "每条备忘最多可保存 {0} 个字符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備忘最多可包含 1,000 個字元。"
+            "value" : "每則備忘最多可儲存 {0} 個字元。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memos dürfen bis zu 1.000 Zeichen lang sein."
+            "value" : "Memos dürfen bis zu {0} Zeichen lang sein."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mémos peuvent contenir jusqu'à 1 000 caractères."
+            "value" : "Les mémos peuvent contenir jusqu’à {0} caractères."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I memo possono contenere fino a 1.000 caratteri."
+            "value" : "I memo possono contenere fino a {0} caratteri."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notas pueden tener hasta 1000 caracteres."
+            "value" : "Las notas pueden tener hasta {0} caracteres."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notas podem ter até 1.000 caracteres."
+            "value" : "Cada nota pode ter até {0} caracteres."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghi chú có thể dài tới 1.000 ký tự."
+            "value" : "Mỗi ghi chú có thể chứa tối đa {0} ký tự."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memo dapat berisi hingga 1.000 karakter."
+            "value" : "Setiap memo dapat berisi hingga {0} karakter."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โน้ตมีได้สูงสุด 1,000 ตัวอักษร"
+            "value" : "แต่ละโน้ตมีได้สูงสุด {0} อักขระ"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मेमो में अधिकतम 1,000 अक्षर हो सकते हैं।"
+            "value" : "हर मेमो में ज़्यादा से ज़्यादा {0} अक्षर हो सकते हैं।"
+          }
+        }
+      }
+    },
+    "메모는 {0}자까지 저장할 수 있어요.|Memos can contain up to {0} characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモは{0}文字まで保存できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每条备忘最多可保存 {0} 个字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每則備忘最多可儲存 {0} 個字元。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memos dürfen bis zu {0} Zeichen lang sein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mémos peuvent contenir jusqu’à {0} caractères."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I memo possono contenere fino a {0} caratteri."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas pueden tener hasta {0} caracteres."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada nota pode ter até {0} caracteres."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi ghi chú có thể chứa tối đa {0} ký tự."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap memo dapat berisi hingga {0} karakter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แต่ละโน้ตมีได้สูงสุด {0} อักขระ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर मेमो में ज़्यादा से ज़्यादा {0} अक्षर हो सकते हैं।"
           }
         }
       }
@@ -293598,6 +294060,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "मेमो सहेजा गया।"
+          }
+        }
+      }
+    },
+    "메모를 저장하지 못했어요. 다시 시도해 주세요.|Couldn't save the memo. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモを保存できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存备忘。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存備忘。請再試一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Memo konnte nicht gespeichert werden. Versuch es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le mémo. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare il memo. Riprova."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la nota. Inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar a nota. Tente novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể lưu ghi chú. Vui lòng thử lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo tidak dapat disimpan. Coba lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกโน้ตไม่ได้ โปรดลองอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेमो सेव नहीं हो सका। फिर कोशिश करें।"
           }
         }
       }
@@ -299762,6 +300301,83 @@
         }
       }
     },
+    "반려동물|Pets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宠物"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寵物"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haustiere"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animaux de compagnie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animali domestici"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mascotas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animais de estimação"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thú cưng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hewan peliharaan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สัตว์เลี้ยง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पालतू जानवर"
+          }
+        }
+      }
+    },
     "반복 루틴|recurring routine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -304151,6 +304767,83 @@
         }
       }
     },
+    "백업 미완료 · {0}개를 백업하지 못했습니다.|Backup incomplete · {0} files were not backed up." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップ未完了 · {0}件のファイルをバックアップできませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份未完成 · 有 {0} 个文件未能备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份未完成 · 有 {0} 個檔案未能備份。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup unvollständig · Nicht gesicherte Dateien: {0}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde incomplète · Fichiers non sauvegardés : {0}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup incompleto · File non salvati: {0}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia incompleta · Archivos sin respaldar: {0}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup incompleto · Não foi possível fazer o backup de {0} arquivos."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao lưu chưa hoàn tất · Không thể sao lưu {0} tệp."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencadangan belum selesai · {0} file gagal dicadangkan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำรองข้อมูลไม่ครบ · สำรองข้อมูลไม่ได้ {0} ไฟล์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बैकअप अधूरा है · {0} फ़ाइलों का बैकअप नहीं लिया जा सका।"
+          }
+        }
+      }
+    },
     "백업 비밀번호|Backup password" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -304305,79 +304998,79 @@
         }
       }
     },
-    "백업 완료: 올림 {0}개, 거부됨 {1}개|Backup finished: {0} uploaded, {1} rejected" : {
+    "백업 완료 · 올림 {0}개|Backup complete · {0} uploaded" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バックアップ完了: {0}件アップロード、{1}件拒否"
+            "value" : "バックアップ完了 · {0}件アップロード済み"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份完成：已上传{0}，已拒绝{1}"
+            "value" : "备份完成 · 已上传 {0} 个文件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備份完成：已上傳 {0} 個，已拒絕 {1} 個"
+            "value" : "備份完成 · 已上傳 {0} 個檔案"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup beendet: {0} hochgeladen, {1} abgelehnt"
+            "value" : "Backup abgeschlossen · Hochgeladen: {0}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sauvegarde terminée : {0} envoyés, {1} rejetés"
+            "value" : "Sauvegarde terminée · Fichiers envoyés : {0}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup completato: {0} caricati, {1} rifiutati"
+            "value" : "Backup completato · File caricati: {0}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia terminada: {0} subidos, {1} rechazados"
+            "value" : "Copia de seguridad completada · Archivos subidos: {0}"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup concluído: {0} enviados, {1} rejeitados"
+            "value" : "Backup concluído · {0} arquivos enviados"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sao lưu xong: đã tải lên {0}, bị từ chối {1}"
+            "value" : "Sao lưu hoàn tất · Đã tải lên {0} tệp"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pencadangan selesai: {0} diunggah, {1} ditolak"
+            "value" : "Pencadangan selesai · {0} file diunggah"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สำรองข้อมูลเสร็จแล้ว: อัปโหลด {0} ถูกปฏิเสธ {1}"
+            "value" : "สำรองข้อมูลเสร็จแล้ว · อัปโหลดแล้ว {0} ไฟล์"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकअप पूरा: {0} अपलोड, {1} अस्वीकृत"
+            "value" : "बैकअप पूरा हुआ · {0} फ़ाइलें अपलोड हुईं"
           }
         }
       }
@@ -305456,6 +306149,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बैकअप पहले से चल रहा है। पूरा होने पर फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "백업할 때 쓴 6자리 또는 예전 4자리 비밀번호를 입력해 주세요.|Enter the 6-digit or older 4-digit password used for this backup." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバックアップに使用した6桁のパスワード（旧形式の場合は4桁）を入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入创建此备份时使用的 6 位密码或旧版 4 位密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入建立此備份時使用的 6 位數密碼或舊版 4 位數密碼。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib das sechsstellige Passwort für dieses Backup ein. Bei älteren Backups kann es vierstellig sein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le mot de passe à 6 chiffres utilisé pour cette sauvegarde, ou à 4 chiffres pour les anciennes sauvegardes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci la password di 6 cifre usata per questo backup o quella di 4 cifre per i backup precedenti."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce la contraseña de 6 dígitos que usaste para esta copia de seguridad o la de 4 dígitos si es una copia antigua."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite a senha de 6 dígitos ou a senha antiga de 4 dígitos usada neste backup."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập mật khẩu 6 chữ số hoặc mật khẩu cũ gồm 4 chữ số đã dùng cho bản sao lưu này."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan kata sandi 6 digit atau kata sandi lama 4 digit yang digunakan untuk cadangan ini."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อนรหัสผ่าน 6 หลักหรือรหัสผ่านเดิม 4 หลักที่ใช้สำรองข้อมูลชุดนี้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बैकअप के लिए इस्तेमाल किया गया 6 अंकों का पासवर्ड या 4 अंकों का पुराना पासवर्ड डालें।"
           }
         }
       }
@@ -313468,83 +314238,6 @@
         }
       }
     },
-    "비밀번호 {0}자리를 넣으면 iCloud 백업이 보입니다.|Enter your {0}-digit password to see iCloud backups." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloudバックアップを表示するには、{0}桁のパスワードを入力してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入你的{0}位密码以查看 iCloud 备份。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入你的 {0} 位數密碼以查看 iCloud 備份。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gib dein {0}-stelliges Passwort ein, um iCloud-Backups zu sehen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisissez votre mot de passe à {0} chiffres pour voir les sauvegardes iCloud."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inserisci la password di {0} cifre per vedere i backup iCloud."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce tu contraseña de {0} dígitos para ver las copias de iCloud."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digite sua senha de {0} dígitos para ver os backups do iCloud."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhập mật khẩu {0} chữ số để xem bản sao lưu iCloud."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masukkan kata sandi {0} digit Anda untuk melihat cadangan iCloud."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ป้อนรหัสผ่าน {0} หลักเพื่อดูข้อมูลสำรองบน iCloud"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud बैकअप देखने के लिए अपना {0} अंकों का पासवर्ड डालें।"
-          }
-        }
-      }
-    },
     "비밀번호 {0}자리를 입력하면 버튼이 켜집니다.|Enter your {0}-digit password to enable the button." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -321091,6 +321784,83 @@
         }
       }
     },
+    "산|Mountain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "山"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "山"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "山"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berg"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montagne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montagna"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montaña"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montanha"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Núi"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภูเขา"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहाड़"
+          }
+        }
+      }
+    },
     "살금살금 골목|Tiptoe Alley" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -326246,6 +327016,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "सर्वर सेटअप ज़रूरी है"
+          }
+        }
+      }
+    },
+    "서버 연결 다시 시도|Retry server connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに再接続"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線至伺服器"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut mit dem Server verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer de se connecter au serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova a connetterti al server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a conectar con el servidor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar conectar ao servidor novamente"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối lại với máy chủ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba sambungkan lagi ke server"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองเชื่อมต่อเซิร์ฟเวอร์อีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर से फिर कनेक्ट करें"
           }
         }
       }
@@ -341573,160 +342420,6 @@
         }
       }
     },
-    "실시간 동기화|Instant sync" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リアルタイム同期"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时同步"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時同步"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sofort-Sync"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchro instantanée"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizzazione istantanea"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronización instantánea"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronização instantânea"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồng bộ tức thì"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sinkron instan"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซิงก์ทันที"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "तुरंत सिंक"
-          }
-        }
-      }
-    },
-    "실시간 반영|Live updates" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リアルタイム反映"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时同步"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時同步"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Aktualisierung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mise à jour en direct"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiornamento in tempo reale"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualización en directo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualização em tempo real"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cập nhật trực tiếp"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pembaruan langsung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "อัปเดตแบบเรียลไทม์"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "रीयल-टाइम अपडेट"
-          }
-        }
-      }
-    },
     "실시간 운항 반영|With live status" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -344576,6 +345269,83 @@
         }
       }
     },
+    "아이콘|Icon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖像"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icône"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icona"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icono"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícone"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biểu tượng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikon"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไอคอน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आइकन"
+          }
+        }
+      }
+    },
     "아이콘을 고른 지난 위치 메모의 근처에 가면 iOS가 알려요. 메모 글이 잠금 화면에 보여요.|iOS alerts you near past location memos with a chosen icon. Memo text shows on the Lock Screen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -346651,6 +347421,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "अभी नहीं: {0}"
+          }
+        }
+      }
+    },
+    "아파트|Apartment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マンション"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公寓"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公寓"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohnung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appartement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appartamento"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apartamento"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apartamento"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Căn hộ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apartemen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อะพาร์ตเมนต์"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपार्टमेंट"
           }
         }
       }
@@ -349423,160 +350270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "एक्शन"
-          }
-        }
-      }
-    },
-    "앱 기능은 계속 무료|All app features stay free" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリの機能はずっと無料"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用功能始终免费"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 功能始終免費"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle App-Funktionen bleiben kostenlos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toutes les fonctions de l’app restent gratuites"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutte le funzioni dell’app restano gratuite"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas las funciones de la app siguen gratis"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos os recursos do app continuam grátis"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mọi tính năng của ứng dụng vẫn miễn phí"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semua fitur aplikasi tetap gratis"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ฟีเจอร์ของแอปยังคงฟรี"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी"
-          }
-        }
-      }
-    },
-    "앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.|Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリの機能はそのまま無料で使えます。Proを一度購入すると、サーバーAIを週100回、1回の購入で合計5,200回まで使え、外部AIエージェントも接続できます。自動更新はありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用功能继续免费使用。购买一次 Pro,即可每周使用 100 次服务器 AI(每次购买共 5,200 次),并连接外部 AI 智能体。不会自动续费。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 功能繼續免費使用。購買一次 Pro,即可每週使用 100 次伺服器 AI(每次購買共 5,200 次),並連接外部 AI 代理。不會自動續訂。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle App-Funktionen bleiben kostenlos. Kaufe Pro einmal für bis zu 100 Server-KI-Anfragen pro Woche, insgesamt 5.200 pro Kauf, und externe KI-Agenten. Keine automatische Verlängerung."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toutes les fonctions de l’app restent gratuites. Achetez Pro une fois pour jusqu’à 100 requêtes d’IA serveur par semaine, 5 200 au total par achat, et des agents IA externes. Sans renouvellement automatique."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutte le funzioni dell’app restano gratuite. Acquista Pro una volta per avere fino a 100 richieste IA server a settimana, 5.200 in totale per acquisto, e agenti IA esterni. Nessun rinnovo automatico."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas las funciones de la app siguen gratis. Compra Pro una vez para tener hasta 100 solicitudes de IA del servidor por semana, 5.200 en total por compra, y agentes de IA externos. Sin renovación automática."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos os recursos do app continuam grátis. Compre o Pro uma vez para ter até 100 solicitações de IA do servidor por semana, 5.200 no total por compra, e agentes de IA externos. Sem renovação automática."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mọi tính năng của ứng dụng vẫn miễn phí. Mua Pro một lần để dùng tối đa 100 lượt AI máy chủ mỗi tuần, tổng cộng 5.200 lượt cho mỗi lần mua, và tác tử AI bên ngoài. Không tự động gia hạn."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semua fitur aplikasi tetap gratis. Beli Pro sekali untuk hingga 100 permintaan AI server per minggu, total 5.200 per pembelian, dan agen AI eksternal. Tanpa perpanjangan otomatis."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ฟีเจอร์ของแอปยังคงใช้ได้ฟรี ซื้อ Pro ครั้งเดียวเพื่อใช้ AI เซิร์ฟเวอร์ได้สูงสุด 100 ครั้งต่อสัปดาห์ รวม 5,200 ครั้งต่อการซื้อ และเชื่อมต่อเอเจนต์ AI ภายนอก ไม่มีการต่ออายุอัตโนมัติ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐप की सभी सुविधाएँ मुफ़्त रहेंगी। Pro एक बार ख़रीदें और हर हफ़्ते 100 तक सर्वर AI अनुरोध, हर ख़रीद पर कुल 5,200, और बाहरी AI एजेंट पाएँ। अपने-आप नवीनीकरण नहीं होगा।"
           }
         }
       }
@@ -370525,79 +371218,79 @@
         }
       }
     },
-    "예: 「내일 3시 치과, 점심 12,000원 썼어」, 「다음 주 부산 2박 3일 짜 줘」|e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\" or \"Plan a 3-day trip next week\"" : {
+    "예: 「내일 3시 치과, 점심 12,000원 썼어」|e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\"" : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例：「明日3時に歯医者、ランチに12,000ウォン使った」「来週の釜山2泊3日を計画して」"
+            "value" : "例「明日3時に歯医者、昼食に12,000ウォン使った」"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例如：“明天3点看牙医，午餐花了12,000韩元”“帮我规划下周釜山3天2晚”"
+            "value" : "例如“明天 3 点看牙，午饭花了 12,000 韩元”"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例如：「明天3點看牙醫，午餐花了12,000韓元」「幫我規劃下週釜山3天2夜」"
+            "value" : "例如「明天 3 點看牙，午餐花了 12,000 韓元」"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "z. B. „Morgen um 3 Zahnarzt, 12.000 Won fürs Mittagessen ausgegeben“ oder „Plane eine 3-tägige Reise nächste Woche“"
+            "value" : "Z. B. „Morgen um 3 zum Zahnarzt, 12.000 Won fürs Mittagessen ausgegeben“"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "p. ex. « Dentiste demain à 15 h, 12 000 wons dépensés pour le déjeuner » ou « Planifie un voyage de 3 jours la semaine prochaine »"
+            "value" : "Ex. « Dentiste demain à 15 h, j’ai dépensé 12 000 wons pour le déjeuner »"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "es. «Dentista domani alle 3, spesi 12.000 won per il pranzo» oppure «Pianifica un viaggio di 3 giorni la prossima settimana»"
+            "value" : "Es. «Dentista domani alle 15, ho speso 12.000 won per il pranzo»"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "p. ej. «Dentista mañana a las 3, gasté 12.000 wones en el almuerzo» o «Planifica un viaje de 3 días la semana que viene»"
+            "value" : "Ej.: «Dentista mañana a las 3, gasté 12 000 wones en el almuerzo»"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ex.: “Dentista amanhã às 3, gastei 12.000 wons no almoço” ou “Planeje uma viagem de 3 dias na semana que vem”"
+            "value" : "Ex. “Dentista amanhã às 15h, gastei 12.000 won no almoço”"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VD: “Mai 3 giờ đi nha sĩ, ăn trưa hết 12.000 won” hoặc “Lên kế hoạch chuyến đi 3 ngày tuần sau”"
+            "value" : "Ví dụ “Ngày mai 3 giờ đi nha sĩ, đã chi 12.000 won cho bữa trưa”"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "mis. “Dokter gigi besok jam 3, menghabiskan 12.000 won untuk makan siang” atau “Rencanakan perjalanan 3 hari minggu depan”"
+            "value" : "Misalnya, “Besok ke dokter gigi jam 3 sore, tadi makan siang habis 12.000 won”"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เช่น “พรุ่งนี้ 3 โมงไปหาหมอฟัน มื้อเที่ยงใช้ไป 12,000 วอน” หรือ “วางแผนเที่ยว 3 วันสัปดาห์หน้า”"
+            "value" : "เช่น “พรุ่งนี้มีนัดหมอฟันตอนบ่าย 3 จ่ายค่าอาหารกลางวันไป 12,000 วอน”"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जैसे: “कल 3 बजे दंत चिकित्सक, दोपहर के खाने पर 12,000 वॉन खर्च किए” या “अगले हफ़्ते की 3 दिन की यात्रा की योजना बनाओ”"
+            "value" : "जैसे “कल 3 बजे डेंटिस्ट के पास जाना है, दोपहर के खाने पर 12,000 वॉन खर्च किए”"
           }
         }
       }
@@ -386079,6 +386772,83 @@
         }
       }
     },
+    "음식점|Restaurant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レストラン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "餐厅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "餐廳"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ristorante"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurante"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurante"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà hàng"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoran"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านอาหาร"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रेस्तराँ"
+          }
+        }
+      }
+    },
     "음악 없음|No music" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -401171,6 +401941,83 @@
         }
       }
     },
+    "이전 메모 복원이 끝나지 않았습니다. 앱을 다시 열고 시도해 주세요.|The previous memo restore is incomplete. Reopen the app and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回のメモの復元が完了していません。アプリを開き直して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次备忘恢复尚未完成。请重新打开应用后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次備忘回復作業尚未完成。請重新開啟 App 後再試一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die vorherige Wiederherstellung der Memos ist noch nicht abgeschlossen. Öffne die App erneut und versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La restauration précédente des mémos est incomplète. Rouvrez l’app et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ripristino precedente dei memo è incompleto. Riapri l’app e riprova."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La restauración anterior de las notas no se completó. Vuelve a abrir la app e inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A restauração anterior das notas não foi concluída. Reabra o app e tente novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần khôi phục ghi chú trước chưa hoàn tất. Hãy mở lại ứng dụng rồi thử lại."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemulihan memo sebelumnya belum selesai. Buka kembali aplikasi dan coba lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การกู้คืนโน้ตครั้งก่อนยังไม่เสร็จ โปรดเปิดแอปใหม่แล้วลองอีกครั้ง"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेमो रिस्टोर करने की पिछली प्रक्रिया अधूरी है। ऐप दोबारा खोलें और फिर कोशिश करें।"
+          }
+        }
+      }
+    },
     "이전 버전에서 만든 백업 {0}개는 이 버전에서 열 수 없어 목록에서 뺐습니다. 파일은 그대로 있습니다.|{0} backups from an earlier version cannot be opened here and are not listed. The files are untouched." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -402707,6 +403554,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कुछ हद तक अनुमत"
+          }
+        }
+      }
+    },
+    "일상 기록, 가계부, 메모와 백업은 무료예요. Pro를 한 번 구매하면 외부 AI를 연결하고 서버 AI를 주 100회, 총 5,200회까지 쓸 수 있어요. 자동 갱신은 없어요.|Daily records, expenses, notes and backups are free. Buy Pro once to connect external AI and use up to 100 server AI requests a week, 5,200 in total. No auto-renewal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日々の記録、家計簿、メモ、バックアップは無料です。Proを一度購入すると、外部AIに接続でき、サーバーAIを週100回、合計5,200回まで利用できます。自動更新はありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日常记录、记账、笔记和备份均免费。一次性购买 Pro 即可连接外部 AI，并使用服务器 AI，每周最多 100 次，总计 5,200 次。不会自动续费。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日常紀錄、記帳、筆記和備份皆免費。一次購買 Pro 即可連接外部 AI，並使用伺服器 AI，每週最多 100 次，總計 5,200 次。不會自動續訂。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesprotokoll, Ausgaben, Notizen und Backups sind kostenlos. Mit dem einmaligen Kauf von Pro kannst du externe KI verbinden und bis zu 100 Anfragen pro Woche an die Server-KI senden, insgesamt 5.200. Keine automatische Verlängerung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le journal, les dépenses, les notes et les sauvegardes sont gratuits. Un achat unique de Pro permet de connecter une IA externe et d’envoyer jusqu’à 100 requêtes par semaine à l’IA du serveur, soit 5 200 au total. Aucun renouvellement automatique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diario, spese, note e backup sono gratuiti. Acquista Pro una volta per collegare un’IA esterna e inviare fino a 100 richieste a settimana all’IA del server, 5.200 in totale. Nessun rinnovo automatico."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El diario, los gastos, las notas y las copias de seguridad son gratuitos. Compra Pro una vez para conectar una IA externa y hacer hasta 100 consultas por semana a la IA del servidor, 5.200 en total. Sin renovación automática."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diário, despesas, notas e backups são grátis. Compre o Pro uma vez para conectar uma IA externa e fazer até 100 solicitações por semana à IA do servidor, 5.200 no total. Sem renovação automática."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhật ký, chi tiêu, ghi chú và sao lưu đều miễn phí. Mua Pro một lần để kết nối AI bên ngoài và gửi tối đa 100 yêu cầu mỗi tuần tới AI trên máy chủ, tổng cộng 5.200 yêu cầu. Không tự động gia hạn."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan harian, pengeluaran, memo, dan pencadangan gratis. Beli Pro sekali untuk menghubungkan AI eksternal dan mengirim hingga 100 permintaan per minggu ke AI server, total 5.200 permintaan. Tanpa perpanjangan otomatis."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกประจำวัน รายจ่าย โน้ต และการสำรองข้อมูลใช้ได้ฟรี ซื้อ Pro ครั้งเดียวเพื่อเชื่อมต่อ AI ภายนอกและส่งคำขอไปยัง AI บนเซิร์ฟเวอร์ได้สูงสุดสัปดาห์ละ 100 ครั้ง รวม 5,200 ครั้ง ไม่มีการต่ออายุอัตโนมัติ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डायरी, खर्च, नोट और बैकअप मुफ़्त हैं। Pro एक बार खरीदकर बाहरी AI से जुड़ें और सर्वर AI को हफ़्ते में 100 तक, कुल 5,200 अनुरोध भेजें। अपने आप नवीनीकरण नहीं होगा।"
           }
         }
       }
@@ -423270,6 +424194,160 @@
         }
       }
     },
+    "주차장|Parking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "駐車場"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停车场"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停車場"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parkplatz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parking"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcheggio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparcamiento"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estacionamento"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bãi đỗ xe"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempat parkir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่จอดรถ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पार्किंग"
+          }
+        }
+      }
+    },
+    "주택|House" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一戸建て"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住宅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住宅"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maison"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà ở"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rumah"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้าน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मकान"
+          }
+        }
+      }
+    },
     "주홍 깃발|Vermilion flag" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -424498,6 +425576,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ज़रूरी यात्रा सूचना"
+          }
+        }
+      }
+    },
+    "즐겨찾기|Favorite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入り"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "喜好項目"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favori"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferito"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorito"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorito"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu thích"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการโปรด"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पसंदीदा"
           }
         }
       }
@@ -433738,6 +434893,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{0} दूर · पैदल ~{1} मिनट"
+          }
+        }
+      }
+    },
+    "직장|Work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "職場"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作地点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作地點"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavoro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabalho"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nơi làm việc"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempat kerja"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ทำงาน"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्यस्थल"
           }
         }
       }
@@ -447217,6 +448449,83 @@
         }
       }
     },
+    "카페|Café" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カフェ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咖啡馆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咖啡廳"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffè"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cafetería"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quán cà phê"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kafe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คาเฟ่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैफ़े"
+          }
+        }
+      }
+    },
     "카페·간식|Cafe" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -459537,6 +460846,83 @@
         }
       }
     },
+    "하트|Heart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爱心"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愛心"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cœur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corazón"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coração"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trái tim"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hati"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวใจ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिल"
+          }
+        }
+      }
+    },
     "학교|School" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -460538,6 +461924,83 @@
         }
       }
     },
+    "한 번 구매로 총 5,200회|5,200 requests in total per purchase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回の購入で合計5,200回まで"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次购买总计 5,200 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次購買總計 5,200 次"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insgesamt 5.200 Anfragen pro Kauf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 200 requêtes au total par achat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 richieste totali per acquisto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 consultas en total por compra"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5.200 solicitações no total por compra"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng cộng 5.200 yêu cầu mỗi lần mua"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total 5.200 permintaan per pembelian"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รวม 5,200 ครั้งต่อการซื้อ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर खरीद पर कुल 5,200 अनुरोध"
+          }
+        }
+      }
+    },
     "한 번 누르면 날짜 줄을 펼칩니다|Tap to show the date strip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -461304,83 +462767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "छोटा नोट (वैकल्पिक)"
-          }
-        }
-      }
-    },
-    "할 일 목록|To-do list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "やることリスト"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待办清单"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待辦清單"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To-do-Liste"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liste de tâches"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elenco attività"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lista de tareas"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lista de tarefas"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Việc cần làm"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daftar tugas"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รายการสิ่งที่ต้องทำ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कार्य सूची"
           }
         }
       }
@@ -466236,6 +467622,83 @@
         }
       }
     },
+    "헬스장|Gym" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ジム"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健身房"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健身房"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitnessstudio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salle de sport"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palestra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gimnasio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Academia"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phòng tập"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusat kebugaran"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟิตเนส"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जिम"
+          }
+        }
+      }
+    },
     "현금|Cash" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -466617,6 +468080,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "कदम की लंबाई {0} सेमी · कदम आधारित दूरी के लिए इस्तेमाल होती है।"
+          }
+        }
+      }
+    },
+    "현재 여행 계획은 지원하지 않아요.|Trip planning isn’t available right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、旅行プランは利用できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不支持旅行计划。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前不支援旅行計畫。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Reiseplanung ist derzeit nicht verfügbar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La planification de voyages est indisponible pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pianificazione dei viaggi non è al momento disponibile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La planificación de viajes no está disponible en este momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O planejamento de viagens está indisponível no momento."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện chưa hỗ trợ lập kế hoạch du lịch."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perencanaan perjalanan saat ini tidak tersedia."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้ยังวางแผนการเดินทางไม่ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़िलहाल यात्रा की योजना बनाने की सुविधा उपलब्ध नहीं है।"
+          }
+        }
+      }
+    },
+    "현재 여행 알림은 지원하지 않아요.|Travel alerts aren’t available right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、旅行通知は利用できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不支持旅行提醒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前不支援旅行提醒。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reisebenachrichtigungen sind derzeit nicht verfügbar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes de voyage sont indisponibles pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi di viaggio non sono al momento disponibili."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de viaje no están disponibles en este momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas de viagem estão indisponíveis no momento."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện chưa hỗ trợ thông báo du lịch."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peringatan perjalanan saat ini tidak tersedia."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้ยังใช้การแจ้งเตือนการเดินทางไม่ได้"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़िलहाल यात्रा के अलर्ट उपलब्ध नहीं हैं।"
           }
         }
       }
@@ -468465,83 +470082,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "बिल्ली टैप करें"
-          }
-        }
-      }
-    },
-    "화랑이 장식|Hwarang accessory" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hwarangのアクセサリ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hwarang 配饰"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hwarang 配件"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hwarang-Accessoire"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessoire de Hwarang"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessorio di Hwarang"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesorio de Hwarang"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acessório do Hwarang"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phụ kiện Hwarang"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aksesori Hwarang"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เครื่องประดับ Hwarang"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hwarang की एक्सेसरी"
           }
         }
       }

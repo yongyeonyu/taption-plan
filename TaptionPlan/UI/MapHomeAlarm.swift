@@ -523,7 +523,7 @@ struct MapHomeAlarmSettingsSheet: View {
                 }
                 nearbyMemoRow
                 ArrivalCardSettingRow(language: language)
-                FlightAutoTripSettingRow(language: language)
+                if TravelFeature.isEnabled { FlightAutoTripSettingRow(language: language) }
             }
             .padding(22)
         }

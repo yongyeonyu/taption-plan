@@ -424,13 +424,6 @@ extension MapHomeView {
             && history.season.pendingDayQualified
     }
 
-    func mapCategoryColor(_ id: String) -> Color {
-        Color(
-            hex: model.settings.mapCategoryColors[id]
-                ?? MapHomePastelPalette.hex(id)
-        )
-    }
-
     var temporaryLocationAnnotations: [MapHomeTemporaryLocationAnnotation] {
         let probe = MapHomePlaybackProbe.begin("temporaryLocations"); defer { MapHomePlaybackProbe.end(probe) }
         // 임시 위치는 하루 기록만으로 정해지고 컷오프와 무관하다(컷오프는 아래에서 거른다). 매번 다시 뽑지 않는다(ARC1030A01).

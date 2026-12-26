@@ -1080,9 +1080,12 @@ final class FeatureEngineTests: XCTestCase, UTCDateFixture {
         XCTAssertTrue(TaptionCommercePolicy.supportsPaidPurchase)
         XCTAssertFalse(TaptionCommercePolicy.gatesAppAccess)
         XCTAssertEqual(TaptionProServerSync.path, "/ai/plan/app-store")
-        XCTAssertTrue(TaptionProServerSync.accepted(status: 200))
-        XCTAssertTrue(TaptionProServerSync.accepted(status: 409), "환불은 서버가 껐다는 답")
-        XCTAssertFalse(TaptionProServerSync.accepted(status: 422), "서버가 믿지 못하면 다음에 다시 보낸다")
+        let pro = Data(#"{"plan":"pro","remaining":0}"#.utf8)
+        XCTAssertEqual(TaptionProServerSync.proQuota(status: 200, data: pro)?.plan, "pro")
+        XCTAssertNil(TaptionProServerSync.proQuota(status: 409, data: pro))
+        XCTAssertNil(TaptionProServerSync.proQuota(status: 422, data: pro))
+        XCTAssertNil(TaptionProServerSync.proQuota(status: 200, data: Data(#"{"plan":"free","remaining":5}"#.utf8)))
+        XCTAssertNil(TaptionProServerSync.proQuota(status: 200, data: Data()))
         let body = try? JSONSerialization.jsonObject(with: TaptionProServerSync.body(jws: "a.b.c") ?? Data()) as? [String: String]
         XCTAssertEqual(body, ["signedTransaction": "a.b.c"])
         XCTAssertEqual(

@@ -357,7 +357,7 @@ struct StoreProductPresentation: Equatable, Sendable {
 }
 
 enum StorePurchaseOutcome: Sendable {
-    case purchased(Transaction)
+    case purchased(Transaction, jws: String)
     case pending
     case cancelled
 }
@@ -412,7 +412,10 @@ actor StoreKitPurchaseService {
                     )
             }
         }
-        guard let proProduct else { return nil }
+        guard let proProduct, !proProduct.displayPrice.isEmpty else {
+            self.proProduct = nil
+            return nil
+        }
         return StoreProductPresentation(
             id: proProduct.id,
             displayName: proProduct.displayName,
@@ -469,7 +472,7 @@ actor StoreKitPurchaseService {
                 await transaction.finish()
                 throw StorePurchaseError.unverifiedTransaction
             }
-            return .purchased(transaction)
+            return .purchased(transaction, jws: verification.jwsRepresentation)
         case .pending:
             return .pending
         case .userCancelled:
@@ -492,6 +495,8 @@ final class TaptionProAccessController {
     private(set) var state: TaptionProAccessState = .loading
     private(set) var product: StoreProductPresentation?
     private(set) var isActionInFlight = false
+    private(set) var isLoadingProduct = false
+    private(set) var serverSyncPending = false
     var message: TaptionProMessageCode?
     var isPurchaseSheetPresented = false
 
@@ -558,24 +563,29 @@ final class TaptionProAccessController {
         startTransactionUpdatesIfNeeded()
         refreshGeneration &+= 1
         let generation = refreshGeneration
-        let hasEntitlement = await purchaseService.hasProEntitlement()
+        let entitlement = await purchaseService.proEntitlementJWS()
         guard generation == refreshGeneration else { return }
-        if hasEntitlement {
+        if let entitlement {
             setState(.purchased)
-            if let entitlement = await purchaseService.proEntitlementJWS() {
-                await TaptionProServerSync.sync(id: entitlement.id, jws: entitlement.jws)
-            }
+            await syncPro(id: entitlement.id, jws: entitlement.jws, force: false)
         } else {
             let record = trialPersistence.record(observedAt: now)
             setState(TaptionProTrialPolicy.state(record: record, now: now))
         }
     }
 
+    private func syncPro(id: String, jws: String, force: Bool) async {
+        let generation = refreshGeneration
+        let activated = await TaptionProServerSync.sync(id: id, jws: jws, force: force)
+        guard generation == refreshGeneration, state == .purchased else { return }
+        serverSyncPending = !activated
+    }
+
     func loadProductIfNeeded() async {
-        guard TaptionCommercePolicy.supportsPaidPurchase else { return }
-        if product == nil {
-            product = try? await purchaseService.loadProProduct()
-        }
+        guard TaptionCommercePolicy.supportsPaidPurchase, product == nil, !isLoadingProduct else { return }
+        isLoadingProduct = true
+        defer { isLoadingProduct = false }
+        product = try? await purchaseService.loadProProduct()
     }
 
     func refresh(now: Date = .now) async {
@@ -619,12 +629,11 @@ final class TaptionProAccessController {
         defer { isActionInFlight = false }
         do {
             switch try await purchaseService.purchasePro() {
-            case .purchased(let transaction):
+            case .purchased(let transaction, let jws):
                 grantPermanentAccess()
-                if let entitlement = await purchaseService.proEntitlementJWS() {
-                    await TaptionProServerSync.sync(id: entitlement.id, jws: entitlement.jws, force: true)
-                }
+                await syncPro(id: String(transaction.id), jws: jws, force: true)
                 await transaction.finish()
+                guard hasPermanentAccess, !serverSyncPending else { return }
                 message = .purchaseCompleted
                 isPurchaseSheetPresented = false
             case .pending:
@@ -647,8 +656,11 @@ final class TaptionProAccessController {
         isActionInFlight = true
         defer { isActionInFlight = false }
         do {
-            if try await purchaseService.restorePurchases() {
-                await refresh()
+            if try await purchaseService.restorePurchases(),
+               let entitlement = await purchaseService.proEntitlementJWS() {
+                grantPermanentAccess()
+                await syncPro(id: entitlement.id, jws: entitlement.jws, force: true)
+                guard hasPermanentAccess, !serverSyncPending else { return }
                 message = .restoreCompleted
                 isPurchaseSheetPresented = false
             } else {
@@ -671,7 +683,7 @@ final class TaptionProAccessController {
                         revocationDate: transaction.revocationDate
                     ) {
                         self?.grantPermanentAccess()
-                        await TaptionProServerSync.sync(id: String(transaction.id), jws: result.jwsRepresentation, force: true)
+                        await self?.syncPro(id: String(transaction.id), jws: result.jwsRepresentation, force: true)
                         await transaction.finish()
                     } else {
                         // 환불된 Pro는 서버에도 알려 App Store로 켠 Pro를 끈다.
@@ -695,6 +707,7 @@ final class TaptionProAccessController {
 
     private func setState(_ newState: TaptionProAccessState) {
         state = newState
+        serverSyncPending = newState == .purchased
         trialExpirationTask?.cancel()
         trialExpirationTask = nil
         guard case .trial(let expiresAt, _) = newState else { return }
@@ -718,21 +731,46 @@ final class TaptionProAccessController {
 @MainActor
 enum TaptionProServerSync {
     nonisolated static let path = "/ai/plan/app-store"
-    private static var sentThisLaunch = Set<String>()
+    private static var lastActivation: (registration: String, transaction: String)?
 
     nonisolated static func body(jws: String) -> Data? {
         try? JSONSerialization.data(withJSONObject: ["signedTransaction": jws], options: [.sortedKeys])
     }
 
-    /// 서버 답. 200이면 Pro가 켜졌고, 409는 환불(서버가 껐음). 422는 서버가 거래를 믿지 못한 것이라 다음에 다시 보낸다.
-    nonisolated static func accepted(status: Int) -> Bool { status == 200 || status == 409 }
+    nonisolated static func proQuota(status: Int, data: Data) -> AssistantCommandGateway.Quota? {
+        guard status == 200, let quota = AssistantCommandGateway.quota(in: data), quota.plan == "pro" else { return nil }
+        return quota
+    }
 
-    static func sync(id: String, jws: String, force: Bool = false, env: AssistantRegistration.Environment = .live) async {
-        guard env.host != nil, AssistantRegistration.isReady(env), force || !sentThisLaunch.contains(id),
-              let body = body(jws: jws),
+    static func retryAfterRegistration() async {
+        guard TaptionCommercePolicy.supportsPaidPurchase,
+              let entitlement = await StoreKitPurchaseService().proEntitlementJWS() else { return }
+        await sync(id: entitlement.id, jws: entitlement.jws)
+    }
+
+    /// 환불 처리 완료(409)와 실제 Pro 활성화(200)를 구분한다. 연결 키가 바뀌면 같은 거래도 다시 확인한다.
+    @discardableResult
+    static func sync(id: String, jws: String, force: Bool = false, env supplied: AssistantRegistration.Environment? = nil) async -> Bool {
+        let env = supplied ?? .live
+        guard env.host != nil else { return false }
+        if supplied == nil {
+            guard await AssistantRegistration.ensureReady() else { return false }
+        }
+        guard AssistantRegistration.isReady(env),
+              let registration = env.defaults.string(forKey: AssistantRegistration.registeredKey) else { return false }
+        if !force, lastActivation?.registration == registration, lastActivation?.transaction == id { return true }
+        guard let body = body(jws: jws),
               let request = TripRelay.commandRequest(path, method: "POST", body: body, env: env, timeout: 20),
-              let reply = await TripRelay.send(request, session: env.session) else { return }
-        if accepted(status: reply.status) { sentThisLaunch.insert(id) }
+              let reply = await TripRelay.send(request, session: env.session),
+              env.defaults.string(forKey: AssistantRegistration.registeredKey) == registration else { return false }
         TaptionDiagnosticsLog.record("pro_server_sync", fields: ["status": String(reply.status)])
+        guard let quota = proQuota(status: reply.status, data: reply.data) else {
+            lastActivation = nil
+            if reply.status == 409 { _ = await AssistantCommandGateway.fetchQuota(env: env) }
+            return false
+        }
+        lastActivation = (registration, id)
+        AssistantQuotaStore.shared.save(quota)
+        return true
     }
 }

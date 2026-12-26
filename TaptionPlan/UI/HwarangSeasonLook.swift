@@ -73,13 +73,6 @@ extension HwarangPainter {
             c.strokePath()
         }
     }
-
-    private static func darkened(_ hex: UInt32, _ f: CGFloat) -> UInt32 { scaled(hex) { $0 * f } }
-    private static func lightened(_ hex: UInt32, _ f: CGFloat) -> UInt32 { scaled(hex) { $0 + (255 - $0) * f } }
-    private static func scaled(_ hex: UInt32, _ f: (CGFloat) -> CGFloat) -> UInt32 {
-        func ch(_ s: UInt32) -> UInt32 { UInt32(max(0, min(255, f(CGFloat((hex >> s) & 0xFF))))) }
-        return ch(16) << 16 | ch(8) << 8 | ch(0)
-    }
 }
 
 /// 망토를 몸 자세에 따라 세 가지로 나눠 그린다(SEA1119A01).

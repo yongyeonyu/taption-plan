@@ -72,6 +72,7 @@ struct MapHomePlaceAnnotation: Identifiable {
     let catAction: MapHomeStickmanAction
     let equippedAccessoryID: String?
     let coordinate: CLLocationCoordinate2D
+    var customIcon: CustomPlaceIcon? = nil
     /// 집 핀 위에 올리는 현재 날씨(집에만, 데이터가 없으면 nil).
     var weatherBadge: MapHomeHomeWeatherBadge? = nil
     /// 집 하늘의 위치와 시각 출처(집에만).
@@ -91,6 +92,7 @@ struct MapHomePlacePin: View {
     let name: String
     let floor: Int?
     let destination: MapHomeLocationDestination
+    var customIcon: CustomPlaceIcon? = nil
     var growthLevel: Int? = nil
     var isLeapDay = false
     var growthStatus: String? = nil
@@ -114,9 +116,17 @@ struct MapHomePlacePin: View {
         } else {
             VStack(spacing: 5) {
                 MapHomeMarkerLabel(title: name, color: destination.tint)
-                Image(destination.iconAssetName)
-                    .resizable()
-                    .scaledToFit()
+                Group {
+                    if destination == .user, let customIcon {
+                        Image(systemName: customIcon.rawValue)
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(destination.tint)
+                    } else {
+                        Image(destination.iconAssetName)
+                            .resizable()
+                            .scaledToFit()
+                    }
+                }
                     .padding(6)
                     .frame(width: 48, height: 48)
                     .background(

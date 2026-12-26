@@ -81,8 +81,8 @@ struct AssistantConverseView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(language.text("예: 「내일 3시 치과, 점심 12,000원 썼어」, 「다음 주 부산 2박 3일 짜 줘」",
-                               "e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\" or \"Plan a 3-day trip next week\""))
+            Text(language.text("예: 「내일 3시 치과, 점심 12,000원 썼어」",
+                               "e.g. \"Dentist tomorrow at 3, spent 12,000 won on lunch\""))
             Text(language.text("AI가 제안한 것은 아래에서 고른 뒤 「반영」을 눌러야 들어가요. 위치 좌표와 카드번호는 보내지 않아요.",
                                "Nothing changes until you pick suggestions and tap Apply. Coordinates and card numbers are never sent."))
                 .foregroundStyle(Color.tpSecondary)
@@ -218,11 +218,19 @@ struct AssistantConverseView: View {
         let context = AssistantConverse.Context.now(language: language == .english ? "en" : "ko")
         switch await AssistantConverse.send(messages, context: withCategories(context), env: .live) {
         case .success(let reply):
-            say(reply.text.isEmpty ? language.text("제안을 확인해 주세요.", "Please review the suggestions.") : reply.text)
             var batch = AssistantCommandParser.parse(reply.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
+            let count = batch.commands.count
+            batch.commands.removeAll { !TravelFeature.allowsAction($0.action) }
+            let trip = TravelFeature.isEnabled ? reply.tripJSON : nil
+            if batch.commands.isEmpty, trip == nil, count > 0 || reply.tripJSON != nil {
+                say(language.text("현재 여행 계획은 지원하지 않아요.", "Trip planning isn’t available right now."))
+                proposal = nil
+                return
+            }
+            say(reply.text.isEmpty ? language.text("제안을 확인해 주세요.", "Please review the suggestions.") : reply.text)
             batch.commands = batch.commands.map { var command = $0; command.source = "bedrock"; return command }
-            if !batch.commands.isEmpty || reply.tripJSON != nil {
-                proposal = Proposal(batch: AssistantCommandBatch(commands: batch.commands, invalidIDs: []), selected: Set(batch.commands.map(\.id)), trip: reply.tripJSON)
+            if !batch.commands.isEmpty || trip != nil {
+                proposal = Proposal(batch: AssistantCommandBatch(commands: batch.commands, invalidIDs: []), selected: Set(batch.commands.map(\.id)), trip: trip)
             }
             if !reply.redacted.isEmpty { note = language.text("위치·카드번호 같은 정보는 빼고 보냈어요.", "Location and card numbers were removed before sending.") }
         case .failure(let failure):

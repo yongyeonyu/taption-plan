@@ -964,6 +964,91 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(LedgerEntry.self, from: encoded), synced)
     }
 
+    func testMemoLocationDraftKeepsTheFullAllowedText() async throws {
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: .empty), cloudSyncService: nil)
+        await model.bootstrap()
+        let id = try XCTUnwrap(model.addMemoDraft(text: "초안", occurredAt: at(9)))
+        let limit = TaptionPlanMemoRecord.maximumTextLength
+        for length in [1001, limit] {
+            let text = String(repeating: "글", count: length)
+            XCTAssertTrue(model.updateMemoDraft(id, text: text, occurredAt: nil, isTimeless: nil, mapPoint: nil))
+            XCTAssertEqual(model.snapshot.memos.first { $0.id == id }?.text, text)
+        }
+        XCTAssertFalse(model.updateMemoDraft(id, text: String(repeating: "글", count: limit + 1),
+                                             occurredAt: at(10), isTimeless: false, mapPoint: nil))
+        let memo = try XCTUnwrap(model.snapshot.memos.first { $0.id == id })
+        XCTAssertEqual(memo.text.count, limit)
+        XCTAssertEqual(memo.occurredAt, at(9))
+        XCTAssertTrue(model.isMemoDraft(id))
+        XCTAssertFalse(model.snapshotForPersistence().memos.contains { $0.id == id })
+    }
+
+    func testQuickMemoRejectsFailedSaveBeforeCreatingLedgerEntry() async throws {
+        let model = AppModel(repository: RejectingSavePlanRepository(), cloudSyncService: nil)
+        await model.bootstrap()
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AssistantPreferenceStore.test(defaults)
+        let result = await model.applyAssistantAction(.addMemo(text: "커피 4500원", at: at(9)), preferences: preferences)
+        XCTAssertEqual(result.reason, "memo_failed")
+        XCTAssertTrue(preferences.ledger.entries.isEmpty)
+        XCTAssertTrue(model.snapshot.memos.isEmpty)
+        let point = GeoPoint(latitude: 1, longitude: 2, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5)
+        let failed = await model.saveQuickMemo(text: "가상 메모", at: at(9), point: point)
+        XCTAssertNil(failed)
+        XCTAssertTrue(model.snapshot.memos.isEmpty)
+    }
+
+    func testQuickMemoPersistsBeforeSuccessAndReleasesLedgerQueues() async throws {
+        let repository = InMemoryPlanRepository(snapshot: .empty)
+        let model = AppModel(repository: repository, cloudSyncService: nil)
+        await model.bootstrap()
+        let saved = await model.saveQuickMemo(text: "커피 4500원", at: at(9))
+        let id = try XCTUnwrap(saved)
+        let snapshot = try await repository.load()
+        XCTAssertEqual(snapshot.memos.first { $0.id == id }?.text, "커피 4500원")
+        let book = LedgerBook.inMemory()
+        let instant = at(9)
+        let first = Task { @MainActor in await book.syncMemo(id: id, text: "커피 4500원", occurredAt: instant) }
+        let second = Task { @MainActor in await book.syncMemo(id: id, text: "커피 5000원", occurredAt: instant) }
+        _ = await first.value
+        _ = await second.value
+        XCTAssertEqual(book.entries.count, 1)
+        XCTAssertTrue(book.memoQueues.isEmpty)
+        await book.removeMemo(id)
+        XCTAssertTrue(book.memoQueues.isEmpty)
+    }
+
+    func testMissingKRWIsFilledInOneRevisionAndSurvivesReload() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try TaptionStoreV2(url: directory.appendingPathComponent("fill.sqlite"))
+        let book = LedgerBook(store: { store })
+        let rows = [
+            LedgerEntry(occurredAt: at(8), amount: 50, title: "가상 가"),
+            LedgerEntry(occurredAt: at(9), amount: 90, title: "가상 나"),
+            LedgerEntry(occurredAt: at(10), amount: 100, amountKRW: 70, title: "가상 다"),
+        ]
+        for entry in rows {
+            let body = String(decoding: try JSONEncoder().encode(entry), as: UTF8.self)
+            await book.persist(TaptionStoreRecord(id: entry.id.uuidString, kind: LedgerBook.entryKind,
+                                                  start: entry.occurredAt, end: entry.occurredAt,
+                                                  updatedAt: .now, origin: .user, body: body))
+        }
+        await book.load()
+        let revision = book.revision
+        await book.fillMissingKRW()
+        XCTAssertEqual(book.revision, revision + 1)
+        await book.fillMissingKRW()
+        XCTAssertEqual(book.revision, revision + 1)
+        let restored = LedgerBook(store: { store })
+        await restored.load()
+        XCTAssertEqual(restored.entries.compactMap(\.amountKRW), [70, 90, 50])
+        XCTAssertEqual(restored.entries.map(\.id), rows.reversed().map(\.id))
+    }
+
     /// 리뷰: 메모를 고치고 지우는 모델의 길이 가계부를 따라오게 하는지, 빨리 두 번 고쳐도 기록이 하나인지.
     func testModelMemoEditsKeepTheLedgerInStep() async throws {
         let book = LedgerBook.inMemory()

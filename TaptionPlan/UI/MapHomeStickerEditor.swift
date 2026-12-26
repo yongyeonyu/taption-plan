@@ -686,29 +686,29 @@ struct MapHomeStickerEditorSheet: View {
     private func requestLocation() {
         switch target {
         case .newMemo(let id):
-            keepsDraft = true
-            model.updateMemoDraft(
+            guard model.updateMemoDraft(
                 id,
                 text: memoText,
                 occurredAt: occurredAt,
                 isTimeless: !hasTime,
                 mapPoint: .some(editedPoint)
-            )
+            ) else { return }
+            keepsDraft = true
             model.updateMemoDraftSticker(id, symbol: chosenMemoSymbol, colorHex: colorHex)
             dismiss()
             onRequestLocation?(id)
         case .memo(let id):
-            keepsDraft = true
             if !memoText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                _ = model.updateMapMemo(
+                guard model.updateMapMemo(
                     id,
                     text: memoText,
                     kind: memoKind,
                     mapPoint: editedPoint,
                     occurredAt: occurredAt,
                     isTimeless: !hasTime
-                )
+                ) else { return }
             }
+            keepsDraft = true
             model.setMemoSticker(id, symbol: chosenMemoSymbol, colorHex: colorHex)
             dismiss()
             onRequestLocation?(id)

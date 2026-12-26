@@ -94,10 +94,8 @@ extension MapHomeView {
                     try? await Task.sleep(for: .milliseconds(350))
                     addMemo()
                 }
-            }, onQuickMemo: {
-                quickMapMemoHere()
             }, onMemoHere: { text in
-                quickMapMemoHere(text: text)
+                await quickMapMemoHere(text: text)
             }, onSearch: { query in
                 // AI가 「내 기록」·지도 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(내 기록 칸은 기기 안에서 찾는다).
                 isAIChatPresented = false
@@ -199,7 +197,7 @@ extension MapHomeView {
                         uniquingKeysWith: { first, _ in first }
                     )
                     let symbols = Dictionary(
-                        model.settings.frequentPlaces.map { ($0.stablePlaceKey, $0.kind.systemImage) },
+                        model.settings.frequentPlaces.map { ($0.stablePlaceKey, $0.locationSymbol) },
                         uniquingKeysWith: { first, _ in first }
                     )
                     guard let dayEnd = MapHomeGrowthPolicy.localCalendar.date(byAdding: .day, value: 1, to: day) else { return [] }

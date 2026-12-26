@@ -1004,6 +1004,7 @@ struct MapHomeAppleMap: UIViewRepresentable {
                             name: place.name,
                             floor: place.floor,
                             destination: place.destination,
+                            customIcon: place.customIcon,
                             growthLevel: place.growthLevel,
                             isLeapDay: place.isLeapDay,
                             growthStatus: place.growthStatus,

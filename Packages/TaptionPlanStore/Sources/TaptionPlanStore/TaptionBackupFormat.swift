@@ -26,6 +26,8 @@ import Foundation
 // 키 = PBKDF2-HMAC-SHA256(비밀번호, 헤더의 솔트, 헤더의 반복 횟수, 32바이트). 압축한 뒤 암호화한다.
 
 public enum TaptionBackupError: Error, Equatable {
+    case pendingLocalChanges
+    case pendingMemoRestore
     case emptyPassword
     case notABackup
     case unsupportedVersion(Int)

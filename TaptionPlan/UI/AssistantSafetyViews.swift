@@ -306,7 +306,7 @@ struct AssistantActionTogglesView: View {
     }
 
     private func toggles(_ kinds: [AssistantActionKind]) -> some View {
-        ForEach(kinds) { kind in
+        ForEach(kinds.filter(TravelFeature.allowsKind)) { kind in
             Toggle(kind.title(language), isOn: Binding(
                 get: { enabled[kind] ?? true },
                 set: { value in

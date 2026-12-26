@@ -285,41 +285,6 @@ extension MapHomeView {
     }
 }
 
-/// 왼쪽 위 할 일 목록 단추(TDP1113A01). 누르면 확인할 것·일정·메모·지출·AI를 모은 패널을 열고 닫는다.
-/// 늘 같은 자리에 둔다(대표 지시 2026-11-12). 「나중에 확인」을 누른 날에는 강조색.
-struct MapHomeTodoButton: View {
-    let language: MapHomeLanguage
-    let isOpen: Bool
-    /// 그날 메모 수. 닫혀 있을 때 작은 숫자로 보인다(없앤 메모 단추의 표시).
-    let count: Int
-    let action: () -> Void
-    @AppStorage(MapHomeLaunchPromptDeferral.key) private var deferredDay = ""
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: isOpen ? "xmark" : "checklist")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(MapHomeLaunchPromptDeferral.isDeferred(deferredDay) ? Color.tpAccent : Color.tpSecondary)
-                .frame(width: 40, height: 40)
-                .background { TaptionStickerDisc() }
-                .overlay(alignment: .topTrailing) {
-                    if count > 0, !isOpen {
-                        Text("\(count)")
-                            .font(.tp(10, .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Color.tpReferenceBlue, in: Capsule())
-                    }
-                }
-                .taptionTouchTarget(visualWidth: 40, visualHeight: 40)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(language.text("할 일 목록", "To-do list"))
-        .accessibilityIdentifier("launchPrompts.deferred")
-    }
-}
-
 /// 「확인할 것」 줄들(TDL1112A01). 항목마다 내가 확인하거나, AI가 끝낼 수 있는 것은 AI에게 넘긴다.
 struct MapHomeTodoRows: View {
     let language: MapHomeLanguage

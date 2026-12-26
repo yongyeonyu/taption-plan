@@ -25,6 +25,8 @@ struct MapHomeUserLocationActionSheet: View {
     let language: MapHomeLanguage
 
     @State private var name = ""
+    @State private var draftIcon: CustomPlaceIcon?
+    @FocusState private var nameFocused: Bool
     @State private var isEditing = false
     @State private var showsDeleteConfirmation = false
 
@@ -57,8 +59,11 @@ struct MapHomeUserLocationActionSheet: View {
     }
 
     private var locationIcon: String {
-        transitLocation?.kind.systemImage
-            ?? frequentPlace?.kind.systemImage
+        if isEditing, frequentPlace?.kind == .custom {
+            return draftIcon?.rawValue ?? FrequentPlaceKind.custom.systemImage
+        }
+        return transitLocation?.kind.systemImage
+            ?? frequentPlace?.locationSymbol
             ?? FrequentPlaceKind.custom.systemImage
     }
 
@@ -78,10 +83,9 @@ struct MapHomeUserLocationActionSheet: View {
         }
         .background(Color.tpSurface)
         .onAppear {
-            name = locationName
             #if DEBUG
             // `-locationSheetPreview`: 이름 고치기 칸을 펼친 채로 연다(DSN1202A10, 모양 확인용).
-            if ProcessInfo.processInfo.arguments.contains("-locationSheetPreview") { isEditing = true }
+            if ProcessInfo.processInfo.arguments.contains("-locationSheetPreview") { beginEditing() }
             #endif
         }
         .confirmationDialog(
@@ -124,6 +128,7 @@ struct MapHomeUserLocationActionSheet: View {
                     language.text("위치 이름", "Location name"),
                     text: $name
                 )
+                .focused($nameFocused)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, TaptionSpacing.x3)
                 .frame(minHeight: 44)
@@ -134,6 +139,12 @@ struct MapHomeUserLocationActionSheet: View {
                         .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
                 }
 
+                if frequentPlace?.kind == .custom {
+                    CustomPlaceIconPicker(selection: $draftIcon, language: language) {
+                        nameFocused = false
+                    }
+                }
+
                 HStack(spacing: 8) {
                     Button(language.text("취소", "Cancel")) {
                         name = locationName
@@ -142,7 +153,7 @@ struct MapHomeUserLocationActionSheet: View {
                     .buttonStyle(.bordered)
 
                     Button(language.text("저장", "Save")) {
-                        saveName()
+                        saveLocation()
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -151,8 +162,7 @@ struct MapHomeUserLocationActionSheet: View {
                 .tint(Color.tpAccent)
             } else {
                 Button {
-                    name = locationName
-                    isEditing = true
+                    beginEditing()
                 } label: {
                     Label(
                         language.text("위치 편집", "Edit location"),
@@ -182,12 +192,18 @@ struct MapHomeUserLocationActionSheet: View {
         .padding(20)
     }
 
-    private func saveName() {
+    private func beginEditing() {
+        name = locationName
+        draftIcon = frequentPlace?.displayedIcon
+        isEditing = true
+    }
+
+    private func saveLocation() {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty else { return }
         switch selection {
         case .frequentPlace(let id):
-            model.renameFrequentPlace(id, name: cleanName)
+            model.updateFrequentPlaceLabel(id, name: cleanName, icon: draftIcon)
         case .transit(let id):
             model.renameUserTransitLocation(id, name: cleanName)
         }
@@ -206,10 +222,101 @@ struct MapHomeUserLocationActionSheet: View {
     }
 }
 
+private struct CustomPlaceIconPicker: View {
+    @Binding var selection: CustomPlaceIcon?
+    let language: MapHomeLanguage
+    let onPick: () -> Void
+
+    private static let columns = Array(repeating: GridItem(.flexible(minimum: 44), spacing: 8), count: 5)
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Text(language.text("아이콘", "Icon"))
+                    .font(.tp(14, TaptionWeight.heading))
+                Text(selection?.title(language) ?? language.text("기본", "Default"))
+                    .font(.tp(12, .medium))
+                    .foregroundStyle(Color.tpSecondary)
+                Spacer()
+                if selection != nil {
+                    Button(language.text("기본으로", "Reset")) {
+                        selection = nil
+                        onPick()
+                    }
+                    .font(.tp(13, .semibold))
+                    .foregroundStyle(Color.tpAccent)
+                    .accessibilityIdentifier("place.icon.reset")
+                }
+            }
+            .frame(minHeight: 30)
+            LazyVGrid(columns: Self.columns, spacing: 8) {
+                ForEach(CustomPlaceIcon.allCases, id: \.self) { icon in
+                    let selected = selection == icon
+                    Button {
+                        selection = icon
+                        onPick()
+                    } label: {
+                        Image(systemName: icon.rawValue)
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(selected ? Color.tpAccent : Color.tpInk)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(selected ? Color.tpAccent.opacity(0.12) : Color.tpCard,
+                                        in: RoundedRectangle(cornerRadius: TaptionCorner.small))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: TaptionCorner.small)
+                                    .strokeBorder(selected ? Color.tpAccent : Color.tpLine,
+                                                  lineWidth: selected ? 2 : TaptionBorder.width)
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(icon.title(language))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("place.icon." + icon.rawValue)
+                }
+            }
+        }
+    }
+}
+
+private extension CustomPlaceIcon {
+    func title(_ language: MapHomeLanguage) -> String {
+        switch self {
+        case .apartment: language.text("아파트", "Apartment")
+        case .house: language.text("주택", "House")
+        case .work: language.text("직장", "Work")
+        case .school: language.text("학교", "School")
+        case .library: language.text("도서관", "Library")
+        case .cafe: language.text("카페", "Café")
+        case .dining: language.text("음식점", "Restaurant")
+        case .market: language.text("마트", "Grocery store")
+        case .shop: language.text("쇼핑", "Shopping")
+        case .hospital: language.text("병원", "Hospital")
+        case .park: language.text("공원", "Park")
+        case .mountain: language.text("산", "Mountain")
+        case .gym: language.text("헬스장", "Gym")
+        case .pets: language.text("반려동물", "Pets")
+        case .music: language.text("음악", "Music")
+        case .parking: language.text("주차장", "Parking")
+        case .car: language.text("자동차", "Car")
+        case .lodging: language.text("숙소", "Lodging")
+        case .heart: language.text("하트", "Heart")
+        case .favorite: language.text("즐겨찾기", "Favorite")
+        }
+    }
+}
+
 #if DEBUG
-/// `-locationSheetPreview` 전용(DSN1202A10). 좌표가 있는 첫 등록지점으로 내 위치 시트를 연다.
+/// 실제 위치·저장소를 사용하지 않는 사용자 위치 편집 미리보기.
 struct MapHomeUserLocationPreviewHost: View {
-    @State private var model = AppModel()
+    @State private var model: AppModel = {
+        var sample = TaptionDataSnapshot.empty
+        sample.settings.frequentPlaces = [FrequentPlace(kind: .custom, name: "샘플 아파트",
+            point: GeoPoint(latitude: 0, longitude: 0, altitude: 0, horizontalAccuracy: 1, verticalAccuracy: 1))]
+        let model = AppModel(repository: InMemoryPlanRepository(snapshot: sample), cloudSyncService: nil)
+        model.snapshot = sample
+        return model
+    }()
 
     var body: some View {
         if let place = model.settings.frequentPlaces.first(where: { $0.point != nil }) ?? model.settings.frequentPlaces.first {

@@ -74,18 +74,23 @@ final class PlanSecurityService {
         return value
     }
 
-    private func remember(_ pin: String) {
+    /// 새 기기에서 초기 PIN을 등록하거나 잠금을 풀어도 다른 기기의 백업 비밀번호를 지우지 않는다.
+    private func remember(_ pin: String, replacingExisting: Bool = false) {
         try? passwordStore?.write(Data(pin.utf8))
-        backupPasswordVault?.save(pin)
+        if replacingExisting {
+            backupPasswordVault?.save(pin)
+        } else {
+            backupPasswordVault?.saveIfMissing(pin)
+        }
     }
 
     /// 입력한 비밀번호로 백업이 열렸을 때 보관한다. 등록된 비밀번호가 있으면 그것과 같을 때만 담아,
     /// 예전 백업의 다른 비밀번호가 지금 비밀번호를 덮지 않게 한다.
     func keepOpenedBackupPassword(_ password: String) {
         guard let backupPasswordVault, BackupPasswordVault.isStorable(password),
-              backupPasswordVault.stored != password else { return }
+              backupPasswordVault.stored == nil else { return }
         if let verifier, !verifier.matches(password) { return }
-        backupPasswordVault.save(password)
+        backupPasswordVault.saveIfMissing(password)
     }
 
     func revealBackupPassword(reason: String) async -> BackupPasswordReveal {
@@ -111,11 +116,12 @@ final class PlanSecurityService {
         let data = try JSONEncoder().encode(
             PlanCredentialRecord(verifier: value, failedAttempts: 0, blockedUntil: nil)
         )
+        let replacingExisting = hasPIN
         try credentialStore.write(data)
         verifier = value
         failedAttempts = 0
         blockedUntil = nil
-        remember(pin)
+        remember(pin, replacingExisting: replacingExisting)
     }
 
     /// 비밀번호를 확인한다. 틀리면 횟수를 세고 5번째부터 30초 동안 막는다. `unlocking`이면 앱 잠금도 푼다.

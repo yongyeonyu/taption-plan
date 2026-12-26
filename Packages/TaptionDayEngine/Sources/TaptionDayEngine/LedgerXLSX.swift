@@ -171,7 +171,7 @@ public struct StoreZip: Sendable {
     public init() {}
 }
 
-private extension Data {
+extension Data {
     public mutating func le16(_ v: UInt16) { append(UInt8(v & 0xFF)); append(UInt8(v >> 8)) }
     public mutating func le32(_ v: UInt32) { for shift in stride(from: 0, to: 32, by: 8) { append(UInt8((v >> UInt32(shift)) & 0xFF)) } }
 }

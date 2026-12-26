@@ -136,6 +136,27 @@ final class MapHomePlaybackStaticLayersTests: XCTestCase {
         }
     }
 
+    func testCustomLocationIconAloneInvalidatesBothPinRenderers() {
+        var place = MapHomePlaceAnnotation(
+            id: UUID(), name: "위치", floor: nil, destination: .user, growthLevel: nil, isLeapDay: false,
+            growthStatus: nil, isGrowthQualifiedToday: false, growthStreak: 0, pendingWeeklyRewards: 0,
+            isCatAtHome: false, catAction: .activity, equippedAccessoryID: nil,
+            coordinate: CLLocationCoordinate2D(latitude: 0, longitude: 0)
+        )
+        func appleHash(_ pin: MapHomePlaceAnnotation) -> Int {
+            var hasher = Hasher()
+            MapHomeAppleAnnotationKind.place(pin).combineContent(into: &hasher)
+            return hasher.finalize()
+        }
+        let original = place
+        place.customIcon = .apartment
+        XCTAssertFalse(original.hasSamePinContent(as: place))
+        XCTAssertNotEqual(appleHash(original), appleHash(place))
+        place.customIcon = nil
+        XCTAssertTrue(original.hasSamePinContent(as: place))
+        XCTAssertEqual(appleHash(original), appleHash(place))
+    }
+
     func testPawprintStyleMatchesSelectionRules() {
         let all = waypoints()
         XCTAssertTrue(MapHomePawprintStyle.isSelected(all[1], highlightedTimestamp: all[1].timestamp))

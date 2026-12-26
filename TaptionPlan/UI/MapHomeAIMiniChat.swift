@@ -15,10 +15,9 @@ struct MapHomeAIMiniChat: View {
     var initialText: String? = nil
     /// ✏️ 직접 쓰기: 시트를 닫고 메모 편집기를 연다.
     var onWriteMemo: () -> Void
-    /// 📝 메모 작성: 지금 위치·시간으로 바로 메모를 남긴다(나중에 지도·메모에서 고친다). 위치를 모르면 false.
-    var onQuickMemo: () -> Bool = { false }
-    /// 그 글로 지금 위치·진행 중 활동에 메모를 남긴다(위치를 모르면 false, 그때는 시각만 있는 메모로 남긴다).
-    var onMemoHere: (String) -> Bool = { _ in false }
+    enum MemoResult: Sendable { case saved, noLocation, failed }
+    /// 위치만 모르는 경우에 한해 시간 메모로 대신한다.
+    var onMemoHere: @MainActor (String?) async -> MemoResult = { _ in .noLocation }
     /// AI가 「내 기록」 검색을 골랐다: 시트를 닫고 상단 통합 검색을 그 말로 연다(기기 안에서 찾는다).
     var onSearch: (String) -> Void = { _ in }
     /// 검색 결과 장소를 지도에 핀으로 띄운다(시트는 낮게 내려 지도가 보이게).
@@ -880,44 +879,10 @@ struct MapHomeAIMiniChat: View {
         }
     }
 
-    /// 짧은 요약 숫자: 어제는 확정한 하루, 오늘은 열 때 만든 하루(공유를 꺼 두었으면 기기 안에서만 다시 만든다).
-    private func onDeviceSummary(yesterday: Bool) async -> AssistantDaySummary? {
-        let now = Date.now
-        if yesterday {
-            guard let date = Calendar.current.date(byAdding: .day, value: -1, to: now) else { return nil }
-            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-            return AssistantRecordQueryEngine.summary(model.sealedDay(for: date), titles: titles, ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
-        }
-        if let day { return MapHomeAICommandContext.summary(day) }
-        guard let input = await model.assistantActivityInput(for: now, now: now, calendar: .current),
-              let built = AssistantActivityBuilder.make(input, level: .summary) else { return nil }
-        return MapHomeAICommandContext.summary(built)
-    }
-
-    /// 서버가 막은 요청(체험 종료·한도·예산)을 사유 코드별로 센다(5-3). 숫자만 남는다.
-    private func countServerBlock(_ failure: AssistantCommandGateway.Failure, text: String) {
-        guard MapHomeAIOnDevice.blocksServer(failure) else { return }
-        DeviceUsageReport.recordAIRoute(.serverBlocked, reason: AssistantRequestRoute.reason(for: text))
-    }
-
     /// 그 말 앞까지의 대화(서버 AI로 물어볼 때 잇는다).
     private func turns(before text: String) -> [AssistantCommandGateway.Turn] {
         let earlier = lines.lastIndex { $0.role == .user && $0.text == text }.map { Array(lines[..<$0]) } ?? lines
         return earlier.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
-    }
-
-    /// 서버에 싣는 문맥: 오늘 전체 기록·오늘/어제 요약·날씨. 좌표는 없다.
-    private func commandContext(base: AssistantConverse.Context, consent: AssistantAIConsent) -> AssistantCommandGateway.Context {
-        let now = Date.now
-        var context = MapHomeAICommandContext.make(day: day, base: base, timeZone: .current, now: now)
-        context.learningConsent = consent.learning
-        context.weather = MapHomeAICommandContext.weather(model.snapshot.weather, timeZone: .current, now: now)
-        if day != nil, let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) {
-            let titles = Dictionary(model.snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-            context.yesterdaySummary = AssistantRecordQueryEngine.summary(model.sealedDay(for: yesterday), titles: titles,
-                                                                          ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips, calendar: .current)
-        }
-        return context
     }
 
     private func answerVisitDates(_ keyword: String, display: Bool = true) async {
@@ -1020,9 +985,10 @@ struct MapHomeAIMiniChat: View {
         for item in items {
             if case .onDeviceMemo(let body) = AssistantCommandOfflineQueue.tier(item.text) {
                 let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: body, at: item.createdAt), source: "app")
+                let result = await applyResult(AssistantCommandBatch(commands: [command], invalidIDs: []))
+                guard result.succeeded else { continue }
                 queue.remove(item.reqID)
                 dropChips(item.text)
-                _ = await applied(AssistantCommandBatch(commands: [command], invalidIDs: []))
                 handled += 1
             } else {
                 waiting.append(item)
@@ -1084,6 +1050,16 @@ struct MapHomeAIMiniChat: View {
                         fromQueue: Bool = false) async {
         MapHomeAIMiniChatStore.acceptSession(result.session)
         var batch = AssistantCommandParser.parse(result.commandsJSON) ?? AssistantCommandBatch(commands: [], invalidIDs: [])
+        let count = batch.commands.count
+        batch.commands.removeAll { !TravelFeature.allowsAction($0.action) }
+        let draftTrip = TravelFeature.isEnabled ? result.draftTripJSON : nil
+        let omittedTrip = count != batch.commands.count || (draftTrip == nil && result.draftTripJSON != nil)
+        if omittedTrip, batch.commands.isEmpty {
+            pending = nil
+            foundPlaces = nil
+            say(language.text("현재 여행 계획은 지원하지 않아요.", "Trip planning isn’t available right now."))
+            return
+        }
         batch = AssistantCommandBatch(commands: batch.commands.map { var command = $0; command.source = "ai_command"; return command }, invalidIDs: [])
         if !fromQueue { noteVoice(original, batch: batch, result: result) }
         if let before = correcting {
@@ -1109,7 +1085,7 @@ struct MapHomeAIMiniChat: View {
             AssistantLiveSync.shared.protection(for: $0.action, plans: model.snapshot.plans) != .allow
         }
         switch result.execution {
-        case .auto where !protectedEdit && !batch.commands.isEmpty && result.draftTripJSON == nil:
+        case .auto where !protectedEdit && !omittedTrip && !batch.commands.isEmpty && draftTrip == nil:
             let notice = await applied(batch)
             say(notice ?? (result.reply.isEmpty ? language.text("넣었어요.", "Done.") : result.reply))
         case .none:
@@ -1117,7 +1093,7 @@ struct MapHomeAIMiniChat: View {
         default:
             let question = protectedEdit ? language.text("직접 편집한 여행 일정이 있어요. 편집을 마친 뒤 AI 변경을 반영할까요?", "You edited this trip. Apply the AI changes after editing?") : (result.confirmText ?? result.reply)
             say(question.isEmpty ? language.text("이대로 넣을까요?", "Add this?") : question)
-            pending = Pending(original: original, question: question, batch: batch, draftTrip: result.draftTripJSON)
+            pending = Pending(original: original, question: question, batch: batch, draftTrip: draftTrip)
         }
     }
 
@@ -1131,44 +1107,80 @@ struct MapHomeAIMiniChat: View {
 
     /// 「AI가 한 일」에 남겨 하나씩 되돌릴 수 있게 장부를 쓴다. 큐에서 온 명령이 아니므로 서버 결과 보내기에서는 뺀다.
     private func applied(_ batch: AssistantCommandBatch, confirmed: Bool = false) async -> String? {
-        guard !batch.commands.isEmpty else { return nil }
+        (await applyResult(batch, confirmed: confirmed)).notice
+    }
+
+    private func applyResult(_ batch: AssistantCommandBatch, confirmed: Bool = false) async -> (succeeded: Bool, notice: String?) {
+        guard !batch.commands.isEmpty else { return (false, nil) }
         let journal = AssistantCommandJournal(defaults: .standard)
         let outcome = await model.applyAssistantCommands(batch, journal: journal, confirmed: confirmed)
         let appliedAll = outcome.map { $0.results.count == batch.commands.count && $0.results.allSatisfy(\.applied) } ?? false
         PlanAnalytics.feature(.assistant_command, "apply", appliedAll ? .ok : .fail)
         journal.delivered(batch.commands.map(\.id))
         if let outcome, outcome.results.count < batch.commands.count {
-            return language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing.")
+            return (false, language.text("편집 중인 일정은 반영하지 않았어요. 편집 후 다시 요청해 주세요.", "Items being edited were skipped. Try again after editing."))
         }
-        return outcome?.notice(language)
+        return (appliedAll, outcome?.notice(language))
     }
 
     private func saveMemo(_ raw: String) {
         let text = trimmed(raw)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty, !isSending else { return }
         if dictation.isListening { dictation.stop() }
-        input = ""
-        leaveFallback()
-        offlineQueue.remove(text: text)
-        if text.count <= TaptionPlanMemoRecord.maximumTextLength, onMemoHere(text) {
-            say(language.text("지금 있는 곳과 하던 일에 메모로 남겼어요.", "Saved as a memo at your current place and activity."))
+        guard text.count <= TaptionPlanMemoRecord.maximumTextLength else {
+            if input.isEmpty { input = raw }
+            say(language.text("메모는 \(TaptionPlanMemoRecord.maximumTextLength)자까지 저장할 수 있어요.",
+                              "Memos can contain up to \(TaptionPlanMemoRecord.maximumTextLength) characters."))
             return
         }
-        let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: text, at: .now), source: "app")
+        isSending = true
         Task { @MainActor in
-            say(await applied(AssistantCommandBatch(commands: [command], invalidIDs: [])) ?? language.text("메모로 남겼어요.", "Saved as a memo."))
+            defer { isSending = false }
+            let notice: String
+            switch await onMemoHere(text) {
+            case .saved:
+                notice = language.text("지금 있는 곳과 하던 일에 메모로 남겼어요.", "Saved as a memo at your current place and activity.")
+            case .noLocation:
+                let command = AssistantCommand(id: "app-\(UUID().uuidString.prefix(12))", action: .addMemo(text: text, at: .now), source: "app")
+                let result = await applyResult(AssistantCommandBatch(commands: [command], invalidIDs: []))
+                guard result.succeeded else {
+                    memoSaveFailed(raw, notice: result.notice)
+                    return
+                }
+                notice = result.notice ?? language.text("메모로 남겼어요.", "Saved as a memo.")
+            case .failed:
+                memoSaveFailed(raw)
+                return
+            }
+            if trimmed(input) == text { input = "" }
+            if fallbackText == text || resend?.text == text { leaveFallback() }
+            offlineQueue.remove(text: text)
+            say(notice)
         }
+    }
+
+    private func memoSaveFailed(_ raw: String, notice: String? = nil) {
+        if input.isEmpty { input = raw }
+        say(notice ?? language.text("메모를 저장하지 못했어요. 다시 시도해 주세요.", "Couldn't save the memo. Please try again."))
     }
 
     /// 지금 위치·시간으로 메모를 바로 남기고 채팅에 알린다. 글은 나중에 고친다.
     private func quickMemo() {
+        guard !isSending else { return }
         if dictation.isListening { dictation.stop() }
-        if onQuickMemo() {
-            say(language.text("지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
-                              "Saved a memo at your current place and time. Tap it on the map to edit the text."))
-        } else {
-            say(language.text("현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
-                              "Your location isn't available yet. Use Write to add the memo."))
+        isSending = true
+        Task { @MainActor in
+            defer { isSending = false }
+            switch await onMemoHere(nil) {
+            case .saved:
+                say(language.text("지금 위치·시간으로 메모를 남겼어요. 지도에서 메모를 눌러 글을 고칠 수 있어요.",
+                                  "Saved a memo at your current place and time. Tap it on the map to edit the text."))
+            case .noLocation:
+                say(language.text("현재 위치를 아직 몰라 메모를 남기지 못했어요. 「직접 쓰기」로 남겨 주세요.",
+                                  "Your location isn't available yet. Use Write to add the memo."))
+            case .failed:
+                memoSaveFailed("")
+            }
         }
     }
 

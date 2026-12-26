@@ -235,7 +235,7 @@ extension AssistantRealtimeTests {
         XCTAssertEqual(state.keyId, "deadbeef")
 
         var revoked: [String] = []
-        let unlinked = try await PlanBYOALink.unlink(hub: hub, keyID: "deadbeef", transport: { request in
+        let unlinked = try await PlanBYOALink.unlink(hub: hub, keyID: "deadbeef", defaults: defaults(), transport: { request in
             XCTAssertEqual(request.httpMethod, "DELETE")
             return (200, Data(#"{"linked":false}"#.utf8))
         }, revoke: { id in
@@ -269,6 +269,69 @@ extension AssistantRealtimeTests {
         XCTAssertNil(unauthorized)
         XCTAssertEqual(authRevoked, ["feedface"])
         XCTAssertNil(PlanBYOALink.rememberedLinkedKeyID(defaults: d))
+    }
+
+    func testStalePlanStatusDoesNotRevokeReplacement() async throws {
+        let hub = try sampleHub()
+        let d = defaults()
+        let replace: @MainActor @Sendable () -> Void = {
+            PlanBYOALink.rememberLinkedKeyID("cafebabe", defaults: d)
+        }
+        for code in [200, 401] {
+            PlanBYOALink.rememberLinkedKeyID("deadbeef", defaults: d)
+            let status = await PlanBYOALink.syncRevocationIfNeeded(hub: hub, defaults: d, transport: { _ in
+                await replace()
+                return (code, Data(#"{"linked":false}"#.utf8))
+            }, revoke: { _ in
+                XCTFail("이전 응답으로 교체한 키를 폐기하면 안 된다")
+                return false
+            })
+            XCTAssertNil(status)
+            XCTAssertEqual(PlanBYOALink.rememberedLinkedKeyID(defaults: d), "cafebabe")
+        }
+    }
+
+    func testFailedPlanRevocationRetriesWithoutLosingNewLink() async throws {
+        let hub = try sampleHub()
+        let d = defaults()
+        PlanBYOALink.rememberLinkedKeyID("deadbeef", defaults: d)
+        do {
+            _ = try await PlanBYOALink.unlink(hub: hub, keyID: nil, defaults: d, transport: { _ in
+                (200, Data(#"{"linked":false}"#.utf8))
+            }, revoke: { _ in false })
+            XCTFail("Plan 폐기에 실패하면 해제가 완료되지 않는다")
+        } catch PlanBYOALink.Failure.revocationFailed {}
+        XCTAssertEqual(PlanBYOALink.rememberedLinkedKeyID(defaults: d), "deadbeef")
+        PlanBYOALink.rememberLinkedKeyID("cafebabe", defaults: d)
+        var retried: [String] = []
+        for _ in 0..<2 {
+            let result = await PlanBYOALink.syncRevocationIfNeeded(hub: hub, defaults: d, transport: { _ in
+                (200, Data(#"{"linked":true,"keyId":"cafebabe","scope":"read"}"#.utf8))
+            }, revoke: { id in retried.append(id); return true })
+            XCTAssertEqual(result?.keyId, "cafebabe")
+        }
+        XCTAssertEqual(retried, ["deadbeef"])
+        XCTAssertEqual(PlanBYOALink.rememberedLinkedKeyID(defaults: d), "cafebabe")
+    }
+
+    func testPlanLinkRejectsInconsistentSuccessResponses() async throws {
+        let hub = try sampleHub()
+        let d = defaults()
+        let transport: PlanBYOALink.Transport = { _ in
+            (200, Data(#"{"linked":true,"scope":"read","keyId":"abcd1234"}"#.utf8))
+        }
+        for (scope, id) in [(AssistantKeyScope.write, "abcd1234"), (.read, "deadbeef")] {
+            do {
+                _ = try await PlanBYOALink.deposit(hub: hub, token: UUID().uuidString, scope: scope,
+                    keyID: id, expires: nil, transport: transport)
+                XCTFail("위임 대상과 다른 응답")
+            } catch PlanBYOALink.Failure.invalidResponse {}
+        }
+        do {
+            _ = try await PlanBYOALink.unlink(hub: hub, keyID: "abcd1234", defaults: d, transport: transport,
+                revoke: { _ in XCTFail("서버 해제 실패"); return false })
+            XCTFail("연결이 남아 있다")
+        } catch PlanBYOALink.Failure.invalidResponse {}
     }
 
     func testManagerValidatedRestoreChecksMatchingHostAndExpiry() async throws {

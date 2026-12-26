@@ -1,7 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// 공유 시트 「BOKKI Plan에 넣기」(FLT1119A01). 항공사 문자·알림톡 글, 링크, 탑승권(.pkpass)을 받아 App Group 보관함에 두고 끝낸다.
+/// 공유 시트 「BOKKI Plan에 넣기」(FLT1119A01). 글과 링크를 받아 App Group 보관함에 두고 끝낸다.
 /// 읽기와 일정 반영은 앱이 열릴 때 한다. 이 확장은 네트워크를 쓰지 않고, 받은 글을 화면에 그대로 보이지 않는다(이름·예약번호가 들 수 있다).
 final class ShareViewController: UIViewController {
     private let titleLabel = UILabel()
@@ -14,7 +14,7 @@ final class ShareViewController: UIViewController {
         view.backgroundColor = .systemBackground
         titleLabel.text = "BOKKI Plan"
         titleLabel.font = .preferredFont(forTextStyle: .headline)
-        messageLabel.text = isKorean ? "받은 항공 알림을 BOKKI Plan에 넣을까요? 앱을 열면 여행의 항공편 카드에 붙여요." : "Add this flight notice to BOKKI Plan? It attaches to the trip's flight card when you open the app."
+        messageLabel.text = isKorean ? "공유한 글을 BOKKI Plan에 넣을까요? 앱을 열면 처리해요." : "Add this text to BOKKI Plan? It will be processed when you open the app."
         messageLabel.font = .preferredFont(forTextStyle: .body)
         messageLabel.numberOfLines = 0
         messageLabel.textAlignment = .center
@@ -47,22 +47,21 @@ final class ShareViewController: UIViewController {
         Task { @MainActor in
             let stored = await collect()
             messageLabel.text = stored
-                ? (isKorean ? "넣었어요. BOKKI Plan을 열면 붙여요." : "Added. It will attach when you open BOKKI Plan.")
-                : (isKorean ? "읽을 수 있는 글이나 탑승권이 없어요." : "Nothing readable to add.")
+                ? (isKorean ? "보관함에 넣었어요." : "Added to the inbox.")
+                : (isKorean ? "읽을 수 있는 글이나 링크가 없어요." : "Nothing readable to add.")
             try? await Task.sleep(nanoseconds: 900_000_000)
             extensionContext?.completeRequest(returningItems: nil)
         }
     }
 
-    /// 공유된 글·링크·탑승권을 보관함에 둔다. 하나라도 두었으면 true.
+    /// 공유된 글·링크를 보관함에 둔다. 하나라도 두었으면 true.
     private func collect() async -> Bool {
         var stored = false
         for item in (extensionContext?.inputItems as? [NSExtensionItem]) ?? [] {
             if let attributed = item.attributedContentText?.string, FlightShareStore.enqueue(text: attributed) { stored = true }
             for provider in item.attachments ?? [] {
-                if provider.hasItemConformingToTypeIdentifier("com.apple.pkpass"), let data = await loadData(provider, type: "com.apple.pkpass"), FlightShareStore.enqueue(passData: data) {
-                    stored = true
-                } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier), let text = await loadString(provider, type: UTType.plainText.identifier), FlightShareStore.enqueue(text: text) {
+                if provider.hasItemConformingToTypeIdentifier("com.apple.pkpass") { continue }
+                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier), let text = await loadString(provider, type: UTType.plainText.identifier), FlightShareStore.enqueue(text: text) {
                     stored = true
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier), let text = await loadString(provider, type: UTType.url.identifier), FlightShareStore.enqueue(text: text) {
                     stored = true
@@ -78,12 +77,6 @@ final class ShareViewController: UIViewController {
             provider.loadItem(forTypeIdentifier: type, options: nil) { value, _ in
                 continuation.resume(returning: FlightShareStore.sharedText(from: value))
             }
-        }
-    }
-
-    private func loadData(_ provider: NSItemProvider, type: String) async -> Data? {
-        await withCheckedContinuation { continuation in
-            provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in continuation.resume(returning: data) }
         }
     }
 }

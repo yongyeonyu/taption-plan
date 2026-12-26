@@ -1118,22 +1118,6 @@ struct MapHomeTimeSidebar: View {
         isHandleDragging || viewportDragStartMinute != nil
     }
 
-    private func draggedState(
-        base: MapHomeTimeSidebarNLEState,
-        translation: CGFloat,
-        trackHeight: CGFloat,
-        maxMinute: Int,
-        sensitivity: CGFloat
-    ) -> MapHomeTimeSidebarNLEState {
-        MapHomeTimeSidebarDragProjection.state(
-            from: base,
-            translation: translation,
-            trackHeight: trackHeight,
-            maxMinute: maxMinute,
-            sensitivity: sensitivity
-        )
-    }
-
     private var nleState: MapHomeTimeSidebarNLEState {
         MapHomeTimeSidebarNLEState(
             selectedMinute: selectedMinute,

@@ -9,6 +9,55 @@ final class TaptionPlanSmokeUITests: XCTestCase {
 
     #if targetEnvironment(simulator)
     @MainActor
+    func testUserLocationIconSaveCancelAndReset() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-locationSheetPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let apartment = app.buttons["place.icon.building.2.fill"]
+        let cafe = app.buttons["place.icon.cup.and.saucer.fill"]
+        let edit = app.buttons["위치 편집"]
+        let reset = app.buttons["place.icon.reset"]
+        XCTAssertTrue(apartment.waitForExistence(timeout: 15))
+        apartment.tap()
+        XCTAssertTrue(apartment.isSelected)
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "사용자 위치 아이콘 선택"
+        preview.lifetime = .keepAlways
+        add(preview)
+        app.buttons["저장"].tap()
+        edit.tap()
+        XCTAssertTrue(apartment.isSelected)
+        cafe.tap()
+        XCTAssertTrue(cafe.isSelected)
+        app.buttons["취소"].tap()
+        edit.tap()
+        XCTAssertTrue(apartment.isSelected)
+        reset.tap()
+        app.buttons["저장"].tap()
+        edit.tap()
+        XCTAssertFalse(apartment.isSelected)
+        XCTAssertFalse(reset.exists)
+    }
+
+    @MainActor
+    func testPlanLinkPasswordAndCancel() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-planLinkPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let link = app.buttons["Plan 도구 위임 연결"].firstMatch
+        for _ in 0..<2 {
+            XCTAssertTrue(link.waitForExistence(timeout: 15))
+            link.tap()
+            let password = app.navigationBars["앱 비밀번호"]
+            XCTAssertTrue(password.waitForExistence(timeout: 5))
+            XCTAssertFalse(password.waitForNonExistence(timeout: 4))
+            password.buttons["취소"].tap()
+            XCTAssertTrue(password.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["AI 연결"].exists)
+        }
+    }
+
+    @MainActor
     func testSecurityCloseAndReopen() {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments = ["-securityPreview", "-AppleLanguages", "(ko)"]

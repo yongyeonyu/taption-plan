@@ -58,7 +58,10 @@ public enum DayMetrics {
     public static func distanceByMode(_ segments: [ClassifiedSegment], in day: ClassifierInterval) -> [TransportMode: Double] {
         segments.reduce(into: [:]) { result, segment in
             guard segment.distanceMeters.isFinite, segment.distanceMeters > 0 else { return }
-            let fraction = segment.interval.duration > 0 ? segment.interval.overlap(with: day) / segment.interval.duration : 1
+            let interval = segment.interval
+            let fraction = interval.duration > 0
+                ? interval.overlap(with: day) / interval.duration
+                : (day.start <= interval.start && interval.start < day.end ? 1 : 0)
             guard fraction > 0 else { return }
             result[segment.mode, default: 0] += segment.distanceMeters * min(1, fraction)
         }

@@ -1,5 +1,5 @@
 {
- "ui": 6259,
+ "ui": 6276,
  "catalog": 509,
  "unread": [
   {
@@ -334,13 +334,13 @@
   },
   {
    "file": "TaptionPlan/UI/AssistantConverseView.swift",
-   "line": 285,
+   "line": 293,
    "ko": "$0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/AssistantConverseView.swift",
-   "line": 299,
+   "line": 307,
    "ko": "_ target: AssistantCalendarTarget",
    "en": "_ language: MapHomeLanguage"
   },
@@ -526,67 +526,67 @@
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 149,
+   "line": 151,
    "ko": "rollup.amountKRW",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 171,
+   "line": 173,
    "ko": "summary.tripCosts[trip.id] ?? 0",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 291,
+   "line": 293,
    "ko": "left",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 304,
+   "line": 306,
    "ko": "net",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 312,
+   "line": 314,
    "ko": "value",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 386,
+   "line": 388,
    "ko": "entry.amount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 392,
+   "line": 394,
    "ko": "krw",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 570,
+   "line": 572,
    "ko": "net + discount",
    "en": "entry.currency"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 851,
+   "line": 853,
    "ko": "krw",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 299,
+   "line": 301,
    "ko": "summary.tripSpent",
    "en": "language"
   },
   {
    "file": "TaptionPlan/UI/LedgerSheet.swift",
-   "line": 298,
+   "line": 300,
    "ko": "summary.tripSpent",
    "en": "language"
   },
@@ -868,13 +868,13 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeApplePlaybackMath.swift",
-   "line": 401,
+   "line": 402,
    "ko": "at date: Date",
    "en": "[TravelSegment]"
   },
   {
    "file": "TaptionPlan/UI/MapHomeApplePlaybackMath.swift",
-   "line": 428,
+   "line": 429,
    "ko": "for segment: TravelSegment",
    "en": "UserDefaults = .standard"
   },
@@ -970,37 +970,37 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeLocationSheets.swift",
-   "line": 48,
+   "line": 50,
    "ko": "transitLocation.kind.title",
    "en": "transitLocation.kind.englishTitle"
   },
   {
    "file": "TaptionPlan/UI/MapHomeLocationSheets.swift",
-   "line": 280,
+   "line": 387,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeLocationSheets.swift",
-   "line": 307,
+   "line": 414,
    "ko": "destination.koreanName",
    "en": "destination.englishName"
   },
   {
    "file": "TaptionPlan/UI/MapHomeLocationSheets.swift",
-   "line": 343,
+   "line": 450,
    "ko": "kind.title",
    "en": "kind.englishTitle"
   },
   {
    "file": "TaptionPlan/UI/MapHomeMapAnnotations.swift",
-   "line": 132,
+   "line": 142,
    "ko": "FloorLabel.korean(floor ?? 1)",
    "en": "FloorLabel.english(floor ?? 1)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeMapAnnotations.swift",
-   "line": 142,
+   "line": 152,
    "ko": "FloorLabel.korean(floor ?? 1)",
    "en": "FloorLabel.english(floor ?? 1)"
   },
@@ -1066,19 +1066,19 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 978,
+   "line": 971,
    "ko": "destination.koreanName",
    "en": "destination.englishName"
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 986,
+   "line": 979,
    "ko": "FloorLabel.korean(place.floor ?? 1)",
    "en": "FloorLabel.english(place.floor ?? 1)"
   },
   {
    "file": "TaptionPlan/UI/MapHomeSettingsSheets.swift",
-   "line": 1035,
+   "line": 1028,
    "ko": "FloorLabel.korean(floor)",
    "en": "FloorLabel.english(floor)"
   },
@@ -1090,13 +1090,13 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeStickerPicker.swift",
-   "line": 100,
+   "line": 101,
    "ko": "$0.koreanName",
    "en": "$0.englishName"
   },
   {
    "file": "TaptionPlan/UI/MapHomeStickerPicker.swift",
-   "line": 219,
+   "line": 220,
    "ko": "entry.koreanName",
    "en": "entry.englishName"
   },
@@ -1150,13 +1150,13 @@
   },
   {
    "file": "TaptionPlan/UI/MapHomeView+Menu.swift",
-   "line": 1078,
+   "line": 1080,
    "ko": "strength.koreanLabel",
    "en": "strength.englishLabel"
   },
   {
    "file": "TaptionPlan/UI/MapHomeView+Menu.swift",
-   "line": 1086,
+   "line": 1088,
    "ko": "fogStrength.koreanLabel",
    "en": "fogStrength.englishLabel"
   },
@@ -1366,19 +1366,13 @@
   },
   {
    "file": "TaptionPlanWidget/SensorCollectionLiveActivity.swift",
-   "line": 143,
-   "ko": "state.isExternalSample",
-   "en": "state.latestHeartRate"
-  },
-  {
-   "file": "TaptionPlanWidget/SensorCollectionLiveActivity.swift",
-   "line": 192,
+   "line": 146,
    "ko": "context.state.isExternalSample",
    "en": "context.state.latestHeartRate"
   },
   {
    "file": "TaptionPlanWidget/SensorCollectionLiveActivity.swift",
-   "line": 281,
+   "line": 220,
    "ko": "base",
    "en": "rate"
   }

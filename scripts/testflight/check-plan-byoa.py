@@ -15,6 +15,11 @@ def check(info, signed, profile):
                   all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", part)
                       for part in host.split(".")))
     app_id = signed.get("application-identifier")
+    # 프로파일은 허용 환경 목록일 수 있다. 앱 서명 자체는 반드시 단일 production 값이다.
+    environments = profile.get(ATTEST)
+    allows_production = environments == "production" or (
+        isinstance(environments, list) and "production" in environments
+    )
     return {
         "Plan 번들": info.get("CFBundleIdentifier") == "com.taption.plan",
         "기기 연결 활성화": info.get("PlanBYOADeviceEnabled") is True,
@@ -22,7 +27,7 @@ def check(info, signed, profile):
         "앱과 프로파일 식별자 일치": isinstance(app_id, str) and app_id.endswith(".com.taption.plan")
             and app_id == profile.get("application-identifier"),
         "앱 운영 App Attest": signed.get(ATTEST) == "production",
-        "프로파일 운영 App Attest": profile.get(ATTEST) == "production",
+        "프로파일 운영 App Attest": allows_production,
     }
 
 

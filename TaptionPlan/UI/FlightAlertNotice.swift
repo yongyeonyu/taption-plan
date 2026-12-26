@@ -26,15 +26,15 @@ struct FlightAlertNotice: View {
         // 알림 글이 없을 때도 확인 창이 붙을 자리가 있어야 한다(빈 Group에 붙인 창은 뜨지 않았다).
         ZStack {
             Color.clear.frame(height: 0)
-            if let message = center.message {
+            if let message = center.message, TravelFeature.isEnabled || !center.hasRideReview {
                 HStack(spacing: 10) {
-                    Image(systemName: "airplane").foregroundStyle(Color.tpInk)
+                    Image(systemName: TravelFeature.isEnabled ? "airplane" : "tray").foregroundStyle(Color.tpInk)
                     Text(message)
                         .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .semibold))
                         .foregroundStyle(Color.tpInk)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    if center.hasRideReview {
+                    if TravelFeature.isEnabled, center.hasRideReview {
                         Button(language.text("확인", "Review")) {
                             pendingRides = FlightInbox.pending().filter {
                                 $0.needsRideReview == true && Date.now.timeIntervalSince($0.at) < FlightInbox.lifetime
@@ -62,7 +62,7 @@ struct FlightAlertNotice: View {
         }
         .confirmationDialog(
             language.text("어느 카드에 붙일까요?", "Which card should this go to?"),
-            isPresented: Binding(get: { center.confirmation != nil }, set: { if !$0 { center.confirmation = nil } }),
+            isPresented: Binding(get: { TravelFeature.isEnabled && center.confirmation != nil }, set: { if !$0 { center.confirmation = nil } }),
             titleVisibility: .visible, presenting: center.confirmation
         ) { request in
             ForEach(request.candidates) { candidate in
@@ -140,7 +140,7 @@ struct FlightAlertNotice: View {
     private var draftDialogHost: some View {
         Color.clear.confirmationDialog(
             language.text("항공권 결제를 일정에 넣을까요?", "Add this flight payment to your plan?"),
-            isPresented: Binding(get: { center.draft != nil }, set: { if !$0 { center.draft = nil } }),
+            isPresented: Binding(get: { TravelFeature.isEnabled && center.draft != nil }, set: { if !$0 { center.draft = nil } }),
             titleVisibility: .visible, presenting: center.draft
         ) { draft in
             Button(language.text("항공편 고르기", "Pick the flight")) { pick(draft) }

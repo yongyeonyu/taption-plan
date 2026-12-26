@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import TaptionPlan
 import TaptionPlanCore
 import TaptionPlanStore
@@ -54,6 +55,67 @@ final class PlanSpotTests: XCTestCase {
     }
 
     // MARK: 저장소·백업·동기화
+
+    func testCustomLocationIconCatalogAndLegacyFallback() throws {
+        let symbols = CustomPlaceIcon.allCases.map(\.rawValue)
+        XCTAssertEqual(symbols.count, 20)
+        XCTAssertEqual(Set(symbols).count, 20)
+        for symbol in symbols { XCTAssertNotNil(UIImage(systemName: symbol), symbol) }
+
+        for json in [#"{"kind":"custom","name":"예전 위치"}"#,
+                     #"{"kind":"custom","name":"새 위치","customIcon":"unknown"}"#] {
+            let place = try JSONDecoder().decode(FrequentPlace.self, from: Data(json.utf8))
+            XCTAssertNil(place.displayedIcon)
+            XCTAssertEqual(place.locationSymbol, FrequentPlaceKind.custom.systemImage)
+            XCTAssertFalse(String(decoding: try JSONEncoder().encode(place), as: UTF8.self).contains("customIcon"))
+        }
+        for kind in FrequentPlaceKind.allCases where kind != .custom {
+            var place = FrequentPlace(kind: kind)
+            place.customIcon = .cafe
+            XCTAssertNil(place.displayedIcon)
+            XCTAssertEqual(place.locationSymbol, kind.systemImage)
+        }
+    }
+
+    func testCustomLocationIconAndNameEditingPreserveOtherFields() throws {
+        let original = FrequentPlace(kind: .custom, name: "예시", floor: 3, radiusMeters: 140,
+                                     minimumDwellMinutes: 7, isAutomaticRecordingEnabled: false)
+        let model = AppModel(repository: InMemoryPlanRepository(), cloudSyncService: nil)
+        model.snapshot.settings.frequentPlaces = [original]
+        func current() throws -> FrequentPlace {
+            try XCTUnwrap(model.settings.frequentPlaces.first { $0.id == original.id })
+        }
+        model.updateFrequentPlaceLabel(original.id, name: " ", icon: .heart)
+        XCTAssertEqual(try current(), original)
+        model.updateFrequentPlaceLabel(original.id, name: original.name, icon: .cafe)
+        var expected = original
+        expected.customIcon = .cafe
+        expected.updatedAt = try current().updatedAt
+        XCTAssertEqual(try current(), expected)
+        model.renameFrequentPlace(original.id, name: "  새 이름  ")
+        XCTAssertEqual(try current().name, "새 이름")
+        XCTAssertEqual(try current().customIcon, .cafe)
+        model.updateFrequentPlaceLabel(original.id, name: "새 이름", icon: nil)
+        XCTAssertNil(try current().customIcon)
+    }
+
+    func testCustomLocationIconPersistsInSQLiteAndCanBeCleared() async throws {
+        let store = try TaptionStoreV2(url: try makeDirectory().appendingPathComponent("icons.sqlite"))
+        let repository = TaptionStoreRepository(store: store)
+        var snapshot = TaptionDataSnapshot.empty
+        var place = FrequentPlace(kind: .custom, name: "샘플", createdAt: base, updatedAt: base)
+        for icon in [CustomPlaceIcon.apartment, .park, nil] {
+            place.customIcon = icon
+            place.updatedAt.addTimeInterval(1)
+            snapshot.updatedAt = place.updatedAt
+            snapshot.settings.frequentPlaces = [place]
+            try await repository.save(snapshot)
+            let loaded = try await TaptionStoreRepository(store: store).load()
+            let saved = try XCTUnwrap(loaded.settings.frequentPlaces.first { $0.id == place.id })
+            XCTAssertEqual(saved.customIcon, icon)
+            XCTAssertEqual(saved.locationSymbol, icon?.rawValue ?? FrequentPlaceKind.custom.systemImage)
+        }
+    }
 
     func testStoreRoundTripKeepsPlaceAndSpendAndLeavesLegacyRowsUntouched() async throws {
         let store = try TaptionStoreV2(url: try makeDirectory().appendingPathComponent("taption.sqlite"))
@@ -115,6 +177,9 @@ final class PlanSpotTests: XCTestCase {
         snapshot.updatedAt = base
         let dinner = plan()
         snapshot.plans = [dinner]
+        var custom = FrequentPlace(kind: .custom, name: "예시 위치", createdAt: base, updatedAt: base)
+        custom.customIcon = .library
+        snapshot.settings.frequentPlaces.append(custom)
         try await TaptionStoreRepository(store: source).save(snapshot)
         let legacyID = UUID()
         try await source.upsertRecords([TaptionStoreRecord(
@@ -133,13 +198,19 @@ final class PlanSpotTests: XCTestCase {
             configuration.temporaryDirectory = temporary
             var writing = configuration
             writing.formatVersion = version
-            let written = try await TaptionBackupEngine(store: source, destination: destination, calendar: calendar, configuration: writing)
-                .backup(month: month, password: "482915", now: base.addingTimeInterval(86_400))
+            let password = String(Int.random(in: 100_000...999_999))
+            let writer = TaptionBackupEngine(store: source, destination: destination, calendar: calendar, configuration: writing)
+            let written = try await writer.backup(month: month, password: password, now: base.addingTimeInterval(86_400))
             XCTAssertEqual(written.header?.version, version)
+            let settings = try await writer.backupSettings(password: password, now: base.addingTimeInterval(86_400))
+            XCTAssertEqual(settings.header?.version, version)
 
             let target = try TaptionStoreV2(url: root.appendingPathComponent("target-\(version).sqlite"), calendar: calendar)
-            _ = try await TaptionBackupEngine(store: target, destination: destination, calendar: calendar, configuration: configuration)
-                .restore(month: month, password: "482915")
+            let reader = TaptionBackupEngine(store: target, destination: destination, calendar: calendar, configuration: configuration)
+            _ = try await reader.restore(month: month, password: password)
+            _ = try await reader.restoreSettings(password: password)
+            let restoredSettings = try await TaptionStoreRepository(store: target).load().settings
+            XCTAssertEqual(restoredSettings.frequentPlaces.first { $0.id == custom.id }?.customIcon, .library)
             let rows = Dictionary(uniqueKeysWithValues: try await target.records(kind: "plan").map { ($0.id, $0.body) })
             XCTAssertEqual(rows["\(legacyID)"], legacyBody(legacyID), "v\(version): 예전 행은 바이트 그대로")
             let decoder = JSONDecoder()
@@ -234,6 +305,22 @@ final class PlanSpotTests: XCTestCase {
         XCTAssertEqual(card.end, dinner.span.end)
         XCTAssertTrue(card.checklist.isEmpty)
         XCTAssertNil(card.tripBudgetKRW)
+    }
+
+    func testArrivalNotesStayWithTheirPlanAndKeepCreationOrder() {
+        let first = plan("첫 일정")
+        let second = plan("둘째 일정")
+        let empty = plan("빈 메모")
+        func memo(_ id: UUID?, _ text: String, _ minute: Double) -> ActionMemo {
+            ActionMemo(planID: id, kind: .idea, text: text, createdAt: at(minute), updatedAt: base)
+        }
+        let result = ArrivalDetector.planCandidates(plans: [first, second, empty], memos: [
+            memo(first.id, "나중", 2), memo(second.id, " 다른 일정 ", 1),
+            memo(nil, "독립 메모", 0), memo(first.id, " 먼저 ", 1),
+            memo(first.id, "같은 시각", 1), memo(empty.id, " \n ", 0)
+        ], pinned: [])
+        XCTAssertEqual(result.map(\.stopID), [first.id, second.id, empty.id])
+        XCTAssertEqual(result.map(\.note), ["먼저\n같은 시각\n나중", "다른 일정", nil])
     }
 
     func testRoutinesSkippedPlansAndPlansWithATravelPinAreNotDoubled() {

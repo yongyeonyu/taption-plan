@@ -81,3 +81,28 @@ struct BackupPasswordForgotView: View {
         }
     }
 }
+
+extension MapHomeSecuritySheet {
+    /// 옛 백업은 현재 앱 PIN과 자릿수가 다를 수 있다. 입력 중에는 보관된 PIN으로 대체하지 않는다.
+    static func passwordForListing(restore: String, backup: String, pinDigits: Int) -> String? {
+        if !restore.isEmpty { return BackupPasswordVault.isStorable(restore) ? restore : nil }
+        return PlanPINVerifier.isValid(backup, digits: pinDigits) ? backup : nil
+    }
+
+    static func waitForRestoreInput(_ digits: String) async -> Bool {
+        // 6자리 입력 중 4자리로 먼저 목록을 열지 않는다.
+        if digits.count == PlanPINVerifier.legacyDigits {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        return !Task.isCancelled
+    }
+
+    func icon(for kind: PlanBackupItem.Kind) -> String {
+        switch kind {
+        case .done: "checkmark.circle.fill"
+        case .unchanged: "equal.circle.fill"
+        case .rejected: "exclamationmark.triangle.fill"
+        case .skipped: "minus.circle.fill"
+        }
+    }
+}

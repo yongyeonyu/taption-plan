@@ -126,6 +126,7 @@ extension MapHomeAppleAnnotationKind {
 extension MapHomePlaceAnnotation {
     fileprivate func combineContent(into hasher: inout Hasher) {
         hasher.combine(id); hasher.combine(name); hasher.combine(floor); hasher.combine(destination)
+        hasher.combine(customIcon)
         hasher.combine(growthLevel); hasher.combine(isLeapDay); hasher.combine(growthStatus)
         hasher.combine(isGrowthQualifiedToday); hasher.combine(growthStreak); hasher.combine(pendingWeeklyRewards)
         hasher.combine(isCatAtHome); hasher.combine(catAction); hasher.combine(equippedAccessoryID)

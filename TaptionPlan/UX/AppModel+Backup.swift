@@ -83,9 +83,17 @@ extension AppModel {
 
     /// 진행 중 편집이 저장소에 반영된 뒤에 백업·복원이 시작되게 한다.
     private func flushPendingWrites() async throws {
-        _ = await persist()
-        _ = await repositoryWriteTask?.result
+        guard await persist() else { throw TaptionBackupError.pendingLocalChanges }
+        try await waitForPendingRepositoryWrite()
         try await bubbleBackup?.flush()
+        try Task.checkCancellation()
+    }
+
+    func waitForPendingRepositoryWrite() async throws {
+        if let write = repositoryWriteTask, try await !write.value {
+            throw TaptionBackupError.pendingLocalChanges
+        }
+        try Task.checkCancellation()
     }
 
     /// 지금 백업: 사용자가 입력한 비밀번호로 로컬 데이터가 있는 모든 달과 설정 파일을 iCloud Drive에 올린다.
@@ -106,19 +114,18 @@ extension AppModel {
                 Task { @MainActor in self?.updateBackupProgress(completed: completed, total: total) }
             }
             let items = results.map(PlanBackupPresenter.item(for:))
-            if items.contains(where: { $0.kind == .done || $0.kind == .unchanged }) {
+            let rejected = items.filter { $0.kind == .rejected }.count
+            if rejected == 0, items.contains(where: { $0.kind == .done || $0.kind == .unchanged }) {
                 securityService?.recordSuccessfulBackup(at: now)
             }
             let written = items.filter { $0.kind == .done }.count
-            let rejected = items.filter { $0.kind == .rejected }.count
             report = PlanBackupReport(
                 operation: .backup, finishedAt: now, items: items, failure: nil,
-                summary: AppLanguagePreference.text(
-                    korean: "백업 완료: 올림 \(written)개, 거부됨 \(rejected)개",
-                    english: "Backup finished: \(written) uploaded, \(rejected) rejected"
-                )
+                summary: rejected == 0
+                    ? AppLanguagePreference.text(korean: "백업 완료 · 올림 \(written)개", english: "Backup complete · \(written) uploaded")
+                    : AppLanguagePreference.text(korean: "백업 미완료 · \(rejected)개를 백업하지 못했습니다.", english: "Backup incomplete · \(rejected) files were not backed up.")
             )
-            logger.finishOperation(operation, outcome: "success", fields: [
+            logger.finishOperation(operation, outcome: report.succeeded ? "success" : "failure", fields: [
                 "written": String(written), "rejected": String(rejected), "files": String(items.count),
             ])
         } catch {
@@ -130,7 +137,7 @@ extension AppModel {
             logger.finishOperation(operation, outcome: "failure", error: error)
         }
         endBackupOperation(report)
-        let outcome: PlanAnalytics.Outcome = report.failure == nil && !report.items.contains(where: { $0.kind == .rejected }) ? .ok : .fail
+        let outcome: PlanAnalytics.Outcome = report.succeeded ? .ok : .fail
         PlanAnalytics.feature(.backup, "export", outcome)
         PlanAnalytics.perf("backup_export", milliseconds: max(0, Int(Date.now.timeIntervalSince(started) * 1_000)), outcome: outcome)
         await refreshBackupListings(password: password)
@@ -632,13 +639,12 @@ extension AppModel {
                 )
             )
         }
-        TaptionDiagnosticsLog.removeItemIfPresent(
-            "delete_all_export_temp",
-            at: FileManager.default.temporaryDirectory.appendingPathComponent(
-                "TaptionPlanExport",
-                isDirectory: true
+        for folder in ["TaptionPlanExport", "TaptionPlanGPXExport"] {
+            TaptionDiagnosticsLog.removeItemIfPresent(
+                "delete_all_export_temp",
+                at: FileManager.default.temporaryDirectory.appendingPathComponent(folder, isDirectory: true)
             )
-        )
+        }
         return deletionFailures
     }
 

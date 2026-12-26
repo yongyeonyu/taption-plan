@@ -275,11 +275,7 @@ enum MapHomeSalaryPolicy {
         return (low + high) / 2
     }
 
-    /// 입력 기준과 무관하게 세전 월급·세후 월급.
-    static func monthlyGross(_ settings: Settings) -> Double {
-        settings.isNetInput && !settings.entersAmountDirectly ? grossFromNetMonthly(inputMonthly(settings)) : inputMonthly(settings)
-    }
-
+    /// 입력 기준과 무관하게 세후 월급.
     static func monthlyNet(_ settings: Settings) -> Double {
         settings.isNetInput || settings.entersAmountDirectly ? inputMonthly(settings) : MapHomeKoreanNetPay.monthly(gross: inputMonthly(settings)).net
     }

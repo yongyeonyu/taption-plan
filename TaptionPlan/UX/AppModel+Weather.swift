@@ -581,8 +581,4 @@ extension AppModel {
         guard next.recordFailure(kind, at: date) else { return }
         weatherStatus = next
     }
-
-    private func coalesceWeatherSnapshot() {
-        snapshot.weather = WeatherTimelineEngine.coalesced(snapshot.weather)
-    }
 }

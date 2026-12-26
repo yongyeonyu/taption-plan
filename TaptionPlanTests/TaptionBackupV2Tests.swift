@@ -1492,8 +1492,8 @@ final class TaptionBackupV2Tests: XCTestCase {
             probe.record(parent: staging.deletingLastPathComponent().standardizedFileURL.path, names: names)
         })
         try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
-        let old = backups.appendingPathComponent(".2026-08.taptionbackup.uploading-OLD")
-        let recent = backups.appendingPathComponent(".2026-08.taptionbackup.uploading-RECENT")
+        let old = backups.appendingPathComponent(".2026-08.taptionbackup.uploading-\(UUID().uuidString)")
+        let recent = backups.appendingPathComponent(".2026-08.taptionbackup.uploading-\(UUID().uuidString)")
         try Data("x".utf8).write(to: old)
         try Data("y".utf8).write(to: recent)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-7_200)], ofItemAtPath: old.path)
@@ -1508,6 +1508,38 @@ final class TaptionBackupV2Tests: XCTestCase {
         XCTAssertFalse(observed.names.contains { $0.contains("2026-10") && $0.contains("uploading") }, "\(observed.names)")
         XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "오래된 업로드 임시 파일은 치운다")
         XCTAssertTrue(FileManager.default.fileExists(atPath: recent.path), "최근 것은 다른 기기가 올리는 중일 수 있어 둔다")
+    }
+
+    func testUploadCleanupAndBackupDeletionPreserveDirectories() async throws {
+        let harness = try makeHarness()
+        let root = harness.backupDirectory
+        let manager = FileManager.default
+        let upload = root.appendingPathComponent(".2026-08.taptionbackup.uploading-\(UUID().uuidString)", isDirectory: true)
+        let backup = root.appendingPathComponent("2026-09.taptionbackup", isDirectory: true)
+        let unrelated = root.appendingPathComponent(".notes.uploading-\(UUID().uuidString)")
+        for directory in [upload, backup] {
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data("keep".utf8).write(to: directory.appendingPathComponent("marker"))
+        }
+        try Data("keep".utf8).write(to: unrelated)
+        for item in [upload, unrelated] {
+            try manager.setAttributes([.modificationDate: Date().addingTimeInterval(-7_200)], ofItemAtPath: item.path)
+        }
+
+        let destination = TaptionLocalFolderBackupDestination(directory: root)
+        await destination.cleanupStaleUploads()
+        let listed = try await destination.list()
+        XCTAssertTrue(listed.isEmpty)
+        do {
+            try await destination.remove(name: backup.lastPathComponent)
+            XCTFail("폴더 삭제 요청은 거부해야 한다")
+        } catch {
+            XCTAssertTrue(manager.fileExists(atPath: backup.path))
+        }
+        for directory in [upload, backup] {
+            XCTAssertTrue(manager.fileExists(atPath: directory.appendingPathComponent("marker").path))
+        }
+        XCTAssertTrue(manager.fileExists(atPath: unrelated.path))
     }
 
     // B6/B7: KDF 반복 횟수와 프레임 크기 상한.
@@ -2040,6 +2072,13 @@ final class TaptionBackupV2Tests: XCTestCase {
         try await staging.store.upsertRecords([memo, record("p-main", kind: "plan", start: date(2026, 10, 4, 9), ord: 1)])
         await staging.store.close()
         try await target.store.setMeta(TaptionRestoreStaging.pendingMemoKey, staging.directory.lastPathComponent)
+        do {
+            _ = try await engine(target).backupSettings(password: password)
+            XCTFail("이전 복원의 메모가 남아 있는 동안에는 새 백업을 시작하지 않는다")
+        } catch TaptionBackupError.pendingMemoRestore {}
+        let retained = try await target.store.meta(TaptionRestoreStaging.pendingMemoKey)
+        XCTAssertEqual(retained, staging.directory.lastPathComponent)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staging.directory.path))
         let stale = TaptionRestoreStaging.root(of: target.store).appendingPathComponent("stale-run", isDirectory: true)
         try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
         try Data("x".utf8).write(to: stale.appendingPathComponent("staging.sqlite"))

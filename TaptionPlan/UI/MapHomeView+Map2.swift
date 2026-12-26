@@ -18,7 +18,7 @@ extension MapHomeView {
             }
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: place.kind.systemImage)
+                Image(systemName: place.locationSymbol)
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
                     .foregroundStyle(
                         MapHomeLocationDestination(placeKind: place.kind)?.tint
@@ -97,6 +97,7 @@ extension MapHomeView {
                 catAction: displayedStickmanAction,
                 equippedAccessoryID: homeGrowthHistory.season.equippedAccessory,
                 coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
+                customIcon: place.displayedIcon,
                 weatherBadge: destination == .home ? homeWeather : nil,
                 homeSky: destination == .home ? MapHomeHomeSkyInput(
                     coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),

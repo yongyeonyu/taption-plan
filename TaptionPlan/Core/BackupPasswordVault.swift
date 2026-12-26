@@ -5,7 +5,14 @@ import Security
 protocol BackupPasswordStore: AnyObject {
     func read() throws -> String?
     func write(_ password: String) throws
+    func insertIfMissing(_ password: String) throws
     func delete() throws
+}
+
+extension BackupPasswordStore {
+    func insertIfMissing(_ password: String) throws {
+        if try read() == nil { try write(password) }
+    }
 }
 
 struct BackupPasswordStoreError: Error, Equatable {
@@ -42,11 +49,24 @@ final class KeychainBackupPasswordStore: BackupPasswordStore {
         return (result as? Data).flatMap { String(data: $0, encoding: .utf8) }
     }
 
-    func write(_ password: String) throws {
-        let attributes: [String: Any] = [
+    private func attributes(for password: String) -> [String: Any] {
+        [
             kSecValueData as String: Data(password.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
         ]
+    }
+
+    /// 다른 기기에서 동기화된 값은 갱신하지 않는다. 조회와 등록 사이에 도착한 값도 보존한다.
+    func insertIfMissing(_ password: String) throws {
+        let item = query.merging(attributes(for: password)) { _, new in new }
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess || status == errSecDuplicateItem else {
+            throw BackupPasswordStoreError(status: status)
+        }
+    }
+
+    func write(_ password: String) throws {
+        let attributes = attributes(for: password)
         var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
@@ -99,6 +119,11 @@ final class BackupPasswordVault {
         return (try? store.write(password)) != nil
     }
 
+    func saveIfMissing(_ password: String) {
+        guard Self.isStorable(password) else { return }
+        try? store.insertIfMissing(password)
+    }
+
     func clear() {
         try? store.delete()
     }
@@ -112,7 +137,7 @@ final class BackupPasswordVault {
         }
         if let stored { return .revealed(stored) }
         guard let value = fallback(), Self.isStorable(value) else { return .nothingStored }
-        save(value)
+        saveIfMissing(value)
         return .revealed(value)
     }
 }

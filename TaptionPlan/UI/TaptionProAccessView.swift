@@ -91,11 +91,11 @@ struct TaptionProAccessView: View {
                         )
                         featureRow(
                             "hourglass",
-                            language.text("구매 한 번에 모두 5,200회(약 1년)", "5,200 requests in total per purchase (about a year)")
+                            language.text("한 번 구매로 총 5,200회", "5,200 requests in total per purchase")
                         )
                         featureRow(
                             "gift.fill",
-                            language.text("앱 기능은 계속 무료", "All app features stay free")
+                            language.text("기록과 백업은 계속 무료", "Records and backups stay free")
                         )
                     }
                 }
@@ -167,12 +167,16 @@ struct TaptionProAccessView: View {
     }
 
     private var detail: String {
+        if controller.serverSyncPending {
+            return language.text("구매를 확인했어요. 서버 AI와 외부 AI 연결 권한을 확인하고 있어요. 연결되지 않으면 다시 시도해 주세요.",
+                                 "Your purchase is verified. We're checking access to server AI and external agents. Retry if access is still pending.")
+        }
         if !TaptionCommercePolicy.gatesAppAccess, controller.state != .loading {
             return controller.state == .purchased
                 ? language.text("서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.",
                                 "Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.")
-                : language.text("앱 기능은 무료로 그대로 쓸 수 있어요. Pro를 한 번 사면 서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요. 자동 갱신은 없어요.",
-                                "Every app feature stays free. Buy Pro once for up to 100 server AI requests a week, 5,200 in total per purchase, and external AI agents. No auto-renewal.")
+                : language.text("일상 기록, 가계부, 메모와 백업은 무료예요. Pro를 한 번 구매하면 외부 AI를 연결하고 서버 AI를 주 100회, 총 5,200회까지 쓸 수 있어요. 자동 갱신은 없어요.",
+                                "Daily records, expenses, notes and backups are free. Buy Pro once to connect external AI and use up to 100 server AI requests a week, 5,200 in total. No auto-renewal.")
         }
         return trialDetail
     }
@@ -247,7 +251,16 @@ struct TaptionProAccessView: View {
 
             if TaptionCommercePolicy.supportsPaidPurchase,
                !controller.hasPermanentAccess {
-                purchaseButton
+                if let price = controller.product?.displayPrice, !price.isEmpty {
+                    purchaseButton(price: price)
+                } else if controller.isLoadingProduct {
+                    ProgressView(language.text("가격 확인 중", "Checking price"))
+                } else {
+                    Button(language.text("가격 다시 불러오기", "Reload price")) {
+                        Task { await controller.loadProductIfNeeded() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
 
                 Button(language.text("구매 복원", "Restore purchase")) {
                     Task { await controller.restore() }
@@ -255,6 +268,11 @@ struct TaptionProAccessView: View {
                 .font(.tp(14, .semibold))
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.tpReferenceBlue)
+            } else if controller.serverSyncPending {
+                Button(language.text("서버 연결 다시 시도", "Retry server connection")) {
+                    Task { await controller.restore() }
+                }
+                .buttonStyle(.borderedProminent)
             } else if allowsDismiss {
                 Button(language.text("계속 사용", "Continue")) { dismiss() }
                     .font(.tp(17, TaptionWeight.heading))
@@ -276,12 +294,12 @@ struct TaptionProAccessView: View {
     }
 
     @ViewBuilder
-    private var purchaseButton: some View {
+    private func purchaseButton(price: String) -> some View {
         let button = Button {
             Task { await controller.purchase() }
         } label: {
             VStack(spacing: 3) {
-                Text(purchaseTitle)
+                Text(language.text("\(price)로 Pro 구매", "Buy Pro for \(price)"))
                     .font(.tp(16, TaptionWeight.heading))
                 Text(
                     language.text(
@@ -301,17 +319,6 @@ struct TaptionProAccessView: View {
         } else {
             button.buttonStyle(.bordered)
         }
-    }
-
-    private var purchaseTitle: String {
-        if let displayPrice = controller.product?.displayPrice {
-            return language.text(
-                "\(displayPrice)로 Pro 구매",
-                "Buy Pro for \(displayPrice)"
-            )
-        }
-        // 「영구」는 빼고 부른다. 서버 AI에 평생 횟수(5,200회)가 있어 이름과 어긋났다(대표 결정 DRL1213A05).
-        return language.text("Pro 구매", "Buy Pro")
     }
 
     @ViewBuilder

@@ -413,19 +413,6 @@ extension MapHomeView {
         }
     }
 
-    /// 할 일 목록 단추: 닫혀 있으면 확인할 것을 읽고 연다(있으면 「확인」 탭, 없으면 「전체」).
-    func toggleTodoPanel() {
-        if memoStackExpanded {
-            withAnimation(.snappy) { memoLedgerFilter = .today }
-            return
-        }
-        Task {
-            let items = await launchPromptQueue(includeRecentRides: true)
-            todoItems = items
-            withAnimation(.snappy) { memoLedgerFilter = items.isEmpty ? .memos : .check }
-        }
-    }
-
     /// 다른 곳(왼쪽 위 미리보기)에서 정한 탭으로 연다.
     func openTodoPanel(_ filter: LedgerMemoFilter) {
         memoLedgerFilter = filter
@@ -606,22 +593,17 @@ extension MapHomeView {
 
     /// AI 채팅의 「메모 작성」: 지금 위치(없으면 마지막으로 안 위치)·지금 시각으로 편집기 없이 바로 남긴다. 글은 나중에 고친다.
     /// `text`가 있으면 그 글로(미니 채팅의 「…메모해줘」, AIG1126A01 [5]), 없으면 시각만 적은 메모로 지금 위치·진행 중 활동에 남긴다.
-    func quickMapMemoHere(text: String? = nil) -> Bool {
-        guard let coordinate = currentCoordinate ?? lastKnownCoordinate else { return false }
+    func quickMapMemoHere(text: String?) async -> MapHomeAIMiniChat.MemoResult {
+        guard let coordinate = currentCoordinate ?? lastKnownCoordinate else { return .noLocation }
         let now = Date.now
         let point = GeoPoint(latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: 0, horizontalAccuracy: 0, verticalAccuracy: 0)
         let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
         let clock = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        guard let id = model.addMapMemo(
-            text: text ?? language.text("\(clock) 메모", "Memo \(clock)"),
-            kind: .idea,
-            mapPoint: point,
-            planID: MapMemoLinkEngine.plan(containing: now, in: model.snapshot.plans)?.id,
-            occurredAt: now
-        ) else { return false }
-        // 금액이 든 글은 다른 메모처럼 가계부에도 잇는다(LED1111A03).
+        guard let id = await model.saveQuickMemo(
+            text: text ?? language.text("\(clock) 메모", "Memo \(clock)"), at: now, point: point
+        ) else { return .failed }
         if text != nil { model.syncMemoLedger(id) }
-        return true
+        return .saved
     }
 
     func addMapMemo(at coordinate: CLLocationCoordinate2D) {

@@ -39,12 +39,6 @@ enum MapHomeWeatherDisplayPolicy {
         isFixedPast(context, now: now) ? fixedPastPillOpacity : 1
     }
 
-    /// 지난 날씨는 배경만 흐리고 글자·아이콘은 그대로 둔다.
-    /// 이미 끝난 시간대(`isPastSpan`)이거나 관측이 오래됐으면 지난 날씨로 보고 배경을 더 흐리게 한다.
-    static func backgroundOpacity(for context: WeatherContext, isPastSpan: Bool = false, now: Date = .now) -> Double {
-        isPastSpan || isFixedPast(context, now: now) ? fixedPastPillOpacity : pillBackgroundOpacity
-    }
-
     /// 그날 보여 줄 날씨가 있는지. 하루의 처음과 끝을 한 번만 구한다(PRF1202A01).
     static func hasComplete(_ contexts: [WeatherContext], on date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return false }

@@ -23,6 +23,11 @@ final class MapHomeDaySummaryBandCache {
         var ledgerRevision: Int
         var english: Bool
         var minute: Int
+        var sourceUpdatedAt: Date?
+        var isComplete = false
+        var placeCount = 0
+        var readingCount = 0
+        var sealedSteps: Int?
     }
 
     private var key: Key?
@@ -36,58 +41,27 @@ final class MapHomeDaySummaryBandCache {
     }
 }
 
-struct MapHomeDaySummaryBand: View, Equatable {
-    let language: MapHomeLanguage
-    let text: String
-    let onTap: () -> Void
-
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.language == rhs.language && lhs.text == rhs.text
-    }
-
-    var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 8) {
-                Image(systemName: "sun.max.fill")
-                    .foregroundStyle(Color.tpAccent)
-                Text(text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
-                    .foregroundStyle(Color.tpInk.opacity(0.55))
-            }
-            .font(.tp(12, .semibold))
-            .foregroundStyle(Color.tpInk)
-            .padding(.horizontal, 14)
-            .frame(minHeight: TaptionMenuMetrics.minimumHitSize)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .taptionRaised(.rounded(TaptionCorner.large), fill: Color.tpSurface, gloss: false)
-        .accessibilityLabel(language.text("하루 요약", "Day summary") + ", " + text)
-        .accessibilityHint(language.text("누르면 하루 요약을 엽니다", "Opens the day summary"))
-        .accessibilityIdentifier("mapHomeDaySummaryBand")
-    }
-}
-
 extension MapHomeView {
     var daySummaryBandText: String? {
         let calendar = MapHomeGrowthPolicy.localCalendar
         let isToday = calendar.isDateInToday(model.selectedDate)
+        let data = currentDayDataSnapshot
         let key = MapHomeDaySummaryBandCache.Key(
             revision: model.dayProjectionRevision,
             day: calendar.startOfDay(for: model.selectedDate),
             ledgerRevision: LedgerBook.shared.revision,
             english: language == .english,
-            minute: isToday ? Int(Date.now.timeIntervalSince1970 / 60) : 0
+            minute: isToday ? Int(Date.now.timeIntervalSince1970 / 60) : 0,
+            sourceUpdatedAt: data?.sourceUpdatedAt,
+            isComplete: data?.isComplete ?? false,
+            placeCount: data?.places.count ?? 0,
+            readingCount: data?.readings.count ?? 0,
+            sealedSteps: model.sealedDay(for: model.selectedDate)?.stepCount
         )
         return daySummaryBandCache.value(for: key) {
             MapHomeDaySummaryBandPolicy.summary(
-                places: currentDayDataSnapshot?.places.count ?? 0,
-                steps: MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: nil),
+                places: key.placeCount,
+                steps: dayStepCount,
                 // 바로 위 지출 줄이 금액을 보이므로 여기서는 뺀다(HOM1212A01).
                 spent: 0,
                 language: language

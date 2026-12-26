@@ -42,12 +42,12 @@ extension AppModel {
                   text: text,
                   kind: kind,
                   categoryID: MemoTimelineEngine.categoryID,
-                  on: entry.occurredAt
+                  on: entry.occurredAt,
+                  syncLedger: true
               ) else {
             return nil
         }
         memoEntry?.memoIDs.append(id)
-        syncMemoLedger(id)
         return id
     }
 
@@ -181,7 +181,8 @@ extension AppModel {
         text: String,
         kind: MemoKind,
         categoryID: String,
-        on date: Date
+        on date: Date,
+        syncLedger: Bool = false
     ) -> UUID? {
         guard acceptsDataMutation() else { return nil }
         guard let cleanText = validatedMemoText(text),
@@ -193,7 +194,8 @@ extension AppModel {
             text: cleanText
         )
         snapshot.memos.append(memo)
-        Task { await persist() }
+        if syncLedger { persistThenSyncMemoLedger(memo.id) }
+        else { Task { await persist() } }
         return memo.id
     }
 
@@ -249,6 +251,26 @@ extension AppModel {
         return memo.id
     }
 
+    /// 빠른 메모는 저장이 끝나야 성공으로 알리고 장부에 잇는다.
+    func saveQuickMemo(text: String, at date: Date, point: GeoPoint? = nil) async -> UUID? {
+        let id: UUID?
+        if let point {
+            id = addMapMemo(text: text, kind: .idea, mapPoint: point, occurredAt: date, shouldPersist: false)
+        } else {
+            id = addMemoDraft(text: text, occurredAt: date, isTimeless: false)
+        }
+        guard let id, let memo = snapshot.memos.last, memo.id == id else { return nil }
+        pendingMapMemoIDs.remove(id)
+        invalidateReviewArchives(dates: [date])
+        guard await persist() else {
+            // 저장 중 사용자가 고친 내용은 덮지 않는다.
+            snapshot.memos.removeAll { $0 == memo }
+            return nil
+        }
+        guard snapshot.memos.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
     /// 통합 메모의 초안: 위치·시간 없이 먼저 만들고, 편집 화면에서 위치·시간을 더한 뒤 저장한다.
     /// 저장 전에는 임시(pending) 상태라 저장소에 쓰지 않는다. 시간은 기본적으로 지정하지 않음.
     func addMemoDraft(
@@ -274,24 +296,26 @@ extension AppModel {
 
     /// 임시 메모 초안을 저장소에 쓰지 않고 바꾼다(위치를 고르러 편집 화면을 닫을 때 쓴다).
     /// 글자가 비어 있으면 이전 글자를 그대로 둔다.
+    @discardableResult
     func updateMemoDraft(
         _ memoID: UUID,
         text: String?,
         occurredAt: Date?,
         isTimeless: Bool?,
         mapPoint: GeoPoint??
-    ) {
-        guard pendingMapMemoIDs.contains(memoID),
-              let index = snapshot.memos.firstIndex(where: { $0.id == memoID }) else { return }
-        if let text {
-            let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !clean.isEmpty, clean.count <= 1_000 { snapshot.memos[index].text = clean }
+    ) -> Bool {
+        guard acceptsDataMutation(), pendingMapMemoIDs.contains(memoID),
+              let index = snapshot.memos.firstIndex(where: { $0.id == memoID }) else { return false }
+        if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let clean = validatedMemoText(text) else { return false }
+            snapshot.memos[index].text = clean
         }
         if let occurredAt, occurredAt.timeIntervalSince1970.isFinite {
             snapshot.memos[index].occurredAt = occurredAt
         }
         if let isTimeless { snapshot.memos[index].isTimeless = isTimeless ? true : nil }
         if let mapPoint { snapshot.memos[index].mapPoint = mapPoint }
+        return true
     }
 
     /// 초안의 아이콘을 저장소에 쓰지 않고 바꾼다(위치를 고르고 돌아와도 고른 아이콘이 남는다).
@@ -434,8 +458,8 @@ extension AppModel {
             return cleanText
         } catch {
             userFacingError = AppLanguagePreference.text(
-                korean: "메모는 1,000자까지 저장할 수 있습니다.",
-                english: "Memos can contain up to 1,000 characters."
+                korean: "메모는 \(TaptionPlanMemoRecord.maximumTextLength)자까지 저장할 수 있습니다.",
+                english: "Memos can contain up to \(TaptionPlanMemoRecord.maximumTextLength) characters."
             )
             return nil
         }

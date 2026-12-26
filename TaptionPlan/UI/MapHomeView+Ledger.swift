@@ -5,6 +5,31 @@ import TaptionPlanCore
 /// 기존 저장 자료·백업 호환은 그대로 유지하고, 다시 켤 때는 `true`로 바꾼다.
 enum TravelFeature {
     static let isEnabled = false
+
+    nonisolated static func allowsJob(_ job: AssistantAIJob) -> Bool {
+        isEnabled || job != .tripShare
+    }
+
+    nonisolated static func allowsKind(_ kind: AssistantActionKind) -> Bool {
+        guard !isEnabled else { return true }
+        switch kind {
+        case .addTripStop, .updateTripStop, .deleteTripStop, .setTripItemStatus,
+             .addTrip, .updateTrip, .deleteTrip, .setTripBudget:
+            return false
+        case .operation(let name):
+            return !["addTripItem", "updateTripItem", "deleteTripItem", "confirmTripItem", "setTripItemPhoto",
+                     "addLedgerTrip", "updateLedgerTrip", "deleteLedgerTrip"].contains(name)
+        default:
+            return true
+        }
+    }
+
+    nonisolated static func allowsAction(_ action: AssistantCommand.Action) -> Bool {
+        if !isEnabled, case let .openScreen(screen, _) = action, screen == .travel || screen == .passport {
+            return false
+        }
+        return allowsKind(action.kind)
+    }
 }
 
 extension MapHomeView {

@@ -22,15 +22,26 @@ struct AssistantPINSheet: View {
     @State private var isAskingReset = false
     @State private var work: Task<Void, Never>?
 
-    init(language: MapHomeLanguage, purpose: String? = nil, onSubmit: @escaping @MainActor (String) async -> String?) {
+    private let embedded: Bool
+
+    init(language: MapHomeLanguage, purpose: String? = nil, embedded: Bool = false, onSubmit: @escaping @MainActor (String) async -> String?) {
+        self.embedded = embedded
         self.language = language
         self.purpose = purpose
         self.onSubmit = onSubmit
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        if embedded {
+            passwordForm.navigationBarBackButtonHidden()
+        } else {
+            NavigationStack { passwordForm }
+                .presentationDetents([.medium])
+        }
+    }
+
+    private var passwordForm: some View {
+        Form {
             Group {
                 Section {
                     if AssistantAppPassword.isSet() {
@@ -61,8 +72,6 @@ struct AssistantPINSheet: View {
                     Button(language.text("확인", "OK")) { submit() }.disabled(!isComplete || isWorking)
                 }
             }
-        }
-        .presentationDetents([.medium])
         .assistantPINReset(isPresented: $isAskingReset, language: language) { erased in
             if erased { show(.enter) }
             message = erased ? AssistantPINText.resetDone(language) : AssistantPINText.resetFailed(language)

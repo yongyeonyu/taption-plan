@@ -247,6 +247,19 @@ public enum RegisteredPlaceSilentStay: Sendable {
     /// 걷기·달리기가 이만큼 이어졌으면 나갔다 온 것으로 본다.
     private static let walkAway: TimeInterval = 15 * 60
 
+    private static func walkedAway(_ spans: [TimeSpan]) -> Bool {
+        var continuous: TimeSpan?
+        for span in spans.sorted(by: { $0.start < $1.start }) {
+            if let previous = continuous, span.start <= previous.end {
+                continuous = TimeSpan(start: previous.start, end: max(previous.end, span.end))
+            } else {
+                continuous = span
+            }
+            if let continuous, continuous.duration >= walkAway { return true }
+        }
+        return false
+    }
+
     public static func applying(
         to places: [PlaceStay],
         readings: [SensorReading],
@@ -277,13 +290,20 @@ public enum RegisteredPlaceSilentStay: Sendable {
                   let before = place(at: index - 1), let after = place(at: index), before.id == after.id,
                   candidates.contains(where: { $0.id == before.id }) else { continue }
             let hidden = TimeSpan(start: samples[index - 1].timestamp, end: samples[index].timestamp)
-            let moving = motionActivities.compactMap { record in
-                record.span.intersection(with: hidden).map { (motion: record.motion, seconds: $0.duration) }
+            var foot: [TimeSpan] = []
+            var stationary: [TimeSpan] = []
+            var rodeAway = false
+            for record in motionActivities {
+                guard let span = record.span.intersection(with: hidden) else { continue }
+                switch record.motion {
+                case .automotive, .cycling: rodeAway = true
+                case .walking, .running: foot.append(span)
+                case .stationary: stationary.append(span)
+                default: break
+                }
+                if rodeAway { break }
             }
-            guard !moving.contains(where: {
-                $0.motion == .automotive || $0.motion == .cycling
-                    || (($0.motion == .walking || $0.motion == .running) && $0.seconds >= walkAway)
-            }) else { continue }
+            guard !rodeAway, !walkedAway(foot) else { continue }
             // 정확도가 낮아 판정에 쓰지 않은 표본이라도 오차를 빼고도 반경 밖이면 그곳을 벗어난 것이다.
             guard !readings.contains(where: { reading in
                 guard reading.timestamp > hidden.start, reading.timestamp < hidden.end, let point = reading.point,
@@ -296,9 +316,8 @@ public enum RegisteredPlaceSilentStay: Sendable {
                   place(at: first - 1)?.id == before.id {
                 first -= 1
             }
-            let still = moving.filter { $0.motion == .stationary }.reduce(0) { $0 + $1.seconds }
             guard samples[index - 1].timestamp.timeIntervalSince(samples[first].timestamp) >= minimumPresence
-                    || still * 2 >= hidden.duration else { continue }
+                    || TimeSpan.unionDuration(stationary) * 2 >= hidden.duration else { continue }
             // 겹치거나 맞닿은 같은 곳 조각은 이 체류 하나로 합친다.
             var span = TimeSpan(start: samples[first].timestamp, end: hidden.end)
             while true {

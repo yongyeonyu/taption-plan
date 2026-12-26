@@ -613,40 +613,6 @@ extension MapHomeView {
         )
     }
 
-    func headerDateButton(_ icon: String, amount: Int) -> some View {
-        Button {
-            moveDate(by: amount)
-        } label: {
-            Group {
-                if let assetName = headerIconAssetName(for: icon) {
-                    Image(assetName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 18, height: 18)
-                } else {
-                    Image(systemName: icon)
-                        .font(.system(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .medium))
-                }
-            }
-                .frame(width: 31, height: Layout.headerHitTarget)
-        }
-        .accessibilityLabel(
-            amount < 0
-                ? language.text("이전 날짜", "Previous date")
-                : language.text("다음 날짜", "Next date")
-        )
-    }
-
-    func headerIconAssetName(for systemImage: String) -> String? {
-        switch systemImage {
-        case "chevron.backward.2": "MapHomeNavigatePreviousDouble"
-        case "chevron.left": "MapHomeNavigatePrevious"
-        case "chevron.right": "MapHomeNavigateNext"
-        case "chevron.forward.2": "MapHomeNavigateNextDouble"
-        default: nil
-        }
-    }
-
     /// 오늘 근무 시간(지금·1분 전)과, 필요하면 이번 달·지난달 합계를 다시 세어 연봉 카운터 값을 만든다.
     func refreshSalary(includeMonth: Bool) async {
         let settings = MapHomeSalaryPolicy.loadSettings()

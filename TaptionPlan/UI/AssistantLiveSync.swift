@@ -226,7 +226,7 @@ final class AssistantLiveSync {
                     await AssistantCommandRefresh.now(language: language, light: light, checkDeviceQueries: checkDeviceQueries)
                 },
                 plan: {
-                    guard TripRelay.isAvailable, TripRelay.key != nil, let text = await TripRelay.fetch() else { return }
+                    guard TravelFeature.isEnabled, TripRelay.isAvailable, TripRelay.key != nil, let text = await TripRelay.fetch() else { return }
                     AssistantLiveSync.shared.offer(plan: text)
                 },
                 failed: { AssistantCommandRunner.lastFetchFailed }
@@ -360,7 +360,7 @@ struct AssistantPlanArrivalCard: View {
 
     var body: some View {
         Group {
-            if sync.pendingPlan != nil { card }
+            if TravelFeature.isEnabled, sync.pendingPlan != nil { card }
         }
         .animation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy, value: sync.pendingPlan != nil)
     }
@@ -397,33 +397,6 @@ struct AssistantPlanArrivalCard: View {
             cardTitle
             Spacer(minLength: 4)
             cardButtons
-        }
-    }
-}
-
-/// 「AI 연결」의 실시간 반영 줄(끔 / 3초 / 1초).
-struct AssistantLiveSyncSettingRow: View {
-    let language: MapHomeLanguage
-    @State private var mode = AssistantLiveSync.mode()
-    @State private var realtime = AssistantRealtime.isEnabled()
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(language.text("실시간 반영", "Live updates")).font(.taptionStyle(.subheadline).weight(.semibold))
-            Picker(language.text("실시간 반영", "Live updates"), selection: $mode) {
-                Text(language.text("끔", "Off")).tag(AgentSyncMode.off)
-                Text(language.text("3초", "3 s")).tag(AgentSyncMode.three)
-                Text(language.text("1초", "1 s")).tag(AgentSyncMode.one)
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: mode) { _, next in AssistantLiveSync.setMode(next) }
-            Toggle(language.text("실시간 동기화", "Instant sync"), isOn: $realtime)
-                .disabled(mode == .off)
-                .onChange(of: realtime) { _, next in AssistantRealtime.setEnabled(next) }
-            Text(language.text("1초는 통화 중 빠른 모드로, 30분 뒤 3초로 돌아와요. 저전력 모드에서는 3초로 확인해요.",
-                               "1 s is a fast mode for calls and returns to 3 s after 30 minutes. Low Power Mode checks every 3 s."))
-                .font(.taptionStyle(.caption))
-                .foregroundStyle(Color.tpSecondary)
         }
     }
 }
