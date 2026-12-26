@@ -416,9 +416,9 @@ extension MapHomeView {
         case .carAudio: isCarAudioSheetPresented = true
         case .alarm: isAlarmSettingsPresented = true
         case .placeBook: isPlaceBookPresented = true
-        case .passport: isPassportPresented = true
+        case .passport: if TravelFeature.isEnabled { isPassportPresented = true }
         case .unconfirmedReview: isUnconfirmedReviewPresented = true
-        case .travel: isTravelHomePresented = true
+        case .travel: if TravelFeature.isEnabled { isTravelHomePresented = true }
         // ACT1114A07
         case .dayCard: isDailyCardPresented = true
         case .calendarConnect: isCalendarConnectPresented = true

@@ -66,6 +66,10 @@ struct TripClipboardBanner: View {
 
 extension MapHomeView {
     func refreshTripClipboardOffer() {
+        guard TravelFeature.isEnabled else {
+            if isTripClipboardOfferVisible { isTripClipboardOfferVisible = false }
+            return
+        }
         let offer = TripClipboardWatch.shouldOffer(
             currentChangeCount: UIPasteboard.general.changeCount,
             hasStrings: UIPasteboard.general.hasStrings
@@ -74,7 +78,7 @@ extension MapHomeView {
     }
 
     @ViewBuilder var tripClipboardBanner: some View {
-        if isTripClipboardOfferVisible {
+        if TravelFeature.isEnabled, isTripClipboardOfferVisible {
             TripClipboardBanner(language: language) { text in
                 isTripClipboardOfferVisible = false
                 pastedTripText = text

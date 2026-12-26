@@ -182,7 +182,9 @@ extension View {
 
 extension MapHomeView {
     var availableMenuShortcuts: [MapHomeMenuShortcut] {
-        MapHomeMenuShortcut.allCases.filter { $0 != .ai || TripRelay.isAvailable }
+        MapHomeMenuShortcut.allCases.filter {
+            ($0 != .ai || TripRelay.isAvailable) && ($0 != .passport || TravelFeature.isEnabled)
+        }
     }
 
     /// 메뉴 줄 하나를 연다. 시트를 여는 줄은 메뉴를 먼저 닫아 시트를 닫았을 때 메뉴가 남지 않게 한다.

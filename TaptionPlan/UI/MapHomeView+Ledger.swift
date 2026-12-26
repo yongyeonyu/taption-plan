@@ -1,9 +1,17 @@
 import SwiftUI
 import TaptionPlanCore
 
+/// 여행 모드·여권·여행 장부·여행 알림 진입을 한 곳에서 켜고 끄는 가역 스위치(TRV1226A01).
+/// 기존 저장 자료·백업 호환은 그대로 유지하고, 다시 켤 때는 `true`로 바꾼다.
+enum TravelFeature {
+    static let isEnabled = false
+}
+
 extension MapHomeView {
     /// 왼쪽 위 여행 모드 단추(LED1111A03: ₩ 단추는 없애고 메모 목록·「+ 메모」에서 가계부를 연다).
-    var modeButtons: some View { travelModeButton }
+    @ViewBuilder var modeButtons: some View {
+        if TravelFeature.isEnabled { travelModeButton }
+    }
 
     /// 가계부 화면 호스트. 지도 앞 층에 늘 둔다(하단 막대·왼쪽 위 단추는 화면에 따라 숨는다).
     var ledgerSheetHost: some View {

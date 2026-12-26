@@ -119,7 +119,7 @@ def build(seed_dir, out_root):
         "archive": {"key": f"packs/trip/{seed['city']}/{seed['version']}/items.json", "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()},
     }
     index = {k: v for k, v in index.items() if v is not None}
-    target = Path(out_root) / "packs" / "trip" / seed["city"] / str(seed["version"])
+    target = Path(out_root).resolve() / "packs" / "trip" / seed["city"] / str(seed["version"])
     target.mkdir(parents=True, exist_ok=True)
     (target / "items.json").write_bytes(body)
     (target / "index.json").write_bytes(canonical(index) + b"\n")
@@ -128,18 +128,19 @@ def build(seed_dir, out_root):
 
 def build_catalog(seed_dirs, out_root):
     """명시한 도시만 포함한다. 전체 검증이 끝나기 전에는 새 목록을 게시하지 않는다."""
+    resolved_out = Path(out_root).resolve()
     seeds = [load_seed(Path(folder) / "seed.json") for folder in seed_dirs]
     if not 1 <= len(seeds) <= 200 or len({s["city"] for s in seeds}) != len(seeds):
         raise SeedError("도시 1~200개를 중복 없이 지정하세요")
     packs = []
     for folder in seed_dirs:
-        index, _ = build(folder, out_root)
+        index, _ = build(folder, resolved_out)
         if index["bytes"] > 4_000_000:
             raise SeedError("도시 팩은 4MB 이하여야 합니다")
         packs.append({k: index[k] for k in ("city", "version", "nameKo", "count", "archive")})
     data = canonical({"format": "bokki-trip-packs", "schema": 1,
                       "packs": sorted(packs, key=lambda p: p["city"])}) + b"\n"
-    target = Path(out_root) / "packs" / "trip" / "index.json"
+    target = resolved_out / "packs" / "trip" / "index.json"
     temporary = target.with_suffix(".json.tmp")
     temporary.write_bytes(data)
     temporary.replace(target)

@@ -1992,6 +1992,11 @@ final class MapHomeLiveGateTests: XCTestCase {
         XCTAssertTrue(MapHomeMenuShortcut.placeBook.opensSheet)
     }
 
+    func testTravelFeatureDisabledByDefault() {
+        XCTAssertFalse(TravelFeature.isEnabled)
+        XCTAssertTrue(MapHomeMenuShortcut.allCases.contains(.passport))
+    }
+
     func testStatusBandDismissalIsPerKindAndDay() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!

@@ -1,5 +1,7 @@
 # TestFlight 자동 배포
 
+2026-12-24~26 기준(`BYO1224A02`): Apple Developer Portal에서 `com.taption.plan` App Attest 활성화·배포 프로파일 재발급을 마친 뒤, 로컬 `--no-upload --no-bump` Release 배포 `TaptionPlan.ipa`(`build 431` 유지)에서 `codesign --verify --deep --strict`, `com.apple.developer.devicecheck.appattest-environment = production`, `get-task-allow = false`, `beta-reports-active = true`, `PlanBYOADeviceEnabled = true`, `PlanBYOADeviceHost` 30자 주입, 5개 제품 번들 일치를 검증했다. **TestFlight `432` 업로드는 아직 하지 않았으며 최신 배포본은 `1.0 (431)`이다.**
+
 2026-12-23 빌드 431(`TFB1223A01`, 소스 `5ed35905`·번호 `15199019`)은 1.0 내부·외부 베타 배포 완료. 아카이브·IPA 5개 번들 모두 431, Apple 처리 `VALID`, 내부 테스터 1명 노출, 외부 `TP 지인 테스트` 연결과 `APPROVED`·`IN_BETA_TESTING` 재조회 완료. BYOA 기기 연결·호스트·운영 App Attest는 430과 동일하게 미충족이며, 실기기 431 설치·체험은 미검증이다.
 
 2026-12-23 기준으로 11 Pro에서 430을 보존하고 별도 Debug 앱 Plan Check로 12월 백업 사본을 복원했다. 장부 월 수입·지출을 대조했다. 아래에서 제거했다고 적은 앱은 이전 합성 성능 측정용이다. 질문 해석·지도 범위·데이터 보호·음성 변경은 430에 포함되지 않았다. [후속 검증 순서](NEXT_PLAN.md)를 따른다.

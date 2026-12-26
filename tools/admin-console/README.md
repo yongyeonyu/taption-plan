@@ -7,6 +7,8 @@ node tools/admin-console/server.mjs             # 실제로 올림
 node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 하고 올리지 않음
 ```
 
+재부팅 뒤 `/Volumes/TaptionPlanBuild`가 마운트되지 않아 `build` 심볼릭 링크가 끊긴 환경에서 도시·시즌 팩을 묶을 때는 `ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin node tools/admin-console/server.mjs`로 임시 출력 경로를 지정한다(`ADM1226A01`). `credits-sync.mjs`는 `config.local.json`이 없거나 `host`가 비어 있으면 `TaptionPlan/AppSecrets.local.xcconfig` → `TaptionPlan/AppSecrets.xcconfig`의 `TRIP_RELAY_HOST`를 자동으로 읽는다.
+
 작업용 사본(worktree)에서 실행해도 서버 주소·wrangler 설정은 원래 저장소의 로컬 파일에서 읽습니다. 실행하면 `http://127.0.0.1:8742/?t=<토큰>` 주소를 터미널에 찍고 브라우저를 엽니다. 끄려면 Ctrl+C. 의존 패키지는 없습니다(Node 20 이상, 팩 묶기에 `python3`).
 
 ## 할 수 있는 것

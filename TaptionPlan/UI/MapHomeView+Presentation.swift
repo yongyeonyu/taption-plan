@@ -344,8 +344,13 @@ extension MapHomeView {
                 )
             }
         }
-        .onChange(of: TripShareInbox.shared.pending != nil, initial: true) { _, invited in if invited { isTravelHomePresented = true } }
-        .travelModeCover(isPresented: $isTravelHomePresented) {
+        .onChange(of: TripShareInbox.shared.pending != nil, initial: true) { _, invited in
+            if TravelFeature.isEnabled, invited { isTravelHomePresented = true }
+        }
+        .travelModeCover(isPresented: Binding(
+            get: { TravelFeature.isEnabled && isTravelHomePresented },
+            set: { isTravelHomePresented = TravelFeature.isEnabled && $0 }
+        )) {
             // 받은 여행 계획(붙여넣기·중계)도 여기서 가져온다. 예전 지도 여행 모드로는 가지 않는다(TVX1116A01).
             TravelModeView(model: model, language: language, importText: pastedTripText)
                 .onDisappear { pastedTripText = nil }
@@ -359,7 +364,10 @@ extension MapHomeView {
                 onSelect: showPlaceBookEntryOnMap
             )
         }
-        .fullScreenCover(isPresented: $isPassportPresented) {
+        .fullScreenCover(isPresented: Binding(
+            get: { TravelFeature.isEnabled && isPassportPresented },
+            set: { isPassportPresented = TravelFeature.isEnabled && $0 }
+        )) {
             MapHomePassportSheet(
                 source: model.placeBookVisitSource,
                 language: language,

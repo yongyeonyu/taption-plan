@@ -611,6 +611,36 @@
 
 ## 검증 기록
 
+### TRV1226A01 · 여행 UI 단일 가역 스위치 비활성화 (`TravelFeature.isEnabled = false`) (2026-12-26, 로컬 Debug 빌드·지정 시뮬레이터)
+
+- **변경** (기존 SQLite·스냅샷·백업 호환 그대로 보존, `TravelFeature.isEnabled = true` 한 줄로 복구):
+  - `TaptionPlan/UI/MapHomeView+Ledger.swift`: `enum TravelFeature { static let isEnabled = false }` 추가, 홈 왼쪽 위 `modeButtons` 비표시.
+  - `TaptionPlan/UI/MapHomePlaceBookTools.swift`: `isTravelDaySelected` 비활성(`false`).
+  - `TaptionPlan/UI/MapHomeView+Presentation.swift`: `TripShareInbox` 자동 열기·`.travelModeCover`·여권 `fullScreenCover` 차단.
+  - `TaptionPlan/UI/TripRelay.swift`: `checkAssistantCommands()`는 유지하고 여행 계획 자동 fetch/표시만 차단.
+  - `TaptionPlan/UI/TripClipboardBanner.swift`·`MapHomeView+Support.swift`·`AssistantSettingsView.swift`: 여행 클립보드 배너·미니채팅 `acceptedPlan`·`openScreen(.travel/.passport)` 차단.
+  - `TaptionPlan/UI/MapHomeMenuShortcuts.swift`·`MapHomeView+Menu.swift`: 메뉴 여권 항목 숨김(장소 도감 유지).
+  - `TaptionPlan/UI/LedgerSheet.swift`: 가계부 여행 묶음·여행 장부 섹션·밀기 동작 숨김(기존 일상 내역·월 합계 보존).
+  - `TaptionPlan/UI/BokkiShortcutsGuide.swift`: 단축어 안내 「여행 예약 알림 넣기」 섹션 숨김.
+  - `TaptionPlanTests/MapHomeLiveMapTests.swift`: `testTravelFeatureDisabledByDefault` 추가.
+- **검증**:
+  - Generic iOS Debug 빌드(`CODE_SIGNING_ALLOWED=NO`): **BUILD SUCCEEDED**.
+  - 지정 시뮬레이터(`BOKKI-STL`, `MapHomeLiveMapTests`·`LedgerTests`·`AssistantRealtimeTests`·`FirstRunTutorialTests`): **204/204 통과** (실패 0, 건너뜀 0).
+  - `architecture-metrics.py --check` 통과, `check-app-engine-import-boundary.sh` 통과, `scripts/l10n/check.py` 실패 0·긴 문구 0, 개인정보/비밀 grep **0건**.
+- **미검증**: 커밋·푸시·CI·실기기 화면 확인(비활성화 UI 실기기 눈 확인).
+
+### ADM1226A01 · 맥 운영 콘솔(`tools/admin-console`) 전 기능 실검증 및 버그 2건 수정 (2026-12-26, 로컬 단위 시험·실서버 읽기 전용/연습 E2E)
+
+- **수정**:
+  - `scripts/trip-pack/build_trip_pack.py`·`scripts/season-pack/build_bpack.py`: `out_root`/`args.out`을 `.resolve()`한 뒤 `mkdir(parents=True, exist_ok=True)` 호출(심볼릭 링크 `build`에서 Python 3.15 `FileExistsError` 방지).
+  - `tools/admin-console/server.mjs`·`credits-sync.mjs`: `config.local.json` 부재·`host` 공백 시 `AppSecrets.local.xcconfig` → `AppSecrets.xcconfig`의 `TRIP_RELAY_HOST`로 폴백(`loadSyncConfig()` 및 단위 시험 추가).
+- **검증**:
+  - `cd tools/admin-console && node --test *.test.mjs`: **74/74 통과** (실패 0).
+  - 보안: `Host` 변조 `421`, 무토큰 `401`, 정적 자산 5종 `200`, `secrets.local.json` 권한 `0600`(저장 키 이름 2종: `AI_LEARNING_KEY`, `CLASSIFIER_ADMIN_TOKEN`).
+  - 실서버(`trip.bokkiyaw.com`) 읽기 전용·연습 E2E: 상태(`200`) · 공지(`200`, v1 1건, preview `200`) · 시즌 팩(`200`, 서버 1/로컬 3, `build_bpack.py` `christmas/1` 생성 확인) · 도시 팩(`ADMIN_CONSOLE_BUILD_ROOT=/tmp` `200`, `fukuoka:1`·`osaka:1`·`tokyo:1`) · API 키(`200`, 43칸) · 크레딧(`200`, 이번 달 `$0.046172`, 등록 카드 0건) · API 사용량(`200`, 12줄/카운터 13개) · 현황(`200`, 가맹점 8종/8건) · AI 현황·학습(`200`, 레버 13개, dry-run `ok: true`) · 초기화(`200`, notices preview `200`).
+  - `node tools/admin-console/credits-sync.mjs --dry-run`: `ok: true` (청구 키 6종 미설정으로 정상 skip).
+- **환경 참고**: 맥 재부팅 뒤 `/Volumes/TaptionPlanBuild`가 미마운트 상태라 `build` 심볼릭 링크가 끊겨 있음. 기본 경로에서 도시/시즌 팩을 묶으려면 외장 빌드 볼륨을 마운트하거나 `ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin`으로 실행.
+
 ### CIF1224A01 · `SensorTimelineRefreshTests` 배경 역지오코딩 경쟁 차단으로 원격 CI 결정성 확보 (2026-12-24, 지정 시뮬레이터·원격 CI)
 
 - **원인**: 원격 CI `51465979885`(`af1aedaa`)에서 `architecture`·`relay`·`app`·`packages` 4/5 통과 후 `app-tests` 3,748건 중 `SensorTimelineRefreshTests.testSameDayRunsTwiceWithTheSameResult` 1건 실패(1회 `머무름`, 2회 `경상북도`). `PlaceNameResolver(lookup:)`로 외부 역지오코딩을 꺼 두었지만 `AppModel.scheduleStayPlaceNameLookup`이 배경 `NLENearbyPlaceNames.names`를 실행해 CI 러너의 역지오코딩 캐시를 2회차 직전에 채움.

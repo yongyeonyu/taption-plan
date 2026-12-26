@@ -86,8 +86,9 @@ def main():
     manifest, blob = build(args.pack_dir)
     pack_id, version = manifest["id"], manifest["version"]
     key = f"packs/season/{pack_id}/{version}/{pack_id}-{version}.bpack"
-    args.out.mkdir(parents=True, exist_ok=True)
-    out_file = args.out / f"{pack_id}-{version}.bpack"
+    out_dir = args.out.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / f"{pack_id}-{version}.bpack"
     out_file.write_bytes(blob)
     entry = {
         "id": pack_id, "version": version,
@@ -98,7 +99,7 @@ def main():
     if manifest.get("requiresAppBuild") is not None:
         entry["requiresAppBuild"] = manifest["requiresAppBuild"]
 
-    index_path = args.index or args.out / "index.json"
+    index_path = args.index or out_dir / "index.json"
     index = {"format": "bokki-season-packs", "schema": 1, "packs": []}
     if index_path.is_file():
         index = json.loads(index_path.read_text())

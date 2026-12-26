@@ -1,11 +1,11 @@
 // CRD1215A01: 2-3 맥 공급자 크레딧 동기화(6개 공급자·부분 실패 계속 실행·키 비노출) + 2-4 맥 알림 중복 방지 + launchd plist.
 // 키·금액·프로젝트 ID는 모두 시험용 가짜 값이다.
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { PROVIDERS, alertKey, launchdPlist, notifyMac, pickMacAlerts, readNotified, syncCredits } from "./credits-sync.mjs";
+import { PROVIDERS, alertKey, launchdPlist, loadSyncConfig, notifyMac, pickMacAlerts, readNotified, syncCredits } from "./credits-sync.mjs";
 import { signAwsRequest } from "./providers/aws.mjs";
 
 const ADMIN = "t".repeat(40);
@@ -179,4 +179,15 @@ test("launchd plist XML을 하루 1회 실행 형식으로 만들고 비밀값�
   assert.match(xml, /<integer>9<\/integer>/);
   assert.match(xml, /<integer>5<\/integer>/);
   assert.equal(xml.includes(ADMIN), false);
+});
+
+test("loadSyncConfig falls back to xcconfig TRIP_RELAY_HOST when config.local.json is missing", () => {
+  const root = mkdtempSync(join(tmpdir(), "bokki-sync-cfg-"));
+  mkdirSync(join(root, "TaptionPlan"), { recursive: true });
+  writeFileSync(join(root, "TaptionPlan/AppSecrets.xcconfig"), "TRIP_RELAY_HOST = relay.example.invalid\n");
+  assert.equal(loadSyncConfig({ repoRoot: root, configFile: join(root, "missing.json") }).host, "relay.example.invalid");
+  writeFileSync(join(root, "TaptionPlan/AppSecrets.local.xcconfig"), "TRIP_RELAY_HOST = local.example.invalid\n");
+  assert.equal(loadSyncConfig({ repoRoot: root, configFile: join(root, "missing.json") }).host, "local.example.invalid");
+  writeFileSync(join(root, "custom.json"), JSON.stringify({ host: "override.example.invalid" }));
+  assert.equal(loadSyncConfig({ repoRoot: root, configFile: join(root, "custom.json") }).host, "override.example.invalid");
 });

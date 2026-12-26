@@ -23,19 +23,21 @@ struct BokkiShortcutsGuideSections: View {
                      ? language.text("「BOKKI 결제」를 추가한 뒤 단축어 앱 › 자동화에서 「메시지를 받을 때」 스위치를 켜면 끝이에요. 앱이 결제만 골라 가계부에 넣고, 나머지 문자는 넣지도 AI에 보내지도 않아요.", "Add BOKKI Payment, then turn on its \"When I get a message\" switch in Shortcuts › Automation. The app keeps payments only; other texts are neither saved nor sent to AI.")
                      : language.text("「BOKKI 결제」를 넣은 뒤 따라 하기로 자동화를 만들어요. 앱이 결제만 골라 가계부에 넣고, 나머지는 넣지도 AI에 보내지도 않아요.", "Add BOKKI Payment, then follow the steps to make the automation. The app keeps payments only; nothing else is saved or sent to AI."))
             }
-            Section {
-                if let link = BokkiPaymentShortcut.link("TRAVEL_ALERT_SHORTCUT_ICLOUD_ID") {
-                    Link(destination: link) {
-                        Label(language.text("여행 알림 자동화 추가", "Add travel alert automation"), systemImage: "square.and.arrow.down")
+            if TravelFeature.isEnabled {
+                Section {
+                    if let link = BokkiPaymentShortcut.link("TRAVEL_ALERT_SHORTCUT_ICLOUD_ID") {
+                        Link(destination: link) {
+                            Label(language.text("여행 알림 자동화 추가", "Add travel alert automation"), systemImage: "square.and.arrow.down")
+                        }
                     }
+                    Text(language.text("단축어 › 자동화 › 메시지를 받을 때에서 아래 낱말마다 자동화를 만들고, 받은 메시지를 「항공 알림 넣기」에 연결해요.", "In Shortcuts › Automation › Message, add an automation for each keyword below and pass the received message to Add Flight Alert."))
+                    Text(TravelAlertAutomation.triggerWords.joined(separator: " · "))
+                        .textSelection(.enabled)
+                    Text(language.text("앱 푸시 자동화에는 첫 줄에 [앱: 이름]을 붙이고 그 아래 알림 내용을 연결해요. 카카오톡 채널을 확인할 수 없으면 채널 알림을 직접 복사·붙여넣기 또는 공유해 주세요.", "For app push automation, place [앱: name] on the first line and the notification body below. If a KakaoTalk channel cannot be verified, copy and paste or share the channel notice yourself."))
+                } header: {
+                    Text(language.text("여행 예약 알림 넣기", "Travel booking alerts"))
+                        .tpSectionHeader()
                 }
-                Text(language.text("단축어 › 자동화 › 메시지를 받을 때에서 아래 낱말마다 자동화를 만들고, 받은 메시지를 「항공 알림 넣기」에 연결해요.", "In Shortcuts › Automation › Message, add an automation for each keyword below and pass the received message to Add Flight Alert."))
-                Text(TravelAlertAutomation.triggerWords.joined(separator: " · "))
-                    .textSelection(.enabled)
-                Text(language.text("앱 푸시 자동화에는 첫 줄에 [앱: 이름]을 붙이고 그 아래 알림 내용을 연결해요. 카카오톡 채널을 확인할 수 없으면 채널 알림을 직접 복사·붙여넣기 또는 공유해 주세요.", "For app push automation, place [앱: name] on the first line and the notification body below. If a KakaoTalk channel cannot be verified, copy and paste or share the channel notice yourself."))
-            } header: {
-                Text(language.text("여행 예약 알림 넣기", "Travel booking alerts"))
-                    .tpSectionHeader()
             }
             Section {
                 ForEach(Self.siriExamples(language), id: \.self) { phrase in

@@ -288,6 +288,7 @@ extension MapHomeView {
         .onChange(of: AssistantLiveSync.shared.acceptedPlan) { _, text in
             guard let text else { return }
             AssistantLiveSync.shared.acceptedPlan = nil
+            guard TravelFeature.isEnabled else { return }
             pastedTripText = text
             isTravelHomePresented = true
         }

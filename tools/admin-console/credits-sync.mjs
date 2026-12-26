@@ -252,13 +252,28 @@ export function launchdPlist({ repoRoot = REPO, nodePath = process.execPath, hou
 `;
 }
 
+/** 설정 파일이 없거나 host가 비면 앱 xcconfig의 TRIP_RELAY_HOST를 읽는다(ADM1226A01). */
+export function loadSyncConfig({ repoRoot = REPO, configFile = CONFIG_FILE } = {}) {
+  let saved = {};
+  try { saved = existsSync(configFile) ? JSON.parse(readFileSync(configFile, "utf8")) : {}; } catch { saved = {}; }
+  if (typeof saved.host === "string" && saved.host.trim()) return saved;
+  for (const rel of ["TaptionPlan/AppSecrets.local.xcconfig", "TaptionPlan/AppSecrets.xcconfig"]) {
+    try {
+      const line = readFileSync(join(repoRoot, rel), "utf8").split("\n").find((l) => /^\s*TRIP_RELAY_HOST\s*=/.test(l));
+      const host = line ? line.split("=").slice(1).join("=").replace(/\/\/.*$/, "").replace(/^https?:\$\(\)\/\//, "").replace(/^https?:\/\//, "").trim() : "";
+      if (host) return { ...saved, host };
+    } catch {}
+  }
+  return saved;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = new Set(process.argv.slice(2));
   if (args.has("--print-plist")) {
     process.stdout.write(launchdPlist());
     process.exit(0);
   }
-  const config = existsSync(CONFIG_FILE) ? JSON.parse(readFileSync(CONFIG_FILE, "utf8")) : {};
+  const config = loadSyncConfig();
   const store = readStore(KEYS_FILE);
   const outcome = await syncCredits({
     config,

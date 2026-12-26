@@ -450,8 +450,10 @@ extension MapHomeView {
             menuGroupCard {
                 // 등록 장소·랜드마크 도장을 모은 장소 도감(INK1108A01).
                 menuShortcutRow(.placeBook)
-                menuGroupDivider
-                menuShortcutRow(.passport)
+                if TravelFeature.isEnabled {
+                    menuGroupDivider
+                    menuShortcutRow(.passport)
+                }
                 menuGroupDivider
                 menuShortcutRow(.dayCard)
                 menuGroupDivider

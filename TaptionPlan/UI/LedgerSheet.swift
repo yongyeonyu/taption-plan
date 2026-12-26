@@ -46,8 +46,10 @@ struct LedgerSheet: View {
             List {
                 Group {
                 summarySection.monospacedDigit()
-                tripRollupSection
-                tripsSection
+                if TravelFeature.isEnabled {
+                    tripRollupSection
+                    tripsSection
+                }
                 if showsLowerSections { captureSection }
                 ForEach(showsLowerSections ? groups : []) { group in
                     TPSection(group.day.formatted(date: .abbreviated, time: .omitted)) {
@@ -57,7 +59,7 @@ struct LedgerSheet: View {
                                 .buttonStyle(.plain)
                                 .swipeActions {
                                     Button(language.text("지우기", "Delete"), role: .destructive) { Task { await TripShareLedger.remove(entry, alertingIn: language) } }
-                                    if let tripID = entry.transfer?.tripID, book.trip(tripID) != nil {
+                                    if TravelFeature.isEnabled, let tripID = entry.transfer?.tripID, book.trip(tripID) != nil {
                                         Button(language.text("여행 장부", "Trip ledger")) { path = [tripID] }
                                     }
                                 }

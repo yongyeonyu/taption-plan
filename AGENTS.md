@@ -58,6 +58,7 @@
 - **Apple PCC(2026-11-18, PCC1118A01)**: 좌표가 든 글은 Private Cloud Compute로 보내지 않습니다(AI 공유가 「끔」이어도 좌표 없는 글은 PCC를 씁니다). entitlement 승인 전에는 PCC를 꺼 둡니다(`AppleModelEnvironment.isPrivateCloudComputeEnabled = false`). 켤 때는 entitlement·스위치·`PRIVACY.md` 문구를 같은 커밋에 넣습니다(`docs/AI_SERVER_PLAN.md`).
 - **통화 자동 기록(대표 결정 2026-12-16, ASR1216A01)**: 모든 지역의 Release에서 CallKit과 신규 통화 자동 기록을 제외합니다. 기존 통화 기록·분류와 Debug의 통화 관찰은 유지합니다.
 - **외부 AI 연결·BYOA 위임 규칙(대표 결정 2026-12-24, BYO1223A01·BYO1224A01)**: 외부 AI 연결 입구는 BOKKI BYOA로 일원화하고(Pro·베타 전용, 기본 권한 `.write` 읽기+쓰기, 사용자가 읽기만으로 전환 가능), 위임 키로 들어온 되돌릴 수 있는 추가·수정은 자동 반영하되 **삭제·제거 전체, 공유·보관 범위 확대(`raiseShareLevel`·`extendRetention`), 되돌릴 수 없는 동작(`stopTracking`·`disconnectCalendar`·`turnOffHealth`), 기록 합치기(`mergeRecords`)**는 매번 Plan에서 승인받습니다. 업로드 범위 밖 전체 기간 조회는 서버 장기 저장 확대 없이 단기 암호화 티켓 + 깨우기(WebSocket/무음 APNs)로 온디바이스 SQLite에서 비좌표 결과만 반환하며 `partial`·`nextOffset`을 유지합니다.
+- **여행 UI 일시 비활성화(대표 지시 2026-12-26, TRV1226A01)**: 기존 여행·장부 데이터와 백업 호환은 보존하고, `TaptionPlan/UI/MapHomeView+Ledger.swift`의 `TravelFeature.isEnabled = false` 단일 스위치로 여행 모드·여권·가계부 여행 장부·여행 알림 단축어·자동 열기 진입점을 비활성화한다. 재활성화 지시 시 `true`로 되돌린다.
 - **IAP·판매**: IAP 판매·계약·심사 제출은 별도 재개 요청 전까지 보류합니다.
 - **실기기 데이터(2026-10-30)**: 아이폰 11(Pro 포함)이 사용 가능하면 아이클라우드에 올라온 원본·백업 데이터를 받아 그 기기에서 검증하고, 결과를 시뮬레이터 결과와 구분해 `test.md`에 남깁니다.
 - **아이폰 18 Pro Max(2026-11-11·2026-11-18)**: 대표의 일상폰이자 BOKKI Cam 시험용입니다. BOKKI Plan 시험의 기본은 아이폰 11 Pro이고, 아이폰 18은 대표가 그 기기를 고른 확인(예: 2026-11-18 PCC·통행료, Apple Intelligence가 필요한 것)에만 씁니다.

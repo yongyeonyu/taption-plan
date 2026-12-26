@@ -47,11 +47,17 @@ const firstExisting = (paths) => paths.find((path) => existsSync(path)) ?? paths
 export function defaultConfig(repo = REPO) {
   const roots = [...new Set([repo, mainCheckout(repo)])];
   let host = "";
-  try {
-    const file = firstExisting(roots.map((root) => join(root, "TaptionPlan/AppSecrets.local.xcconfig")));
-    const line = readFileSync(file, "utf8").split("\n").find((l) => /^\s*TRIP_RELAY_HOST\s*=/.test(l));
-    host = line ? line.split("=").slice(1).join("=").replace(/\/\/.*$/, "").replace(/^https?:\$\(\)\/\//, "").replace(/^https?:\/\//, "").trim() : "";
-  } catch {}
+  const candidates = [
+    ...roots.map((root) => join(root, "TaptionPlan/AppSecrets.local.xcconfig")),
+    ...roots.map((root) => join(root, "TaptionPlan/AppSecrets.xcconfig")),
+  ];
+  for (const file of candidates) {
+    try {
+      const line = readFileSync(file, "utf8").split("\n").find((l) => /^\s*TRIP_RELAY_HOST\s*=/.test(l));
+      const found = line ? line.split("=").slice(1).join("=").replace(/\/\/.*$/, "").replace(/^https?:\$\(\)\/\//, "").replace(/^https?:\/\//, "").trim() : "";
+      if (found) { host = found; break; }
+    } catch {}
+  }
   let bucket = "";
   try {
     const toml = readFileSync(join(repo, "server/trip-relay/wrangler.toml"), "utf8");
