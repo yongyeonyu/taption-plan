@@ -16,12 +16,13 @@ enum StickerImageCache {
     private static let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 400
+        cache.totalCostLimit = 16 * 1_024 * 1_024
         return cache
     }()
 
     static func image(for entry: StickerEntry, tint: UInt32, side: CGFloat, scale: CGFloat) -> UIImage {
         let color = entry.isRecolorable ? tint : 0
-        let key = "\(entry.id)#\(color)#\(Int(side))#\(Int(scale))" as NSString
+        let key = "\(entry.id)#\(color)#\(side)#\(scale)" as NSString
         if let image = cache.object(forKey: key) { return image }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
@@ -30,7 +31,7 @@ enum StickerImageCache {
         let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
             StickerArtEngine.draw(drawing, style: entry.style, tint: tint, in: context.cgContext, side: side)
         }
-        cache.setObject(image, forKey: key)
+        cache.setObject(image, forKey: key, cost: MapHomePhotoImageLoader.byteCost(of: image))
         return image
     }
 }
