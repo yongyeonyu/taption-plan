@@ -175,21 +175,35 @@ public struct ClassifierInterval: Codable, Hashable, Sendable {
         return result
     }
 
-    /// `values`에서 `cuts`를 뺀 나머지.
-    public static func subtracting(_ cuts: [ClassifierInterval], from values: [ClassifierInterval]) -> [ClassifierInterval] {
-        let cuts = union(cuts)
-        return values.flatMap { value -> [ClassifierInterval] in
-            var pieces = [value]
-            for cut in cuts {
-                pieces = pieces.flatMap { piece -> [ClassifierInterval] in
-                    guard piece.overlap(with: cut) > 0 else { return [piece] }
-                    return [
-                        ClassifierInterval(start: piece.start, end: cut.start),
-                        ClassifierInterval(start: cut.end, end: piece.end),
-                    ].filter { $0.duration > 0 }
-                }
-            }
-            return pieces
+    /// union 결과에서 주어진 시각 이후에 끝나는 첫 구간.
+    static func firstEnding(after date: Date, in intervals: [ClassifierInterval]) -> Int {
+        var low = 0, high = intervals.count
+        while low < high {
+            let mid = (low + high) / 2
+            if intervals[mid].end <= date { low = mid + 1 } else { high = mid }
         }
+        return low
+    }
+
+    /// `values`에서 `cuts`를 뺀 나머지. 입력 순서와 길이 0인 표본은 유지한다.
+    public static func subtracting(_ cuts: [ClassifierInterval], from values: [ClassifierInterval]) -> [ClassifierInterval] {
+        guard !cuts.isEmpty, !values.isEmpty else { return values }
+        let cuts = union(cuts)
+        var result: [ClassifierInterval] = []
+        for value in values {
+            guard value.duration > 0 else {
+                result.append(value)
+                continue
+            }
+            var start = value.start
+            let first = firstEnding(after: start, in: cuts)
+            for cut in cuts[first...] {
+                if cut.start >= value.end { break }
+                if start < cut.start { result.append(ClassifierInterval(start: start, end: cut.start)) }
+                start = cut.end
+            }
+            if start < value.end { result.append(ClassifierInterval(start: start, end: value.end)) }
+        }
+        return result
     }
 }

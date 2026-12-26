@@ -124,6 +124,7 @@ public final class OfflineVectorTileCache: Sendable {
 
     public func load(_ request: URLRequest) async throws -> Loaded {
         guard let url = request.url, let key = OfflineVectorKey(url: url) else { throw URLError(.unsupportedURL) }
+        try Task.checkCancellation()
         let current = network.current
         if store.shouldServe(url, isOnline: current.isOnline, canRefresh: current.allowsCaching), let stored = stored(key, url: url) {
             return stored
@@ -136,6 +137,7 @@ public final class OfflineVectorTileCache: Sendable {
                 outgoing.setValue(nil, forHTTPHeaderField: "If-Modified-Since")
             }
             let (data, response) = try await fetcher.fetch(outgoing)
+            try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
             // 받는 사이 연결이 바뀌었을 수 있어 저장 직전에 다시 본다.
             if http.statusCode == 200, !data.isEmpty, key.isStorable(limits: limits), network.current.allowsCaching,
@@ -145,7 +147,8 @@ public final class OfflineVectorTileCache: Sendable {
             return Loaded(response: Self.passthrough(http, url: url, bytes: data.count), data: data, fromStore: false)
         } catch {
             // 연결은 있다고 나오지만 실제로 못 받으면 저장본(판 정보·글꼴 포함)으로 대신한다.
-            if !(error is CancellationError), let stored = stored(key, url: url) { return stored }
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
+            if let stored = stored(key, url: url) { return stored }
             throw error
         }
     }

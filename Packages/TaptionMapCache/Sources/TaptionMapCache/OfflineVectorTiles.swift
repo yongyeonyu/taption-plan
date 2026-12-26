@@ -179,16 +179,23 @@ public final class OfflineVectorTileStore: Sendable {
         let cutoff = now().addingTimeInterval(-limits.maxUnusedAge)
         let victims = state.withLock { state -> [String] in
             loadIndexIfNeeded(&state)
-            guard var index = state.index else { return [] }
-            var bytes = index.values.reduce(0) { $0 + $1.bytes }
+            guard let index = state.index else { return [] }
+            var bytes = 0
             var removed: [String] = []
-            for (path, entry) in index.sorted(by: { $0.value.lastUsed < $1.value.lastUsed }) {
-                guard entry.lastUsed < cutoff || bytes > limits.storeBytes || index.count > limits.storeFiles else { break }
-                index[path] = nil
-                bytes -= entry.bytes
-                removed.append(path)
+            for (path, entry) in index {
+                if entry.lastUsed < cutoff { removed.append(path) }
+                else { bytes += entry.bytes }
             }
-            state.index = index
+            // 만료분만 제외해도 상한 안이면 전체 색인의 LRU 정렬을 생략한다.
+            if bytes > limits.storeBytes || index.count - removed.count > limits.storeFiles {
+                let live = index.lazy.filter { $0.value.lastUsed >= cutoff }
+                for (path, entry) in live.sorted(by: { $0.value.lastUsed < $1.value.lastUsed }) {
+                    guard bytes > limits.storeBytes || index.count - removed.count > limits.storeFiles else { break }
+                    bytes -= entry.bytes
+                    removed.append(path)
+                }
+            }
+            for path in removed { state.index?[path] = nil }
             return removed
         }
         for path in victims {

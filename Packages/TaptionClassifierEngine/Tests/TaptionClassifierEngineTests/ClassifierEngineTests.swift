@@ -272,6 +272,42 @@ final class ClassifierSleepAndMetricTests: XCTestCase {
         XCTAssertLessThan(sessions.first?.interval.duration ?? 0, 5 * 3_600)
     }
 
+    private func spanInSeconds(_ start: Double, _ end: Double) -> ClassifierInterval {
+        ClassifierInterval(start: Synthetic.start.addingTimeInterval(start), end: Synthetic.start.addingTimeInterval(end))
+    }
+
+    func testSubtractingMergesCutsAndPreservesInputOrderAndPoints() {
+        let span = spanInSeconds
+        let cuts = [span(7, 9), span(2, 4), span(3, 5), span(5, 6), span(-3, 0), span(10, 14)]
+        let values = [span(8, 12), span(0, 10), span(3, 3), span(2, 5), span(14, 15)]
+        let expected = [span(9, 10), span(0, 2), span(6, 7), span(9, 10), span(3, 3), span(14, 15)]
+        XCTAssertEqual(ClassifierInterval.subtracting(cuts, from: values), expected)
+    }
+
+    func testSubtractingManyDisjointCuts() {
+        let cuts = stride(from: 1.0, to: 2048.0, by: 2.0).map { spanInSeconds($0, $0 + 1) }
+        let pieces = ClassifierInterval.subtracting(cuts, from: [spanInSeconds(0, 2048)])
+        XCTAssertEqual(pieces.count, 1024)
+        XCTAssertEqual(pieces.last, spanInSeconds(2046, 2047))
+    }
+
+    func testWatchCoverageClipsToDayAndExcludesEndPoints() {
+        let span = spanInSeconds
+        let samples = [
+            StepSample(interval: span(-10, 10), count: 20, device: .appleWatch),
+            StepSample(interval: span(30, 40), count: 10, device: .appleWatch),
+            StepSample(interval: span(80, 110), count: 30, device: .appleWatch),
+            StepSample(interval: span(0, 100), count: 100, device: .iPhone),
+            StepSample(interval: span(0, 0), count: 4, device: .iPhone),
+            StepSample(interval: span(10, 10), count: 2, device: .iPhone),
+            StepSample(interval: span(30, 30), count: 4, device: .iPhone),
+            StepSample(interval: span(39, 39), count: 4, device: .iPhone),
+            StepSample(interval: span(40, 40), count: 3, device: .iPhone),
+            StepSample(interval: span(100, 100), count: 4, device: .iPhone),
+        ]
+        XCTAssertEqual(DayMetrics.steps(samples, in: span(0, 100)), 105, accuracy: 0.001)
+    }
+
     func testStepsPreferWatchAndAddUncoveredPhoneSteps() {
         let day = ClassifierInterval(start: Synthetic.start, end: Synthetic.start.addingTimeInterval(86_400))
         let hour = { (h: Double) in ClassifierInterval(start: Synthetic.start.addingTimeInterval(h * 3_600), end: Synthetic.start.addingTimeInterval((h + 1) * 3_600)) }
