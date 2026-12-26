@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { PROVIDERS, alertKey, launchdPlist, loadSyncConfig, notifyMac, pickMacAlerts, readNotified, syncCredits } from "./credits-sync.mjs";
-import { signAwsRequest } from "./providers/aws.mjs";
+import { mapAwsCredits, signAwsRequest } from "./providers/aws.mjs";
 
 const ADMIN = "t".repeat(40);
 const NOW = Date.parse("2026-12-15T00:10:00Z");
@@ -41,6 +41,13 @@ const FAKE_STATUS = {
     { grantId: "deepgram_credit", periodKey: "total", level: "warn", firstAt: "2026-12-15T00:00:00Z" },
   ],
 };
+
+test("AWS 크레딧은 중복 배정 없이 같은 종류를 합산하고 잔액 0도 보존한다", () => {
+  const grants = ["free", "free_again", "activate"].map((id) => ({ id, service: "aws", unit: "usd", period: "total" }));
+  const credits = [{ name: "Free", remainingUsd: 0.1 }, { name: "Free", remainingUsd: 0.2 }, { name: "Activate", remainingUsd: 0 }];
+  const rows = mapAwsCredits({ credits }, grants, "2026-12-15", NOW);
+  assert.deepEqual(rows.map(({ grantId, value }) => [grantId, value]), [["free", 0.3], ["activate", 0]]);
+});
 
 test("공급자 순서는 AWS → ElevenLabs → Deepgram → PostHog → Atlas → Algolia다", () => {
   assert.deepEqual(PROVIDERS.map((p) => p.id), ["aws", "elevenlabs", "deepgram", "posthog", "atlas", "algolia"]);

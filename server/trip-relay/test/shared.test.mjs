@@ -95,6 +95,18 @@ test("shared rules: the admin routes stay closed until the token and the public 
   assert.equal((await send(env, "/shared/admin/nothing", "GET", undefined, ADMIN)).status, 404);
 });
 
+test("같은 요청에서 중복 제출된 공통 규칙은 기기 한 대의 제안으로만 센다", async () => {
+  const { env, master } = await setup();
+  const rule = fixtures.accept[2].in;
+  const rules = [rule, { ...rule, result: { ...rule.result, title: "다른 표시" } }];
+  const response = await send(env, "/shared/candidates", "POST", { rules }, master);
+  assert.deepEqual(await response.json(), { ok: true, accepted: 1, refused: 0 });
+  const list = async () => (await send(env, "/shared/admin/candidates", "GET", undefined, ADMIN)).json();
+  assert.deepEqual((await list()).candidates, []);
+  await send(env, "/shared/candidates", "POST", { rules }, await user(env));
+  assert.deepEqual((await list()).candidates.map((item) => item.count), [2]);
+});
+
 test("candidates: filtered again on the server, counted once per device, shown only from two devices, no trace of who", async () => {
   const { env, master, search } = await setup();
   const rules = [fixtures.accept[0].in, fixtures.accept[2].in, fixtures.refuse[3].rule];

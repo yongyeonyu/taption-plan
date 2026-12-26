@@ -113,16 +113,18 @@ export async function readShared(ctx, since) {
 // 같은 기기가 같은 규칙을 두 번 세지 않게 지문만 사용자 인스턴스에 적고, 후보에는 누가 올렸는지 적지 않는다.
 export async function submitCandidates(ctx, value) {
   if (!Array.isArray(value?.rules) || value.rules.length < 1 || value.rules.length > SHARED_LIMITS.perRequest) return json({ error: "not_candidate_list" }, 422);
-  const items = [];
+  const candidates = new Map();
+  let refused = 0;
   for (const raw of value.rules) {
     const candidate = cleanCandidate(raw);
-    if (candidate) items.push({ fp: await fingerprint(candidate), ...candidate });
+    if (!candidate) { refused++; continue; }
+    const fp = await fingerprint(candidate);
+    candidates.set(fp, { fp, ...candidate });
   }
-  const refused = value.rules.length - items.length;
-  if (!items.length) return json({ ok: true, accepted: 0, refused }, 200);
-  const marked = await ctx.state.call("sharedMark", { fps: items.map((item) => item.fp), now: ctx.now, perDay: SHARED_LIMITS.perDay, keep: SHARED_LIMITS.sent });
+  if (!candidates.size) return json({ ok: true, accepted: 0, refused }, 200);
+  const marked = await ctx.state.call("sharedMark", { fps: [...candidates.keys()], now: ctx.now, perDay: SHARED_LIMITS.perDay, keep: SHARED_LIMITS.sent });
   if (marked.error) return tooMany("shared_daily_limit", marked.retryAfter);
-  const fresh = items.filter((item) => marked.fresh.includes(item.fp));
+  const fresh = marked.fresh.map((fp) => candidates.get(fp));
   if (fresh.length) await sharedState(ctx.env).call("sharedCandidatePut", { items: fresh, now: ctx.now, cap: SHARED_LIMITS.candidates, maxAgeMs: SHARED_LIMITS.candidateDays * DAY_MS });
   return json({ ok: true, accepted: fresh.length, refused }, 200);
 }

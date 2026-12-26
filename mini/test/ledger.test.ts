@@ -25,6 +25,12 @@ describe('여행 가계부', () => {
     expect(sum.perPerson).toBe(6667);
     expect(summarize(list, { budget: 0, people: 0 })).toMatchObject({ remaining: null, people: 1, perPerson: 20001 });
   });
+  it('CSV에서 잘못된 날짜를 건너뛰고 윤일과 메모 앞의 작은따옴표를 보존한다', () => {
+    const rows = [e('a', '2026-02-29', 1), e('b', '2028-02-29', 2, 'food', "'정산"), e('c', '2028-04-31', 3)];
+    const back = fromCsv('\n' + toCsv(rows), 't1', () => 'b');
+    expect(back.skipped).toBe(2);
+    expect(back.expenses).toEqual([rows[1]]);
+  });
   it('CSV: 내보낸 것을 그대로 다시 읽고, 수식처럼 보이는 메모는 막는다', () => {
     const list = [e('b', '2026-12-11', 7000, 'food', '라멘, "특"'), e('a', '2026-12-10', 3000, 'other', '=SUM(A1)')];
     const csv = toCsv(list);

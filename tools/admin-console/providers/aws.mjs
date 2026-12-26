@@ -68,11 +68,16 @@ export function mapAwsCredits(data, grants, day, now) {
     const hint = `${g.id} ${g.label ?? ""}`.toLowerCase();
     const isFree = /free/.test(hint);
     const isActivate = /activate/.test(hint);
-    const matched = entries.filter((e, idx) => !usedEntries.has(idx) && ((isFree && /free/.test(e.name)) || (isActivate && /activate/.test(e.name))));
-    if (matched.length) {
-      for (const m of matched) usedEntries.add(entries.indexOf(m));
-      const sum = Number(matched.reduce((acc, e) => acc + e.remaining, 0).toFixed(4));
-      out.push({ grantId: g.id, metric: "remaining", day, source: "provider", value: sum, unit: "usd", observedAt: now });
+    let sum = 0, matched = false;
+    for (const entry of entries) {
+      if (usedEntries.has(entry)) continue;
+      if (!(isFree && /free/.test(entry.name)) && !(isActivate && /activate/.test(entry.name))) continue;
+      usedEntries.add(entry);
+      matched = true;
+      sum += entry.remaining;
+    }
+    if (matched) {
+      out.push({ grantId: g.id, metric: "remaining", day, source: "provider", value: Number(sum.toFixed(4)), unit: "usd", observedAt: now });
     }
   }
   if (!out.length) {
