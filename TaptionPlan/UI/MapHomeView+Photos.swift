@@ -50,15 +50,10 @@ extension MapHomeView {
 
     /// 핀에 보일 대표 사진·개수·강조 여부.
     func photoPinInfo(for cluster: MapHomePhotoCluster) -> (coverID: String, count: Int, highlighted: Bool)? {
-        let highlighted = selectedTimelineMinute != nil
-            && MapHomePhotoPolicy.isHighlighted(cluster, selectedMinute: Double(effectiveTimelineMinute))
-        let cover = highlighted
-            ? cluster.moments.min {
-                abs(MapHomePhotoPolicy.minuteOfDay($0.capturedAt) - Double(effectiveTimelineMinute))
-                    < abs(MapHomePhotoPolicy.minuteOfDay($1.capturedAt) - Double(effectiveTimelineMinute))
-            } ?? cluster.moments[0]
-            : cluster.moments[0]
-        return (cover.id, cluster.count, highlighted)
+        guard let first = cluster.moments.first else { return nil }
+        let cover = selectedTimelineMinute == nil ? nil
+            : MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: Double(effectiveTimelineMinute))
+        return (cover?.id ?? first.id, cluster.count, cover != nil)
     }
 
     func vectorPhotoMarkerID(_ id: String) -> String { "photo-\(id)" }

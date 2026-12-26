@@ -9,21 +9,15 @@ import TaptionPlanCore
 /// body마다 여러 번 읽히는 사진 묶음을 (사진 목록, 반경)이 같으면 재사용한다.
 @MainActor
 final class MapHomePhotoClusterCache {
-    private var key: Int?
+    private var source: [PhotoMoment] = []
+    private var radius: Double?
     private var value: [MapHomePhotoCluster] = []
 
     func clusters(for moments: [PhotoMoment], radiusMeters: Double) -> [MapHomePhotoCluster] {
-        var hasher = Hasher()
-        hasher.combine(radiusMeters)
-        for moment in moments {
-            hasher.combine(moment.id)
-            hasher.combine(moment.location?.latitude)
-            hasher.combine(moment.location?.longitude)
-        }
-        let next = hasher.finalize()
-        if key == next { return value }
+        if radius == radiusMeters, source == moments { return value }
         value = MapHomePhotoPolicy.clusters(from: moments, radiusMeters: radiusMeters)
-        key = next
+        source = moments
+        radius = radiusMeters
         return value
     }
 }
@@ -49,7 +43,6 @@ enum MapHomePlacePinLayout {
     /// 지도가 상자 경계에서 잘라도 보이는 부분이 잘리지 않게 한다.
     static let appleHomeHostWidth: CGFloat = 160
     static let appleHomeHostHeight: CGFloat = 160
-    /// 장착한 장식 스티커. 원 안 10pt로는 아트에 묻혀 읽히지 않아 원 밖으로 내보내고 키운다.
 }
 
 enum MapHomePlaceAnnotationLayout {

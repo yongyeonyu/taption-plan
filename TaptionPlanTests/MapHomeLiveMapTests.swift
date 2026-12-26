@@ -542,12 +542,37 @@ final class MapHomeLiveMapTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func testPhotoClusterCacheTracksHiddenStateAndCaptureTime() throws {
+        let cache = MapHomePhotoClusterCache()
+        var moment = photo("sample", minute: 600, lat: 0, lon: 0)
+        let first = try XCTUnwrap(cache.clusters(for: [moment], radiusMeters: 50).first)
+        moment.capturedAt.addTimeInterval(3600)
+        let changed = try XCTUnwrap(cache.clusters(for: [moment], radiusMeters: 50).first)
+        XCTAssertNotEqual(first, changed)
+        XCTAssertEqual(changed.moments.first?.capturedAt, moment.capturedAt)
+        moment.isHiddenFromTimeline = true
+        XCTAssertTrue(cache.clusters(for: [moment], radiusMeters: 50).isEmpty)
+        moment.isHiddenFromTimeline = false
+        XCTAssertEqual(cache.clusters(for: [moment], radiusMeters: 50), [changed])
+    }
+
+    func testPhotoHighlightUsesNearestAndKeepsFirstOnTie() throws {
+        let cluster = try XCTUnwrap(MapHomePhotoPolicy.clusters(from: [
+            photo("first", minute: 600, lat: 0, lon: 0),
+            photo("second", minute: 620, lat: 0, lon: 0)
+        ], radiusMeters: 50).first)
+        XCTAssertEqual(MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: 610)?.id, "first")
+        XCTAssertEqual(MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: 650)?.id, "second")
+        XCTAssertNil(MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: 651))
+    }
+
     func testPhotoHighlightAndPlaybackWindow() throws {
         let cluster = try XCTUnwrap(MapHomePhotoPolicy.clusters(
             from: [photo("a", minute: 600, lat: 37.5, lon: 127.0)], radiusMeters: 50
         ).first)
-        XCTAssertTrue(MapHomePhotoPolicy.isHighlighted(cluster, selectedMinute: 625))
-        XCTAssertFalse(MapHomePhotoPolicy.isHighlighted(cluster, selectedMinute: 640))
+        XCTAssertEqual(MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: 625)?.id, "a")
+        XCTAssertNil(MapHomePhotoPolicy.highlightedCover(cluster, selectedMinute: 640))
         XCTAssertTrue(MapHomePhotoPolicy.playbackVisibleMoments(in: cluster, playbackMinute: 590).isEmpty)
         XCTAssertEqual(MapHomePhotoPolicy.playbackVisibleMoments(in: cluster, playbackMinute: 610).count, 1)
         XCTAssertTrue(MapHomePhotoPolicy.playbackVisibleMoments(in: cluster, playbackMinute: 640).isEmpty)
@@ -1194,6 +1219,11 @@ extension MapHomeLiveMapTests {
         XCTAssertNil(placed[2].isLocationEstimated)
         XCTAssertNil(placed[3].location, "기록이 20분 밖이면 위치를 만들지 않는다")
         XCTAssertEqual(MapHomePhotoPolicy.locatedMoments(placed).count, 3)
+        let edges = MapHomePhotoPolicy.placingUnlocated(
+            [moment("before", -10), moment("tie", 300), moment("after", 610)],
+            readings: readings
+        )
+        XCTAssertEqual(edges.map { $0.location }, [readings[0].point, readings[0].point, readings[1].point])
     }
 
     func testPhotoMomentDecodesOlderRecordWithoutScreenshotFields() throws {

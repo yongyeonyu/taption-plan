@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import UIKit
 import XCTest
 @testable import TaptionPlan
 
@@ -43,6 +44,16 @@ final class StickerCatalogTests: XCTestCase {
                 XCTAssertFalse(drawing.usesTint, "\(entry.id)는 색 변경이 없는데 사용자 색을 쓴다")
             }
         }
+    }
+
+    func testStickerCachePreservesFractionalSideAndScale() throws {
+        let entry = try XCTUnwrap(StickerCatalog.entry(for: "star.fill"))
+        let first = StickerImageCache.image(for: entry, tint: 0, side: 24, scale: 2)
+        let wider = StickerImageCache.image(for: entry, tint: 0, side: 24.5, scale: 2)
+        let denser = StickerImageCache.image(for: entry, tint: 0, side: 24, scale: 2.5)
+        XCTAssertEqual(first.cgImage?.width, 48)
+        XCTAssertEqual(wider.cgImage?.width, 49)
+        XCTAssertEqual(denser.cgImage?.width, 60)
     }
 
     func testRecolorChangesPixelsOnlyForMono() throws {

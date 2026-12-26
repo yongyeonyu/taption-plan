@@ -15,14 +15,27 @@ struct MapHomePhotoCluster: Identifiable, Equatable {
     var count: Int { moments.count }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.moments.map(\.id) == rhs.moments.map(\.id)
+        lhs.id == rhs.id && lhs.coordinate.latitude == rhs.coordinate.latitude
+            && lhs.coordinate.longitude == rhs.coordinate.longitude && lhs.moments == rhs.moments
     }
 }
 
 enum MapHomePhotoPolicy {
     /// 지금 시각에 가장 가까이 찍은 사진. 링이 여기서 시작한다.
-    static func nearest(_ photos: [PhotoMoment], toMinute minute: Double) -> PhotoMoment? {
-        photos.min { abs(minuteOfDay($0.capturedAt) - minute) < abs(minuteOfDay($1.capturedAt) - minute) }
+    static func nearest(
+        _ photos: [PhotoMoment], toMinute minute: Double,
+        within window: Double = .infinity, calendar: Calendar = .autoupdatingCurrent
+    ) -> PhotoMoment? {
+        var best: PhotoMoment?
+        var gap = Double.infinity
+        for photo in photos {
+            let distance = abs(minuteOfDay(photo.capturedAt, calendar: calendar) - minute)
+            guard distance <= window, distance < gap else { continue }
+            best = photo
+            gap = distance
+            if gap == 0 { break }
+        }
+        return best
     }
 
     /// 사이드바 선택 시각 주변으로 보는 범위(분).
@@ -48,21 +61,22 @@ enum MapHomePhotoPolicy {
         guard moments.contains(where: { $0.location == nil }) else { return moments }
         let located = readings.filter { $0.point != nil }.sorted { $0.timestamp < $1.timestamp }
         guard !located.isEmpty else { return moments }
-        func nearest(to date: Date) -> SensorReading? {
+        func nearest(to date: Date) -> SensorReading {
             var low = 0, high = located.count
             while low < high {
                 let mid = (low + high) / 2
                 if located[mid].timestamp < date { low = mid + 1 } else { high = mid }
             }
-            let candidates = [low - 1, low].filter { located.indices.contains($0) }.map { located[$0] }
-            return candidates.min {
-                abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date))
-            }
+            if low == 0 { return located[0] }
+            let earlier = located[low - 1]
+            guard low < located.count else { return earlier }
+            let later = located[low]
+            return date.timeIntervalSince(earlier.timestamp) <= later.timestamp.timeIntervalSince(date) ? earlier : later
         }
         return moments.map { moment in
-            guard moment.location == nil,
-                  let reading = nearest(to: moment.capturedAt),
-                  abs(reading.timestamp.timeIntervalSince(moment.capturedAt)) <= maximumGap,
+            guard moment.location == nil else { return moment }
+            let reading = nearest(to: moment.capturedAt)
+            guard abs(reading.timestamp.timeIntervalSince(moment.capturedAt)) <= maximumGap,
                   let point = reading.point else { return moment }
             var placed = moment
             placed.location = point
@@ -113,15 +127,13 @@ enum MapHomePhotoPolicy {
         return Double(parts.hour ?? 0) * 60 + Double(parts.minute ?? 0) + Double(parts.second ?? 0) / 60
     }
 
-    /// 사이드바 선택 시각 ±window 안에 찍은 사진이 있으면 강조한다.
-    static func isHighlighted(
+    /// 선택한 시각 앞뒤 30분 안에서 가장 가까운 사진을 대표로 강조한다.
+    static func highlightedCover(
         _ cluster: MapHomePhotoCluster,
         selectedMinute: Double,
         calendar: Calendar = .autoupdatingCurrent
-    ) -> Bool {
-        cluster.moments.contains {
-            abs(minuteOfDay($0.capturedAt, calendar: calendar) - selectedMinute) <= Double(highlightWindowMinutes)
-        }
+    ) -> PhotoMoment? {
+        nearest(cluster.moments, toMinute: selectedMinute, within: Double(highlightWindowMinutes), calendar: calendar)
     }
 
     /// 재생 시각까지 지나온 사진 중 최근 `playbackVisibleMinutes` 안의 것만 순서대로 보인다.
