@@ -124,6 +124,24 @@ final class OfflineVectorTileTests: XCTestCase {
         XCTAssertTrue(fallback.fromStore)
     }
 
+    func testCancelledRefreshDoesNotServeStoredResource() async throws {
+        struct CancelledFetcher: OfflineVectorFetching {
+            func fetch(_ request: URLRequest) async throws -> (Data, URLResponse) {
+                throw URLError(.cancelled)
+            }
+        }
+        let store = OfflineVectorTileStore(root: root)
+        try store.write(Data([7]), for: .resource("planet"))
+        let cache = OfflineVectorTileCache(store: store, network: FakeNetwork(.wifi), fetcher: CancelledFetcher())
+        do {
+            _ = try await cache.load(URLRequest(url: OfflineVectorResources.tileJSONURL))
+            XCTFail("취소된 요청에 저장본을 반환하면 안 된다")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .cancelled)
+        }
+        XCTAssertEqual(store.data(for: .resource("planet")), Data([7]))
+    }
+
     func testFetchFailureWithoutStoredCopyFails() async throws {
         let fetcher = FakeFetcher()
         fetcher.fail(true)
@@ -240,6 +258,24 @@ final class OfflineVectorTileTests: XCTestCase {
         XCTAssertTrue(store.contains(.tile(a)))
         XCTAssertFalse(store.contains(.tile(b)))
         XCTAssertTrue(store.contains(.tile(c)))
+    }
+
+    func testEvictionAppliesLiveLimitsAfterExpiry() throws {
+        let clock = TestClock()
+        let store = OfflineVectorTileStore(root: root, now: { clock.now })
+        let tiles = (0..<5).map { OfflineVectorKey.tile(OfflineVectorTileID(z: 3, x: $0, y: 0)) }
+        for tile in tiles {
+            try store.write(Data(count: 10), for: tile)
+            clock.advance(10)
+        }
+        var limits = OfflineVectorLimits()
+        limits.maxUnusedAge = 40
+        limits.storeFiles = 3
+        limits.storeBytes = 20
+        XCTAssertEqual(store.evict(limits: limits), 3)
+        XCTAssertEqual(tiles.filter { store.contains($0) }, [tiles[3], tiles[4]])
+        limits.maxUnusedAge = 20
+        XCTAssertEqual(store.evict(limits: limits), 0, "기한과 정확히 일치하는 타일은 남긴다")
     }
 
     func testFileCountCapEvicts() throws {

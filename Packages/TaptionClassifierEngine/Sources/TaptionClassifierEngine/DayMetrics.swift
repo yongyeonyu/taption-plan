@@ -18,27 +18,31 @@ public enum DayMetrics {
     /// 걸음 = 워치 우선, 워치가 덮지 않은 시간의 아이폰 걸음만 더한다.
     /// 아이폰·워치 중 큰 값(max)은 서로 다른 시간의 걸음을 버리므로 쓰지 않는다.
     public static func steps(_ samples: [StepSample], in day: ClassifierInterval) -> Double {
-        let watch = samples.filter { $0.device == .appleWatch && $0.count > 0 }
-        let watchCover = ClassifierInterval.union(watch.map(\.interval))
-        let watchSteps = watch.reduce(0.0) { $0 + prorated($1, day) }
-        let phoneSteps = samples.filter { $0.device == .iPhone && $0.count > 0 }.reduce(0.0) { sum, sample in
+        var watchIntervals: [ClassifierInterval] = []
+        var watchSteps = 0.0
+        for sample in samples where sample.device == .appleWatch && sample.count > 0 {
+            watchSteps += prorated(sample, day)
+            if let window = sample.interval.intersection(with: day) { watchIntervals.append(window) }
+        }
+        let watchCover = ClassifierInterval.union(watchIntervals)
+        var phoneSteps = 0.0
+        for sample in samples where sample.device == .iPhone && sample.count > 0 {
             guard sample.interval.duration > 0 else {
-                let covered = watchCover.contains { $0.start <= sample.interval.start && sample.interval.start < $0.end }
-                return sum + (!covered && day.start <= sample.interval.start && sample.interval.start < day.end ? sample.count : 0)
+                let point = sample.interval.start
+                guard day.start <= point, point < day.end else { continue }
+                let index = ClassifierInterval.firstEnding(after: point, in: watchCover)
+                if index == watchCover.count || watchCover[index].start > point { phoneSteps += sample.count }
+                continue
             }
-            guard let window = sample.interval.intersection(with: day) else { return sum }
+            guard let window = sample.interval.intersection(with: day) else { continue }
             // 이미 합쳐진 워치 구간 중 표본과 겹치는 부분만 뺀다.
-            var low = 0, high = watchCover.count
-            while low < high {
-                let mid = (low + high) / 2
-                if watchCover[mid].end <= window.start { low = mid + 1 } else { high = mid }
-            }
+            var low = ClassifierInterval.firstEnding(after: window.start, in: watchCover)
             var remaining = window.duration
             while low < watchCover.count && watchCover[low].start < window.end {
                 remaining -= window.overlap(with: watchCover[low])
                 low += 1
             }
-            return sum + sample.count * max(0, remaining) / sample.interval.duration
+            phoneSteps += sample.count * max(0, remaining) / sample.interval.duration
         }
         return watchSteps + phoneSteps
     }

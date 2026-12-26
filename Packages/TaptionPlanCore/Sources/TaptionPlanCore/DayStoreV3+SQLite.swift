@@ -3,27 +3,6 @@ import CryptoKit
 import Foundation
 
 extension TaptionPlanV3Store {
-    private func rawEvent(
-        device: TaptionPlanStoreDevice,
-        domain: String,
-        id: String
-    ) throws -> TaptionPlanRawEvent? {
-        let statement = try prepare(
-            """
-            SELECT device, day_key, timestamp, sequence, id, domain,
-                   provenance, payload
-            FROM raw_events
-            WHERE device = ? AND domain = ? AND id = ?;
-            """
-        )
-        defer { sqlite3_finalize(statement) }
-        try bind(device.rawValue, to: statement, at: 1)
-        try bind(domain, to: statement, at: 2)
-        try bind(id, to: statement, at: 3)
-        guard try step(statement) == SQLITE_ROW else { return nil }
-        return try readRawEvent(statement)
-    }
-
     func readRawEvent(_ statement: OpaquePointer) throws -> TaptionPlanRawEvent {
         guard let deviceValue = sqlite3_column_text(statement, 0).map({ String(cString: $0) }),
               let device = TaptionPlanStoreDevice(rawValue: deviceValue),
