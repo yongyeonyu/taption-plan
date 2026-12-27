@@ -43,28 +43,35 @@ final class PlanManagerTransfer {
     }
 
     private var pending: UUID? {
-        UserDefaults.standard.string(forKey: Self.pendingKey).flatMap(UUID.init(uuidString:))
+        defaults.string(forKey: Self.pendingKey).flatMap(UUID.init(uuidString:))
     }
 
-    private init() {
-        if let id = pending { scheduleCleanup(id, expires: UserDefaults.standard.integer(forKey: Self.expiryKey)) }
+    private let defaults: UserDefaults
+
+    private init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let id = pending { scheduleCleanup(id, expires: defaults.integer(forKey: Self.expiryKey)) }
     }
 
     private func scheduleCleanup(_ id: UUID, expires: Int) {
         let now = Int(Date().timeIntervalSince1970)
         guard expires > now, expires <= now + 120 else { clear(id); return }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(expires - now))
+            do { try await Task.sleep(for: .seconds(expires - now)) }
+            catch { return }
             self.clear(id)
         }
     }
 
     private func clear(_ id: UUID) {
-        guard pending == id, let key = try? Self.key(id) else { return }
+        guard pending == id else { return }
+        let key: [String: Any]
+        do { key = try Self.key(id) }
+        catch { return }
         let status = SecItemDelete(key as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { return }
-        UserDefaults.standard.removeObject(forKey: Self.pendingKey)
-        UserDefaults.standard.removeObject(forKey: Self.expiryKey)
+        defaults.removeObject(forKey: Self.pendingKey)
+        defaults.removeObject(forKey: Self.expiryKey)
     }
 
     static func deadline(now: Int, expires: Int) throws -> Int {
@@ -86,8 +93,8 @@ final class PlanManagerTransfer {
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
         item[kSecValueData as String] = try JSONEncoder().encode(payload)
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.storage }
-        UserDefaults.standard.set(end, forKey: Self.expiryKey)
-        UserDefaults.standard.set(id.uuidString, forKey: Self.pendingKey)
+        defaults.set(end, forKey: Self.expiryKey)
+        defaults.set(id.uuidString, forKey: Self.pendingKey)
         outcome = nil
         scheduleCleanup(id, expires: end)
         guard await UIApplication.shared.open(url) else {
@@ -99,7 +106,7 @@ final class PlanManagerTransfer {
     @discardableResult
     func receive(_ url: URL) -> Bool {
         guard let id = pending, let result = Self.result(url, for: id) else { return false }
-        let expires = UserDefaults.standard.integer(forKey: Self.expiryKey)
+        let expires = defaults.integer(forKey: Self.expiryKey)
         let now = Int(Date().timeIntervalSince1970)
         clear(id)
         guard pending == nil, now < expires, expires <= now + 120 else { return false }

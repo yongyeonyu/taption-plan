@@ -2,8 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>PlanManagerAccessGroup</key>
-	<string>$(AppIdentifierPrefix)com.bokki.byoa.plan.handoff</string>
 	<key>AIR_QUALITY_PROXY_HOST</key>
 	<string>$(AIR_QUALITY_PROXY_HOST)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -56,7 +54,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>438</string>
+	<string>439</string>
 	<key>GOOGLE_MAPS_API_KEY</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>INAlternativeAppNames</key>
@@ -136,6 +134,8 @@
 	<true/>
 	<key>PlanBYOADeviceHost</key>
 	<string>$(PLAN_BYOA_DEVICE_HOST)</string>
+	<key>PlanManagerAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.bokki.byoa.plan.handoff</string>
 	<key>SHARED_RULES_PUBLIC_KEY</key>
 	<string>$(SHARED_RULES_PUBLIC_KEY)</string>
 	<key>TRAVEL_ALERT_SHORTCUT_ICLOUD_ID</key>
