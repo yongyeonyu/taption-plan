@@ -146,11 +146,15 @@ struct AssistantPINSheet: View {
 
     enum AlignFailure: Equatable {
         case needsOldPIN
+        case serverUnavailable
         case refused(AssistantServerRefusal)
         case failed
 
         func text(_ language: MapHomeLanguage) -> String {
             switch self {
+            case .serverUnavailable:
+                language.text("AI 서버 오류로 인증을 마치지 못했어요. 앱 비밀번호를 바꾸지 말고 나중에 다시 시도해 주세요.",
+                              "An AI server error prevented verification. Keep your app password and try again later.")
             case .needsOldPIN:
                 language.text("AI 서버에 예전 값이 남아 있어요. 바꾸기 전 앱 비밀번호를 한 번만 넣어 주세요.", "The AI server still has an old value. Enter your previous app password once.")
             case let .refused(refusal): refusal.text(language)
@@ -168,7 +172,13 @@ struct AssistantPINSheet: View {
     ) async -> AlignFailure? {
         // 실제 저장소면 다른 곳과 같은 준비 작업을 기다린다(겹쳐 돌면 바꾸기가 두 번 시작돼 실패하던 것, AIF1118A01).
         let ready = env.defaults.isAppSettings ? await AssistantRegistration.ensureReady() : await AssistantRegistration.prepare(env)
-        guard ready, let status = await AssistantPINStore.status(env: env) else { return .failed }
+        guard ready else { return .failed }
+        let status: AssistantPINStore.Status
+        switch await AssistantPINStore.checkStatus(env: env) {
+        case .available(let value): status = value
+        case .serverUnavailable: return .serverUnavailable
+        case .failed: return .failed
+        }
         guard status.isSet else { return outcome(await AssistantPINStore.set(pin: derived, current: nil, env: env), old: old) }
         guard let old else { return outcome(await AssistantPINStore.set(pin: derived, current: derived, env: env), old: nil) }
         guard let previous = derive(old) else { return .failed }
@@ -179,6 +189,7 @@ struct AssistantPINSheet: View {
         switch change {
         case .saved: return nil
         case let .refused(refusal):
+            if refusal.kind == .unavailable { return .serverUnavailable }
             if refusal.kind == .wrongPIN, old == nil { return .needsOldPIN }
             return .refused(refusal)
         case .invalid, .failed: return .failed

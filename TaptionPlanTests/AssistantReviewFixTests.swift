@@ -456,6 +456,38 @@ final class AssistantReviewFixTests: XCTestCase {
         func authenticate(reason: String) async -> AssistantOwnerAuthResult { result }
     }
 
+    func testPINStatusServerOutageStopsBeforeSubmittingCredentials() async {
+        for code in [500, 503] {
+            let store = defaults()
+            AssistantPINStore.mark(isSet: true, defaults: store)
+            let env = readyEnvironment(store) { _ in code }
+            Phase3RelayStub.body = #"{"set":false}"#
+            let result = await AssistantPINSheet.align("135790", old: nil, language: .korean, env: env)
+            XCTAssertEqual(result, .serverUnavailable)
+            XCTAssertTrue(AssistantPINStore.isSet(store))
+            XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["GET /pin"])
+            XCTAssertTrue(Phase3RelayStub.requests.allSatisfy { $0.body.isEmpty && $0.query == nil })
+        }
+    }
+
+    func testPINSubmissionServerOutageDoesNotPromptForOldPasswordOrRetry() async {
+        for code in [500, 502, 503] {
+            let env = readyEnvironment(defaults()) { request in request.httpMethod == "POST" ? code : 200 }
+            Phase3RelayStub.body = #"{"set":true,"error":"pin_service_error"}"#
+            let result = await AssistantPINSheet.align("135790", old: nil, language: .korean, env: env)
+            XCTAssertEqual(result, .serverUnavailable)
+            XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["GET /pin", "POST /pin"])
+        }
+    }
+
+    func testMalformedPINStatusIsNotReportedAsServerOutage() async {
+        let env = readyEnvironment(defaults()) { _ in 200 }
+        Phase3RelayStub.body = "{}"
+        let result = await AssistantPINSheet.align("135790", old: nil, language: .korean, env: env)
+        XCTAssertEqual(result, .failed)
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["GET /pin"])
+    }
+
     func testPINStatusComesFromTheServer() async {
         XCTAssertEqual(AssistantPINStore.parseStatus(Data(#"{"set":true,"locked":true,"retryAfter":600}"#.utf8)),
                        .init(isSet: true, isLocked: true, retryAfterSeconds: 600))

@@ -4380,6 +4380,18 @@ final class TimeScaleTests: XCTestCase {
         )
     }
 
+    func testMapHomeDayPlaybackOverlappingModesResumeAtBoundary() {
+        let ranges = [
+            MapHomePlaybackMovementRange(startMinute: 0, endMinute: 20, mode: .walking),
+            MapHomePlaybackMovementRange(startMinute: 1, endMinute: 10, mode: .car),
+            MapHomePlaybackMovementRange(startMinute: 30, endMinute: 40)
+        ]
+        let result = MapHomeDayPlaybackMath.advancedMinute(
+            from: 7.5, elapsedSeconds: 2, normalizedMovingRanges: ranges
+        )
+        XCTAssertEqual(result, 17.5, accuracy: 0.000_001)
+    }
+
     func testMapHomeDayPlaybackUsesOneFortyEighthSpeedInsideMovement() {
         let ranges = [
             MapHomePlaybackMovementRange(startMinute: 60, endMinute: 120)

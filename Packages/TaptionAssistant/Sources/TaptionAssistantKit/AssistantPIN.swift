@@ -24,6 +24,8 @@ public enum AssistantPINStore {
               let data = try? JSONEncoder().encode(Body(pin: pin, currentPin: current)) else { return .failed }
         let reply = await TripRelay.send(TripRelay.relayRequest("/pin", method: "POST", body: data, token: master, host: env.host, client: env.client()), session: env.session)
         guard let reply else { return .failed }
+        // 서버 장애 본문에 pin이 들어 있어도 이전 비밀번호를 요구하면 안 된다.
+        if (500..<600).contains(reply.status) { return .refused(.init(kind: .unavailable)) }
         guard (200..<300).contains(reply.status) else {
             return AssistantServerRefusal.parse(status: reply.status, data: reply.data).map(Change.refused) ?? .failed
         }

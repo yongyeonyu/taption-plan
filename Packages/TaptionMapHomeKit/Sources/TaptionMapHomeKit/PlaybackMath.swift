@@ -72,16 +72,19 @@ public enum MapHomeDayPlaybackMath {
         var minute = min(1_440, max(0, currentMinute))
         var remaining = elapsedSeconds
         while remaining > 0, minute < 1_440 {
-            let active = ranges.filter {
-                $0.startMinute <= minute && minute < $0.endMinute
+            // 시작 시각순이므로 첫 미래 구간 뒤에는 현재 활성 구간이 없다.
+            var activeRate: Double?
+            var nextBoundary = 1_440.0
+            for range in ranges {
+                if range.startMinute > minute {
+                    if activeRate == nil { nextBoundary = range.startMinute }
+                    break
+                }
+                guard minute < range.endMinute else { continue }
+                activeRate = min(activeRate ?? .infinity, range.minutesPerSecond)
+                nextBoundary = min(nextBoundary, range.endMinute)
             }
-            let rate = active.isEmpty
-                ? stationaryMinutesPerSecond
-                : active.map { $0.minutesPerSecond }.min()
-                    ?? movingMinutesPerSecond
-            let nextBoundary = active.map(\.endMinute).min()
-                ?? ranges.first { $0.startMinute > minute }?.startMinute
-                ?? 1_440
+            let rate = activeRate ?? stationaryMinutesPerSecond
             let minutesToBoundary = max(0, nextBoundary - minute)
             let secondsToBoundary = minutesToBoundary / rate
             if secondsToBoundary <= 0 {

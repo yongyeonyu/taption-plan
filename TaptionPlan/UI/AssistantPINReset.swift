@@ -23,11 +23,23 @@ extension AssistantPINStore {
 
     /// 서버가 아는 PIN 상태. 기기 표시가 다르면 맞춘다. 닿지 못하면 nil.
     static func status(env: AssistantRegistration.Environment = .live) async -> Status? {
-        guard let master = env.secrets.read(.master) else { return nil }
-        let reply = await RelayCall("/pin", method: "GET").send(token: master, env: env).reply
-        guard let reply, reply.status == 200, let status = parseStatus(reply.data) else { return nil }
-        mark(isSet: status.isSet, defaults: env.defaults)
+        guard case let .available(status) = await checkStatus(env: env) else { return nil }
         return status
+    }
+
+    enum StatusCheck {
+        case available(Status)
+        case serverUnavailable
+        case failed
+    }
+
+    static func checkStatus(env: AssistantRegistration.Environment) async -> StatusCheck {
+        guard let master = env.secrets.read(.master),
+              let reply = await RelayCall("/pin", method: "GET").send(token: master, env: env).reply else { return .failed }
+        if (500..<600).contains(reply.status) { return .serverUnavailable }
+        guard reply.status == 200, let status = parseStatus(reply.data) else { return .failed }
+        mark(isSet: status.isSet, defaults: env.defaults)
+        return .available(status)
     }
 
     static func mark(isSet: Bool, defaults: UserDefaults = .standard) {

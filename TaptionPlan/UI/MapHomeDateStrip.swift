@@ -130,14 +130,18 @@ struct MapHomeDateStrip: View {
     }
 
     private func tint(for day: Date) -> Color {
-        let weekday = calendar.component(.weekday, from: day)
-        if MapHomeCalendarDayStyle(date: day, calendar: calendar) == .holiday || weekday == 1 { return .tpSundayText }
-        return weekday == 7 ? .tpSaturdayText : .tpInk
+        switch MapHomeCalendarDayStyle(date: day, calendar: calendar) {
+        case .holiday: return .tpSundayText
+        case .saturday: return .tpSaturdayText
+        case .weekday: return .tpInk
+        }
     }
 
     /// 가운데 오는 날짜 칸을 파랗게 강조한다. 밀면 강조도 같이 옮겨 간다.
     private func dayCell(step: Int, isCentered: Bool) -> some View {
         let day = date(forStep: step)
+        let isDisabled = minimumDay.map { day < $0 } ?? false
+        let isMarked = markedDays.contains(day)
         let weekday = day.formatted(
             Date.FormatStyle().weekday(.narrow).locale(language.locale)
         )
@@ -172,7 +176,7 @@ struct MapHomeDateStrip: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if markedDays.contains(day) {
+                if isMarked {
                     Circle()
                         .fill(Color.tpReferenceBlue)
                         .frame(width: 4, height: 4)
@@ -182,9 +186,9 @@ struct MapHomeDateStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(day.formatted(Date.FormatStyle().month(.wide).day().weekday(.wide).locale(language.locale)))
-        .accessibilityValue(markedDays.contains(day) ? language.text("메모·일정 있음", "Has memos or events") : "")
-        .disabled(minimumDay.map { day < $0 } ?? false)
-        .opacity(minimumDay.map { day < $0 } ?? false ? 0.3 : 1)
+        .accessibilityValue(isMarked ? language.text("메모·일정 있음", "Has memos or events") : "")
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.3 : 1)
     }
 }
 
