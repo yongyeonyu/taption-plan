@@ -1,4 +1,3 @@
-import BOKKIBYOA
 import SwiftUI
 
 /// 처음 실행 튜토리얼 「AI 연결」 단계(AIR1110A04, AIT1116A01에서 첫 소개 바로 뒤로·내용 교체).
@@ -171,42 +170,6 @@ enum AIConnectDemoCuts {
         case 0: language.text("① AI와 대화", "① Chat")
         case 1: language.text("② 정리해 올림", "② AI sends")
         default: language.text("③ 앱에서 보기", "③ See it here")
-        }
-    }
-}
-
-/// 「지금 연결」을 누르면 뜨는 BOKKI BYOA 연결 안내. 외부 AI 연결과 권한 관리는 BYOA 관리 앱으로 일원화했다(BYO1223A01).
-struct FirstRunAIProviderChooser: View {
-    let language: MapHomeLanguage
-    let store: AssistantConnectionStore
-    let onClose: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Label(
-                        language.text("좌표는 기기 밖으로 나가지 않아요", "Coordinates never leave your device"),
-                        systemImage: "lock.shield"
-                    )
-                    .font(TaptionListText.detail())
-                    .foregroundStyle(Color.tpSecondary)
-                    Text(language.text(
-                        "외부 AI 연결과 권한 관리는 BOKKI BYOA에서 한 번에 진행해요.",
-                        "Manage all external AI connections and permissions in BOKKI BYOA."
-                    ))
-                    .font(TaptionListText.detail())
-                    .foregroundStyle(Color.tpSecondary)
-                }
-                BYOAAppSettings(product: "plan", hub: nil) { EmptyView() }
-            }
-            .tpListStyle()
-            .navigationTitle("BOKKI BYOA")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done"), action: onClose) }
-            }
-            .accessibilityIdentifier("firstRunAIChooser")
         }
     }
 }

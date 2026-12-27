@@ -58,7 +58,8 @@ struct FirstRunTutorialView: View {
         .background(Color.tpBackground.ignoresSafeArea())
         .disabled(isFinishing)
         .sheet(isPresented: $isAIChooserPresented, onDismiss: { Task { await aiStore.reload() } }) {
-            FirstRunAIProviderChooser(language: language, store: aiStore) { isAIChooserPresented = false }
+            AssistantSettingsView(model: model, language: language)
+                .accessibilityIdentifier("firstRunAIChooser")
         }
         // 묶지 않으면 이 이름이 안쪽 단추의 이름을 덮어쓴다.
         .accessibilityElement(children: .contain)

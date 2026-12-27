@@ -7,10 +7,11 @@ import UIKit
 struct AssistantSettingsView: View {
     @Environment(\.scenePhase) private var phase
     @State private var restored: BYOAHub?
+    @State private var registered = false
+    @State private var registerOnConnect = false
     @State private var deviceConnectionTask: Task<Void, Never>?
     @State private var deviceConnectionGeneration = UUID()
     @State private var deviceConnectionFailed = false
-    @State private var showDeviceConnectionApproval = false
     private var mayRestore: Bool {
         PlanDeviceIdentity.canRestore(access: access, locked: model.isAppLocked, active: phase == .active)
     }
@@ -42,11 +43,35 @@ struct AssistantSettingsView: View {
                     .foregroundStyle(Color.tpSecondary)
                     .accessibilityIdentifier("assistantPrivacyTrustLine")
                 }
-                BYOAAppSettings(product: "plan", hub: model.isAppLocked ? nil : hub) {
-                    Text(language.text("연결 수는 등록된 권한을 뜻해요. 온라인 상태나 작업 승인은 별도로 확인해요.",
-                                       "Connection counts show registered permissions. Online status and action approval are separate."))
-                        .font(TaptionListText.detail())
-                        .foregroundStyle(Color.tpSecondary)
+                if let hub {
+                    PlanManagerSection(hub: hub, language: language, registered: $registered, registerOnConnect: $registerOnConnect)
+                        .id(hub.session.expires)
+                    if registered {
+                        PlanBYOALinkSection(hub: hub, model: model, language: language, onChanged: {
+                            Task { await store.reload() }
+                        })
+                    }
+                } else {
+                    if access == .open,
+                       let connection = PlanDeviceIdentity.approvedConnection(Bundle.main.infoDictionary ?? [:]) {
+                        Section {
+                            Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) {
+                                connectDevice(connection)
+                            }
+                            .disabled(deviceConnectionTask != nil || !mayRestore)
+                            if deviceConnectionTask != nil { ProgressView() }
+                            if deviceConnectionFailed {
+                                Text(language.text("기기 연결을 확인하지 못했어요. 다시 시도해 주세요.",
+                                                   "Couldn't verify this device connection. Try again."))
+                                    .foregroundStyle(Color.tpSecondary)
+                            }
+                        }
+                        .accessibilityIdentifier("planConnectDevice")
+                    } else {
+                        BYOAAppSettings(product: "plan", hub: nil) { EmptyView() }
+                    }
+                }
+                Section(language.text("이 앱의 AI 사용 설정", "AI settings for this app")) {
                     NavigationLink { AssistantAIJobsView(model: model, language: language) } label: {
                         LabeledContent(language.text("AI에게 맡긴 일", "Jobs for the AI"), value: "\(jobCount)")
                     }
@@ -59,32 +84,7 @@ struct AssistantSettingsView: View {
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {
                 case .open:
-                    if hub == nil,
-                       let connection = PlanDeviceIdentity.approvedConnection(Bundle.main.infoDictionary ?? [:]) {
-                        Section {
-                            Button(language.text("이 기기를 BOKKI BYOA에 연결", "Connect this device to BOKKI BYOA")) {
-                                showDeviceConnectionApproval = true
-                            }
-                            .disabled(deviceConnectionTask != nil || !mayRestore)
-                            if deviceConnectionTask != nil { ProgressView() }
-                            if deviceConnectionFailed {
-                                Text(language.text("기기 연결을 확인하지 못했어요. 다시 시도해 주세요.",
-                                                   "Couldn't verify this device connection. Try again."))
-                                    .foregroundStyle(Color.tpSecondary)
-                            }
-                        }
-                        .confirmationDialog(
-                            language.text("이 기기를 연결할까요? 개인 기록과 좌표는 보내지 않아요.",
-                                          "Connect this device? Your records and coordinates stay here."),
-                            isPresented: $showDeviceConnectionApproval
-                        ) {
-                            Button(language.text("기기 연결", "Connect device")) { connectDevice(connection) }
-                        }
-                    }
                     if let hub {
-                        PlanBYOALinkSection(hub: hub, model: model, language: language, onChanged: {
-                            Task { await store.reload() }
-                        })
                         PlanHubSettings(hub: hub, model: model, language: language)
                     }
                     Section {
@@ -127,7 +127,7 @@ struct AssistantSettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(language.text("완료", "Done")) { dismiss() } }
             }
-            .onAppear { jobCount = AssistantAIJob.enabled().filter(TravelFeature.allowsJob).count }
+            .onAppear { PlanManagerTransfer.shared.settingsVisible = true; jobCount = AssistantAIJob.enabled().filter(TravelFeature.allowsJob).count }
             .task(id: mayRestore) {
                 guard mayRestore else { restored = nil; return }
                 let saved: BYOAHub?
@@ -155,9 +155,9 @@ struct AssistantSettingsView: View {
                 }
             }
             .onChange(of: mayRestore) { _, allowed in
-                if !allowed { cancelDeviceConnection() }
+                if !allowed { registered = false; registerOnConnect = false; cancelDeviceConnection() }
             }
-            .onDisappear { cancelDeviceConnection() }
+            .onDisappear { PlanManagerTransfer.shared.settingsVisible = false; cancelDeviceConnection() }
             .task {
                 #if DEBUG && targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains("-aiConnectPreview"),
@@ -189,6 +189,8 @@ struct AssistantSettingsView: View {
                     deviceConnectionGeneration == generation && mayRestore
                 }
                 guard !Task.isCancelled, deviceConnectionGeneration == generation, mayRestore else { return }
+                registered = false
+                registerOnConnect = true
                 restored = connected
             } catch {
                 if !Task.isCancelled, deviceConnectionGeneration == generation, mayRestore {
@@ -202,7 +204,6 @@ struct AssistantSettingsView: View {
         deviceConnectionGeneration = UUID()
         deviceConnectionTask?.cancel()
         deviceConnectionTask = nil
-        showDeviceConnectionApproval = false
     }
 
     private var reconnectSection: some View {
@@ -935,6 +936,116 @@ struct PlanLinkPreview: View {
 }
 #endif
 
+/// 앱 등록과 외부 AI 서비스의 인증은 별개다. 앱 전환 성공만으로 등록을 확정하지 않는다.
+struct PlanManagerSection: View {
+    let hub: BYOAHub
+    let language: MapHomeLanguage
+    @Binding var registered: Bool
+    @Binding var registerOnConnect: Bool
+    @Environment(\.scenePhase) private var phase
+    @State private var counts: (agents: Int, bridges: Int)?
+    @State private var checking = true
+    @State private var failed = false
+    @State private var retry = UUID()
+    @State private var transfer: Task<Void, Never>?
+    @State private var notice: String?
+
+    static func destination(_ installed: (URL) -> Bool) -> URL? {
+        guard let url = BYOAManagement.openURL(product: "plan"), url.scheme == "bokkibyoa",
+              url.absoluteString == "bokkibyoa://manage/plan", installed(url) else { return nil }
+        return url
+    }
+
+    var body: some View {
+        Section {
+            if checking {
+                ProgressView(language.text("등록 확인 중", "Checking registration"))
+            } else if failed {
+                Button(language.text("등록 상태 다시 확인", "Check registration again")) { retry = UUID() }
+            } else if registered {
+                Label(language.text("Plan 등록 완료", "Plan registered"), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                if let counts {
+                    Text(language.text("에이전트 권한 \(counts.agents)개 · 브리지 \(counts.bridges)개",
+                                       "Agent grants: \(counts.agents) · Bridges: \(counts.bridges)"))
+                        .font(.footnote)
+                }
+                Button(language.text("BOKKI BYOA 열기", "Open BOKKI BYOA")) { openManager() }
+            } else {
+                Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) { openManager(register: true) }
+                    .accessibilityIdentifier("planRegisterInBYOA")
+                    .disabled(transfer != nil)
+                if transfer != nil { ProgressView() }
+            }
+            if let notice { Text(notice).font(.footnote) }
+        } header: { Text("BOKKI BYOA") } footer: {
+            Text(registered
+                 ? language.text("Plan에서 사용할 권한과 기간을 선택하세요. 외부 AI 서비스는 BYOA에서 따로 연결해요.",
+                                 "Choose permissions and duration in Plan. Connect external AI services separately in BYOA.")
+                 : language.text("BYOA에서 승인을 마치면 자동으로 Plan으로 돌아와요.",
+                                 "Approve in BYOA to return to Plan automatically."))
+        }
+        .onChange(of: PlanManagerTransfer.shared.revision) { _, _ in retry = UUID() }
+        .task(id: retry) {
+            checking = true
+            failed = false
+            defer { if !Task.isCancelled { checking = false } }
+            do {
+                let state = try await hub.managementStatus(product: "plan")
+                guard !Task.isCancelled, phase == .active else { return }
+                counts = (state.mcp, state.bridges)
+                registered = state.managed
+                let start = registerOnConnect
+                registerOnConnect = false
+                notice = nil
+                if !registered {
+                    if start {
+                        openManager(register: true)
+                    } else if PlanManagerTransfer.shared.outcome == .cancel {
+                        notice = language.text("연결을 취소했어요.", "Connection cancelled.")
+                    } else if PlanManagerTransfer.shared.outcome != nil {
+                        notice = language.text("등록을 확인하지 못했어요. 다시 연결해 주세요.", "Could not verify registration. Try again.")
+                    }
+                }
+            } catch {
+                if !Task.isCancelled { failed = true; registerOnConnect = false }
+            }
+        }
+        .onDisappear { transfer?.cancel(); transfer = nil }
+    }
+
+    private func openManager(register: Bool = false) {
+        guard phase == .active, transfer == nil else { return }
+        let missing = language.text("이 기기에 BOKKI BYOA를 설치한 뒤 다시 시도하세요.",
+                                    "Install BOKKI BYOA on this device and try again.")
+        guard let url = Self.destination({ UIApplication.shared.canOpenURL($0) }) else {
+            notice = missing
+            return
+        }
+        notice = nil
+        transfer = Task { @MainActor in
+            defer { transfer = nil }
+            if register {
+                do {
+                    let item = try await hub.managementCode()
+                    guard !Task.isCancelled, phase == .active, UIApplication.shared.applicationState == .active,
+                          !registered, item.expires > Int(Date.now.timeIntervalSince1970) else { return }
+                    try await PlanManagerTransfer.shared.start(code: item.code, expires: item.expires)
+                    return
+                } catch {
+                    if !Task.isCancelled {
+                        notice = language.text("등록을 시작하지 못했어요. 연결을 확인하고 다시 시도하세요.",
+                                               "Could not start registration. Check your connection and try again.")
+                    }
+                    return
+                }
+            }
+            guard !Task.isCancelled, phase == .active else { return }
+            if !(await UIApplication.shared.open(url)) { notice = missing }
+        }
+    }
+}
+
 private struct PlanBYOALinkSection: View {
     let hub: BYOAHub
     let model: AppModel
@@ -986,7 +1097,7 @@ private struct PlanBYOALinkSection: View {
             Text(language.text("Plan 도구 위임", "Plan tool link")).tpSectionHeader()
         } footer: {
             Text(language.text(
-                "이 BYOA 등록 전용 키를 따로 발급해 서버에 맡겨요. 주 키는 넘기지 않고, 해제하면 양쪽에서 함께 끊겨요.",
+                "선택한 권한만 BYOA에 맡겨요. 전용 키는 서버에 보관하고 연결을 해제하면 양쪽에서 폐기해요.",
                 "Issues a dedicated key for this BYOA registration. Your owner key never leaves, and unlinking revokes both sides."
             ))
         }

@@ -7,6 +7,32 @@ import XCTest
 /// RTA1120A02: 앱의 실시간 소켓. 가짜 소켓·가짜 시계만 쓰고 네트워크는 타지 않는다.
 @MainActor
 final class AssistantRealtimeTests: XCTestCase {
+    func testPlanManagerReturnRequiresExactRequest() throws {
+        let id = UUID()
+        let request = PlanManagerTransfer.requestURL(id)
+        XCTAssertEqual(request.absoluteString, "bokkibyoa://register/plan/" + id.uuidString.lowercased())
+        let prefix = "bokki-byoa-plan://registration/" + id.uuidString.lowercased() + "/"
+        for outcome in PlanManagerTransfer.Outcome.allCases {
+            let url = try XCTUnwrap(URL(string: prefix + outcome.rawValue))
+            XCTAssertEqual(PlanManagerTransfer.result(url, for: id), outcome)
+            XCTAssertNil(PlanManagerTransfer.result(url, for: UUID()))
+        }
+        for suffix in ["unknown", "success?code=x", "success#x", "cancel/", "SUCCESS"] {
+            XCTAssertNil(PlanManagerTransfer.result(try XCTUnwrap(URL(string: prefix + suffix)), for: id))
+        }
+        XCTAssertThrowsError(try PlanManagerTransfer.deadline(now: 100, expires: 100))
+        XCTAssertEqual(try PlanManagerTransfer.deadline(now: 100, expires: 900), 220)
+        XCTAssertEqual(try PlanManagerTransfer.deadline(now: 100, expires: 101), 101)
+    }
+
+    func testPlanManagerUsesOnlyInstalledNativeAppWithoutSecrets() {
+        XCTAssertNil(PlanManagerSection.destination { _ in false })
+        let url = PlanManagerSection.destination { _ in true }
+        XCTAssertEqual(url?.absoluteString, "bokkibyoa://manage/plan")
+        XCTAssertNil(url?.query)
+        XCTAssertNil(url?.fragment)
+    }
+
     func testHubRequiresExactLocalOfferAndActiveApproval() {
         let offer = PlanHubRulesOffer()
         let p = offer.proposal

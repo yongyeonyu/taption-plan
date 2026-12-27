@@ -740,6 +740,14 @@ struct AppShellView: View {
     /// 스위치와 상관없이 항상 `AppModel`에 넘긴다. 화면을 옮기는 일은
     /// `MapHomeView`가 `pendingMapHomeRoute`를 소비하면서 한다.
     private func handleOpenURL(_ url: URL) {
+        if url.scheme == "bokki-byoa-plan", url.host == "registration" {
+            let transfer = PlanManagerTransfer.shared
+            if transfer.receive(url), !transfer.settingsVisible {
+                pendingBYOASettingsOpen = true
+                presentPendingBYOASettingsIfReady()
+            }
+            return
+        }
         if PlanBYOAConnectLink.matches(url) {
             pendingBYOASettingsOpen = true
             presentPendingBYOASettingsIfReady()

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>PlanManagerAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.bokki.byoa.plan.handoff</string>
 	<key>AIR_QUALITY_PROXY_HOST</key>
 	<string>$(AIR_QUALITY_PROXY_HOST)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -54,7 +56,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>437</string>
+	<string>438</string>
 	<key>GOOGLE_MAPS_API_KEY</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>INAlternativeAppNames</key>
