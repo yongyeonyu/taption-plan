@@ -212,16 +212,22 @@ final class DeferredHistoryAcknowledgeOrderTests: XCTestCase {
         // 합치기 전 스냅샷을 저장하는데, 저장소에 닿기 전에 멈춰 있다.
         await repository.holdSaves()
         let early = Task { await model.persist() }
-        for _ in 0..<400 {
+        let saveDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while ContinuousClock.now < saveDeadline {
             if await repository.events.contains("save:recent") { break }
-            try? await Task.sleep(for: .milliseconds(5))
+            try? await Task.sleep(for: .milliseconds(10))
         }
         let queued = await repository.events
         XCTAssertTrue(queued.contains("save:recent"))
 
         // 그 사이 옛 기록을 합친다. 줄 선 저장이 끝나기 전에는 알리지 않아야 한다.
         let history = Task { await model.waitForFullHistory() }
-        try? await Task.sleep(for: .milliseconds(400))
+        // 실행기 부하와 무관하게 실제 병합을 관찰한 뒤 보호 여부를 검사한다.
+        let mergeDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while !model.snapshot.places.contains(where: { $0.displayName == "옛" }),
+              ContinuousClock.now < mergeDeadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         XCTAssertTrue(model.snapshot.places.contains { $0.displayName == "옛" }, "합치기는 이미 끝났다")
         let whileHeld = await repository.events
         XCTAssertFalse(whileHeld.contains("ack"), "줄 선 저장이 남았는데 보호를 풀었다: \(whileHeld)")
