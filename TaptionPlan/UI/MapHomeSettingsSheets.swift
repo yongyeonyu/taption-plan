@@ -261,14 +261,7 @@ struct MapHomeSecuritySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    Image(systemName: "lock.shield.fill")
-                        .font(.system(size: TaptionType.scaled(TaptionType.snapped(22)), weight: .bold))
-                        .foregroundStyle(Color.tpReferenceRose)
-                        .frame(width: 46, height: 46)
-                        .background(
-                            Color.tpReferenceRose.opacity(0.12),
-                            in: RoundedRectangle(cornerRadius: TaptionCorner.medium)
-                        )
+                    DayIcon(.shield, size: 42)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(language.text("데이터 보호", "Data Protection"))
                             .font(.tp(21, TaptionWeight.heading))
@@ -292,8 +285,6 @@ struct MapHomeSecuritySheet: View {
                     .accessibilityIdentifier("security.close")
                 }
 
-                card(language.text("포스트호그 로그 업로드", "PostHog Log Upload")) { postHogUploadCard }
-
                 card(language.text("\(PlanPINVerifier.currentDigits)자리 비밀번호", "\(PlanPINVerifier.currentDigits)-digit password")) {
                     pinInput(hasPIN ? language.text("새 비밀번호", "New password") : language.text("비밀번호", "Password"), text: $pin, field: .pin)
                         .onChange(of: pin) { _, value in pin = numericPIN(value) }
@@ -305,7 +296,7 @@ struct MapHomeSecuritySheet: View {
                     // 이 시트의 채운 단추는 「지금 백업」 하나(DSR1201A01, 강조 하나 규칙).
                     .buttonStyle(.bordered)
                     .controlSize(.large) // 누르는 높이 44pt 이상(REL1130A03)
-                    .tint(Color.tpReferenceRose)
+                    .tint(Color.tpAccent)
                     .disabled(pin.count != PlanPINVerifier.currentDigits
                         || confirmation.count != PlanPINVerifier.currentDigits)
                     feedback(.password)
@@ -324,7 +315,7 @@ struct MapHomeSecuritySheet: View {
                             set: { setAppLock($0) }
                         )
                     )
-                    .tint(Color.tpReferenceRose)
+                    .tint(Color.tpAccent)
                     Toggle(
                         language.text("Face ID / Touch ID 사용", "Use Face ID / Touch ID"),
                         isOn: Binding(
@@ -332,7 +323,7 @@ struct MapHomeSecuritySheet: View {
                             set: { setBiometricUnlock($0) }
                         )
                     )
-                    .tint(Color.tpReferenceMint)
+                    .tint(Color.tpAccent)
                     feedback(.lock)
                 }
 
@@ -342,6 +333,7 @@ struct MapHomeSecuritySheet: View {
                 backupCard
                 offloadCard
                 restoreCard
+                card(language.text("포스트호그 로그 업로드", "PostHog Log Upload")) { postHogUploadCard }
                 card(language.text("AI 서버 기록", "AI server records")) { AssistantServerEraseRow(model: model, language: language) }
                 card(language.text("내 데이터", "My data")) {
                     MapHomeDataControlsRow(model: model, language: language)
@@ -409,7 +401,7 @@ struct MapHomeSecuritySheet: View {
     // MARK: 카드
 
     private var backupCard: some View {
-        card(language.text("iCloud 백업", "iCloud Backup")) {
+        card(language.text("iCloud 백업", "iCloud Backup"), art: .cloud) {
             if needsPasswordEntry {
                 pinInput(language.text("비밀번호", "Password"), text: $backupPassword, field: .backup)
                     .onChange(of: backupPassword) { _, value in
@@ -425,7 +417,7 @@ struct MapHomeSecuritySheet: View {
                     "Last backup: \(latestBackupText)"
                 ))
                 .font(.tp(11, .medium))
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
             }
             if case .backingUp(let completed, let total) = activity {
                 ProgressView(value: Double(completed), total: Double(max(total, 1)))
@@ -439,7 +431,7 @@ struct MapHomeSecuritySheet: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large) // 누르는 높이 44pt 이상(REL1130A03)
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             .disabled(!canUseBackupPassword || !model.backupDestinationAvailable)
             if let reason = backupDisabledReason {
                 Text(reason)
@@ -547,7 +539,7 @@ struct MapHomeSecuritySheet: View {
                 if row.isOffloaded {
                     Text(language.text("이 기기에서는 정리됨 · 불러올 수 있음", "Cleared from this device · can be restored"))
                         .font(TaptionListText.detail())
-                        .foregroundStyle(Color.tpReferenceBlue)
+                        .foregroundStyle(Color.tpAccent)
                 }
             }
             Spacer(minLength: 8)
@@ -571,12 +563,12 @@ struct MapHomeSecuritySheet: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(report.summary)
                 .font(.tp(12, .semibold))
-                .foregroundStyle(report.succeeded ? Color.tpReferenceBlue : Color.tpReferenceRose)
+                .foregroundStyle(report.succeeded ? Color.tpAccent : Color.tpReferenceRose)
             ForEach(report.items) { item in
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: icon(for: item.kind))
                         .font(.system(size: TaptionType.scaled(TaptionType.snapped(11)), weight: .semibold))
-                        .foregroundStyle(item.kind == .rejected ? Color.tpReferenceRose : Color.tpReferenceBlue)
+                        .foregroundStyle(item.kind == .rejected ? Color.tpReferenceRose : Color.tpAccent)
                     Text("\(item.name == "settings" ? language.text("설정", "Settings") : item.name) · \(item.detail)")
                         .font(TaptionListText.detail())
                         .foregroundStyle(Color.tpSecondary)
@@ -589,17 +581,21 @@ struct MapHomeSecuritySheet: View {
     @ViewBuilder
     private func card<Content: View>(
         _ title: String,
+        art: DayIcon.Art? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: TaptionSpacing.x3) {
-            Text(title)
-                .font(.tp(15, TaptionWeight.heading))
-                .foregroundStyle(Color.tpInk)
+            Divider()
+            HStack(spacing: 8) {
+                if let art { DayIcon(art, size: 22) }
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(Color.tpInk)
+                    .accessibilityAddTraits(.isHeader)
+            }
             content()
         }
-        .padding(TaptionSpacing.x4)
-        // DSN1201A02: 차가운 파란 면 대신 평평한 카드(따뜻한 면 + 얇은 선, docs/DESIGN_NOTES.md 0단계).
-        .taptionCard()
+        .padding(.vertical, 4)
     }
 
     // MARK: 동작
@@ -607,7 +603,7 @@ struct MapHomeSecuritySheet: View {
     private func pinInput(_ label: String, text: Binding<String>, field: PINField) -> some View {
         SecureField(label, text: text, prompt: Text(label).foregroundColor(.tpSecondary))
             .foregroundStyle(Color.tpInk)
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             .keyboardType(.numberPad)
             .textContentType(field == .pin || field == .confirmation ? .newPassword : .password)
             .focused($focusedField, equals: field)
@@ -615,7 +611,7 @@ struct MapHomeSecuritySheet: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .overlay {
                 RoundedRectangle(cornerRadius: TaptionCorner.medium)
-                    .strokeBorder(focusedField == field ? Color.tpReferenceBlue : Color.tpSecondary.opacity(0.45))
+                    .strokeBorder(focusedField == field ? Color.tpAccent : Color.tpSecondary.opacity(0.45))
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
@@ -632,7 +628,7 @@ struct MapHomeSecuritySheet: View {
         if feedbackArea == area, let message {
             Text(message)
                 .font(.tp(12, .medium))
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
         }
     }
 
@@ -774,11 +770,11 @@ extension MapHomeSecuritySheet {
             }
             .fixedSize()
             .buttonStyle(.bordered)
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             .disabled(upload.isUploading || !upload.isConfigured)
             Text(upload.logStatus)
                 .font(.tp(11, .medium))
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
                 .lineLimit(3)
             if upload.canRetryLog {
                 Button(language.text("재시도", "Retry")) { Task { await upload.retryLog() } }
@@ -808,11 +804,11 @@ extension MapHomeSecuritySheet {
             }
             .fixedSize()
             .buttonStyle(.bordered)
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             .disabled(upload.isUploading || !upload.isConfigured)
             Text(upload.rawStatus)
                 .font(.tp(10.5, .medium))
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
                 .lineLimit(3)
             if upload.canRetryRaw {
                 Button(language.text("재시도", "Retry")) { Task { await upload.retryRaw() } }
@@ -875,7 +871,7 @@ struct MapHomeDataControlsRow: View {
                     .font(.tp(13, .medium))
             }
             .buttonStyle(.bordered)
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             Button(language.text("모든 데이터 삭제", "Delete all data"), role: .destructive) {
                 isDeleteConfirmationPresented = true
             }
@@ -1153,7 +1149,7 @@ struct BiometricSnapshotCardContent: View {
                     run { try await model.protectCurrentDataWithBiometrics() }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.tpReferenceMint)
+                .tint(Color.tpAccent)
                 Button(language.text("열리는지 확인", "Check it opens")) {
                     run { try await model.validateBiometricProtectedData() }
                 }
@@ -1165,7 +1161,7 @@ struct BiometricSnapshotCardContent: View {
             if let note {
                 Text(note)
                     .font(.tp(12, .medium))
-                    .foregroundStyle(Color.tpReferenceBlue)
+                    .foregroundStyle(Color.tpAccent)
             }
         }
         .onAppear { model.refreshBiometricDataProtectionStatus() }

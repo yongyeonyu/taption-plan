@@ -232,11 +232,12 @@ struct MapHomeWidePanelPage<Content: View>: View {
                     .font(.system(size: TaptionType.scaled(TaptionType.snapped(15)), weight: .bold))
                     .foregroundStyle(Color.tpInk.opacity(0.7))
                     .frame(width: TaptionMenuMetrics.minimumHitSize, height: TaptionMenuMetrics.minimumHitSize)
-                    .mapHomeGlass(in: Circle())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(8)
             .accessibilityLabel(language.text("뒤로", "Back"))
+            Divider()
             content
         }
         .background(Color.tpBackground)

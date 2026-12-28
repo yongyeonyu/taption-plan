@@ -169,10 +169,7 @@ extension MapHomeView {
                 .padding(.leading, 12)
                 Button { isDataProtectionPresented = true } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "lock.shield.fill")
-                            .font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
-                            .foregroundStyle(Color.tpReferenceRose)
-                            .frame(width: 24)
+                        DayIcon(.shield, size: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(language.text("데이터 보호", "Data Protection"))
                                 .font(.tp(14, .semibold))
@@ -188,7 +185,7 @@ extension MapHomeView {
                     .foregroundStyle(Color.primary)
                     .padding(.vertical, 8)
                     .padding(.horizontal, 8)
-                    .background(Color.tpReferenceRose.opacity(0.055), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(language.text("데이터 보호 열기", "Open data protection"))
@@ -216,7 +213,7 @@ extension MapHomeView {
                     .foregroundStyle(Color.primary)
                     .padding(.vertical, 8)
                     .padding(.horizontal, 8)
-                    .background(Color.tpReferenceRose.opacity(0.055), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(language.text("설정 초기화", "Reset settings"))

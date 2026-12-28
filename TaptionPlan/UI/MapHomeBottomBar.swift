@@ -85,21 +85,10 @@ struct MapHomeBottomBarBackground: View {
         let palette = TaptionBarPalette.current
         let shape = MapHomeBottomBarShape(showsTab: showsTab)
         ZStack {
-            shape.fill(LinearGradient(
-                colors: [palette.cream, palette.cream.mix(with: .black, by: 0.08)],
-                startPoint: .top, endPoint: .bottom
-            ))
-            // 위쪽 빛 반사. 단추의 흰 타원과 같은 역할을 넓은 알약에 맞게 띠로 둔다.
-            shape.fill(LinearGradient(
-                stops: [.init(color: .white.opacity(0.55), location: 0), .init(color: .white.opacity(0), location: 0.45)],
-                startPoint: .top, endPoint: .bottom
-            ))
-            .padding(3)
-            // 테두리는 사이드바와 같은 회색 한 줄(BAR1111A01, 대표 지시).
+            shape.fill(palette.cream)
             shape.stroke(Color.tpLine, lineWidth: TaptionBorder.width)
         }
         .compositingGroup()
-        .shadow(color: Color.tpShadow.opacity(0.22), radius: 2.5, y: 2)
         .shadow(color: Color.tpShadow.opacity(0.12), radius: 10, y: 4)
         .accessibilityHidden(true)
     }

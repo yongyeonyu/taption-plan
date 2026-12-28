@@ -43,6 +43,18 @@ final class PlanSpotTests: XCTestCase {
 
     // MARK: 값 다듬기
 
+    func testDailyArtworkIsBundledAndEveryMapTabHasItsOwnIcon() throws {
+        for icon in DayIcon.Art.allCases {
+            let image = try XCTUnwrap(UIImage(named: icon.rawValue), icon.rawValue)
+            XCTAssertEqual(image.size.width, image.size.height)
+            XCTAssertGreaterThan(image.size.width, 0)
+        }
+        let icons = try LedgerMemoFilter.allCases.map { tab in
+            try XCTUnwrap(DayIcon.Art(symbol: tab.systemImage)).rawValue
+        }
+        XCTAssertEqual(Set(icons).count, LedgerMemoFilter.allCases.count)
+    }
+
     func testSpotKeepsOnlyStorableValues() {
         XCTAssertEqual(PlanSpot(place: PlanPlace(name: "  식당 ", latitude: 0.5, longitude: 0.5), spendText: "30,000원").place?.name, "식당")
         XCTAssertEqual(PlanSpot(place: nil, spendText: "30,000원").plannedSpendKRW, 30_000)

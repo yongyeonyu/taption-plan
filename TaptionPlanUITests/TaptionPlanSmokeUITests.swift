@@ -17,6 +17,10 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         let cafe = app.buttons["place.icon.cup.and.saucer.fill"]
         let edit = app.buttons["위치 편집"]
         let reset = app.buttons["place.icon.reset"]
+        let icons = app.buttons["place.icon.toggle"]
+        XCTAssertTrue(icons.waitForExistence(timeout: 15))
+        XCTAssertFalse(apartment.exists)
+        icons.tap()
         XCTAssertTrue(apartment.waitForExistence(timeout: 15))
         apartment.tap()
         XCTAssertTrue(apartment.isSelected)
@@ -26,15 +30,18 @@ final class TaptionPlanSmokeUITests: XCTestCase {
         add(preview)
         app.buttons["저장"].tap()
         edit.tap()
+        icons.tap()
         XCTAssertTrue(apartment.isSelected)
         cafe.tap()
         XCTAssertTrue(cafe.isSelected)
         app.buttons["취소"].tap()
         edit.tap()
+        icons.tap()
         XCTAssertTrue(apartment.isSelected)
         reset.tap()
         app.buttons["저장"].tap()
         edit.tap()
+        icons.tap()
         XCTAssertFalse(apartment.isSelected)
         XCTAssertFalse(reset.exists)
     }

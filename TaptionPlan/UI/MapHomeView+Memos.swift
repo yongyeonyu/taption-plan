@@ -99,8 +99,7 @@ extension MapHomeView {
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
                 .foregroundStyle(Color(hex: memo.colorHex))
                 .frame(width: 30, height: 30)
-                .background(Color.white.opacity(0.96), in: Circle())
-                .overlay(Circle().stroke(Color(hex: memo.colorHex), lineWidth: 1))
+                .background(Color.tpSurface, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(memo.title)
                     .font(.tp(14, .semibold))
@@ -133,10 +132,6 @@ extension MapHomeView {
         .padding(.vertical, 10)
         .frame(maxWidth: 280, alignment: .leading)
         .background(Color.tpSurface.opacity(0.97), in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
-        }
         .taptionShadow(.floating)
         .contentShape(Rectangle())
         .onTapGesture { selectedMapStickerEditor = .sticker(memo.id) }
@@ -449,7 +444,7 @@ extension MapHomeView {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay(alignment: .bottom) { Divider().padding(.leading, 46) }
         .contentShape(Rectangle())
         .onTapGesture { selectedMapStickerEditor = .memo(memo.id) }
         .accessibilityElement(children: .combine)

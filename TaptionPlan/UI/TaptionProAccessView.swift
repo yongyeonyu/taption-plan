@@ -36,17 +36,7 @@ struct TaptionProAccessView: View {
                     }
                 }
 
-                Image(systemName: "sparkles")
-                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(34)), weight: .bold))
-                    .foregroundStyle(Color.tpReferenceBlue)
-                    .frame(width: 72, height: 72)
-                    .background(
-                        Color.tpReferenceBlue.opacity(0.12),
-                        in: RoundedRectangle(
-                            cornerRadius: 22,
-                            style: .continuous
-                        )
-                    )
+                DayIcon(.pro, size: 56)
 
                 VStack(spacing: TaptionSpacing.cozy) {
                     Text(title)
@@ -54,11 +44,13 @@ struct TaptionProAccessView: View {
                             weight: .bold
                         ))
                         .foregroundStyle(Color.tpInk)
-                    Text(detail)
-                        .font(.tp(14, .medium))
-                        .foregroundStyle(Color.tpSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail {
+                        Text(detail)
+                            .font(.body)
+                            .foregroundStyle(Color.tpSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 11) {
@@ -101,13 +93,7 @@ struct TaptionProAccessView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    Color.white,
-                    in: RoundedRectangle(
-                        cornerRadius: 20,
-                        style: .continuous
-                    )
-                )
+                Divider()
 
                 if controller.state == .loading {
                     ProgressView(language.text("Pro 상태 확인 중", "Checking Pro status"))
@@ -143,7 +129,7 @@ struct TaptionProAccessView: View {
     private var title: String {
         // A안(PRO1123A01): 앱은 무료로 계속 쓰고 Pro는 한 번 구매로 서버 AI를 넓힌다. 체험 화면은 보이지 않는다.
         if !TaptionCommercePolicy.gatesAppAccess, controller.state != .purchased, controller.state != .loading {
-            return language.text("BOKKI Plan Pro · 한 번 구매", "BOKKI Plan Pro · one-time purchase")
+            return "BOKKI Plan Pro"
         }
         return trialTitle
     }
@@ -166,18 +152,13 @@ struct TaptionProAccessView: View {
         }
     }
 
-    private var detail: String {
+    private var detail: String? {
         if controller.serverSyncPending {
             return language.text("구매를 확인했어요. 서버 AI와 외부 AI 연결 권한을 확인하고 있어요. 연결되지 않으면 다시 시도해 주세요.",
                                  "Your purchase is verified. We're checking access to server AI and external agents. Retry if access is still pending.")
         }
-        if !TaptionCommercePolicy.gatesAppAccess, controller.state != .loading {
-            return controller.state == .purchased
-                ? language.text("서버 AI를 주 100회, 구매 한 번에 모두 5,200회까지 쓰고 외부 AI 에이전트를 연결할 수 있어요.",
-                                "Use up to 100 server AI requests a week, 5,200 in total per purchase, and connect external AI agents.")
-                : language.text("일상 기록, 가계부, 메모와 백업은 무료예요. Pro를 한 번 구매하면 외부 AI를 연결하고 서버 AI를 주 100회, 총 5,200회까지 쓸 수 있어요. 자동 갱신은 없어요.",
-                                "Daily records, expenses, notes and backups are free. Buy Pro once to connect external AI and use up to 100 server AI requests a week, 5,200 in total. No auto-renewal.")
-        }
+        // 무료 기본판의 혜택과 횟수는 아래 목록에, 결제 조건은 구매 단추에 표시한다.
+        guard TaptionCommercePolicy.gatesAppAccess else { return nil }
         return trialDetail
     }
 
@@ -228,7 +209,7 @@ struct TaptionProAccessView: View {
                         .padding(.vertical, 15)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.tpPrimaryFill)
+                .tint(Color.tpAccent)
             }
 
 #if DEBUG
@@ -245,7 +226,7 @@ struct TaptionProAccessView: View {
                         .padding(.vertical, 15)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.tpPrimaryFill)
+                .tint(Color.tpAccent)
             }
 #endif
 
@@ -267,7 +248,7 @@ struct TaptionProAccessView: View {
                 }
                 .font(.tp(14, .semibold))
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
             } else if controller.serverSyncPending {
                 Button(language.text("서버 연결 다시 시도", "Retry server connection")) {
                     Task { await controller.restore() }
@@ -277,7 +258,7 @@ struct TaptionProAccessView: View {
                 Button(language.text("계속 사용", "Continue")) { dismiss() }
                     .font(.tp(17, TaptionWeight.heading))
                     .buttonStyle(.borderedProminent)
-                    .tint(Color.tpPrimaryFill)
+                    .tint(Color.tpAccent)
             }
         }
         .disabled(controller.isActionInFlight)
@@ -315,7 +296,7 @@ struct TaptionProAccessView: View {
         if purchaseIsPrimary {
             button
                 .buttonStyle(.borderedProminent)
-                .tint(Color.tpPrimaryFill)
+                .tint(Color.tpAccent)
         } else {
             button.buttonStyle(.bordered)
         }
@@ -372,10 +353,10 @@ struct TaptionProAccessView: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(16)), weight: .semibold))
-                .foregroundStyle(Color.tpReferenceBlue)
+                .foregroundStyle(Color.tpAccent)
                 .frame(width: 24)
             Text(title)
-                .font(.tp(15, .semibold))
+                .font(.body)
                 .foregroundStyle(Color.tpInk)
         }
     }

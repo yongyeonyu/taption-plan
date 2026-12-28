@@ -422,7 +422,7 @@ extension MapHomeView {
 
     var sidebarContent: some View {
         ScrollView(showsIndicators: false) {
-            MapHomeWidePanelColumns(columns: menuPanelKind.columns, spacing: 14, alignment: .leading, trailingTopInset: 0) {
+            MapHomeWidePanelColumns(columns: menuPanelKind.columns, spacing: 22, alignment: .leading, trailingTopInset: 0) {
             HStack(spacing: 12) {
                 MapHomeMenuCatPicker(selected: model.selectedCatCoat, language: language) { model.selectCatCoat($0) }
 
@@ -642,6 +642,7 @@ extension MapHomeView {
         Text(title)
             .font(TaptionListText.detail())
             .foregroundStyle(Color.tpSecondary)
+            .accessibilityAddTraits(.isHeader)
             .modifier(MapHomeMenuGroupLabelPadding())
             .padding(.bottom, 6)
             .padding(.horizontal, 6)
@@ -651,12 +652,7 @@ extension MapHomeView {
         VStack(spacing: 0) {
             content()
         }
-        .padding(.vertical, 2)
-        .background(Color.tpSurface.opacity(0.78), in: RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: TaptionCorner.large, style: .continuous)
-                .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
-        }
+        .padding(.vertical, 4)
     }
 
     var menuGroupDivider: some View {

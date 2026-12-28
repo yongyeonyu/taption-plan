@@ -59,22 +59,9 @@ struct MapHomeUserLocationActionSheet: View {
     }
 
     private var locationIcon: String {
-        if isEditing, frequentPlace?.kind == .custom {
-            return draftIcon?.rawValue ?? FrequentPlaceKind.custom.systemImage
-        }
         return transitLocation?.kind.systemImage
             ?? frequentPlace?.locationSymbol
             ?? FrequentPlaceKind.custom.systemImage
-    }
-
-    private var locationTint: Color {
-        if let frequentPlace,
-           let destination = MapHomeLocationDestination(placeKind: frequentPlace.kind) {
-            return destination.tint
-        }
-        return transitLocation == nil
-            ? MapHomeLocationDestination.user.tint
-            : Color.tpReferenceBlue
     }
 
     var body: some View {
@@ -101,42 +88,20 @@ struct MapHomeUserLocationActionSheet: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: locationIcon)
-                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(18)), weight: .semibold))
-                    .foregroundStyle(locationTint)
-                    .frame(width: 34, height: 34)
-                    .background(
-                        locationTint.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                    )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(locationName)
-                        .font(.tp(19, TaptionWeight.heading))
-                        .foregroundStyle(Color.tpInk)
-                        .lineLimit(1)
-                    Text(locationSubtitle)
-                        .font(.tp(11, .medium))
-                        .foregroundStyle(Color.tpSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-
+        VStack(alignment: .leading, spacing: 20) {
             if isEditing {
-                TextField(
-                    language.text("위치 이름", "Location name"),
-                    text: $name
-                )
-                .focused($nameFocused)
-                .textFieldStyle(.plain)
-                .padding(.horizontal, TaptionSpacing.x3)
-                .frame(minHeight: 44)
-                // 시스템 회색 칸 대신 앱 단색 면 + 따뜻한 얇은 선(DSN1202A10).
-                .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: TaptionCorner.small, style: .continuous)
-                        .stroke(Color.tpLine, lineWidth: TaptionBorder.width)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(locationSubtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.tpSecondary)
+                    TextField(language.text("위치 이름", "Location name"), text: $name)
+                        .focused($nameFocused)
+                        .textFieldStyle(.plain)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.tpInk)
+                        .accessibilityLabel(language.text("위치 이름", "Location name"))
+                        .frame(minHeight: 44)
+                    Divider()
                 }
 
                 if frequentPlace?.kind == .custom {
@@ -150,7 +115,10 @@ struct MapHomeUserLocationActionSheet: View {
                         name = locationName
                         isEditing = false
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.tpSecondary)
+                    .frame(minHeight: 44)
+                    Spacer()
 
                     Button(language.text("저장", "Save")) {
                         saveLocation()
@@ -158,9 +126,24 @@ struct MapHomeUserLocationActionSheet: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                // 시스템 검정 대신 앱 강조색(DSN1202A10, 다른 장소 시트의 저장 단추와 같게).
+                .controlSize(.large)
                 .tint(Color.tpAccent)
             } else {
+                HStack(spacing: 12) {
+                    Image(systemName: locationIcon)
+                        .font(.title2)
+                        .foregroundStyle(Color.tpAccent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(locationName)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Color.tpInk)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(locationSubtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.tpSecondary)
+                    }
+                }
                 Button {
                     beginEditing()
                 } label: {
@@ -168,10 +151,11 @@ struct MapHomeUserLocationActionSheet: View {
                         language.text("위치 편집", "Edit location"),
                         systemImage: "pencil"
                     )
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .tint(Color.tpAccent)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.tpAccent)
 
                 Button(role: .destructive) {
                     showsDeleteConfirmation = true
@@ -180,12 +164,15 @@ struct MapHomeUserLocationActionSheet: View {
                         language.text("위치 삭제", "Delete location"),
                         systemImage: "trash"
                     )
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.tpSecondary)
             }
 
-            if let frequentPlace {
+            if let frequentPlace, frequentPlace.point != nil {
+                Divider()
                 MapHomePlaceRangeEditor(model: model, placeID: frequentPlace.id, language: language)
             }
         }
@@ -209,6 +196,7 @@ struct MapHomeUserLocationActionSheet: View {
         }
         name = cleanName
         isEditing = false
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     private func deleteLocation() {
@@ -227,53 +215,75 @@ private struct CustomPlaceIconPicker: View {
     let language: MapHomeLanguage
     let onPick: () -> Void
 
-    private static let columns = Array(repeating: GridItem(.flexible(minimum: 44), spacing: 8), count: 5)
+    @State private var expanded = false
+    private static let columns = [GridItem(.adaptive(minimum: 48), spacing: 8)]
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text(language.text("아이콘", "Icon"))
-                    .font(.tp(14, TaptionWeight.heading))
-                Text(selection?.title(language) ?? language.text("기본", "Default"))
-                    .font(.tp(12, .medium))
-                    .foregroundStyle(Color.tpSecondary)
-                Spacer()
+        VStack(spacing: 12) {
+            Button {
+                onPick()
+                expanded.toggle()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: selection?.rawValue ?? FrequentPlaceKind.custom.systemImage)
+                        .foregroundStyle(Color.tpAccent)
+                        .accessibilityHidden(true)
+                    Text(language.text("아이콘", "Icon"))
+                    Spacer()
+                    Text(selection?.title(language) ?? language.text("기본", "Default"))
+                        .foregroundStyle(Color.tpSecondary)
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(Color.tpSecondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? language.text("펼침", "Expanded") : language.text("접힘", "Collapsed"))
+            .accessibilityIdentifier("place.icon.toggle")
+            if expanded {
+                choices
                 if selection != nil {
                     Button(language.text("기본으로", "Reset")) {
                         selection = nil
                         onPick()
                     }
-                    .font(.tp(13, .semibold))
+                    .frame(minHeight: 44)
                     .foregroundStyle(Color.tpAccent)
                     .accessibilityIdentifier("place.icon.reset")
                 }
             }
-            .frame(minHeight: 30)
-            LazyVGrid(columns: Self.columns, spacing: 8) {
-                ForEach(CustomPlaceIcon.allCases, id: \.self) { icon in
-                    let selected = selection == icon
-                    Button {
-                        selection = icon
-                        onPick()
-                    } label: {
-                        Image(systemName: icon.rawValue)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(selected ? Color.tpAccent : Color.tpInk)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(selected ? Color.tpAccent.opacity(0.12) : Color.tpCard,
-                                        in: RoundedRectangle(cornerRadius: TaptionCorner.small))
-                            .overlay {
+        }
+    }
+
+    private var choices: some View {
+        LazyVGrid(columns: Self.columns, spacing: 8) {
+            ForEach(CustomPlaceIcon.allCases, id: \.self) { icon in
+                let selected = selection == icon
+                Button {
+                    selection = icon
+                    onPick()
+                } label: {
+                    Image(systemName: icon.rawValue)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(selected ? Color.tpAccent : Color.tpInk)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(selected ? Color.tpAccent.opacity(0.1) : .clear,
+                                    in: RoundedRectangle(cornerRadius: TaptionCorner.small))
+                        .overlay {
+                            if selected {
                                 RoundedRectangle(cornerRadius: TaptionCorner.small)
-                                    .strokeBorder(selected ? Color.tpAccent : Color.tpLine,
-                                                  lineWidth: selected ? 2 : TaptionBorder.width)
+                                    .strokeBorder(Color.tpAccent, lineWidth: 1)
                             }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(icon.title(language))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                    .accessibilityIdentifier("place.icon." + icon.rawValue)
+                        }
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(icon.title(language))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("place.icon." + icon.rawValue)
             }
         }
     }
@@ -387,10 +397,10 @@ struct MapHomeSearchPinLocationSheet: View {
                     Text(language.runtimeText(FloorLabel.korean(floor), FloorLabel.english(floor)))
                         .fontWeight(TaptionWeight.heading)
                         .monospacedDigit()
-                        .foregroundStyle(Color.tpReferenceBlue)
+                        .foregroundStyle(Color.tpAccent)
                 }
             }
-            .tint(Color.tpReferenceBlue)
+            .tint(Color.tpAccent)
             .task {
                 guard result.isLiveOnly else { return }
                 isResolving = true
@@ -417,10 +427,7 @@ struct MapHomeSearchPinLocationSheet: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 11)
-                        .background(
-                            destination.tint.opacity(0.10),
-                            in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                        )
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSave)
@@ -445,7 +452,7 @@ struct MapHomeSearchPinLocationSheet: View {
                         HStack(spacing: 8) {
                             Image(systemName: kind.systemImage)
                                 .font(.system(size: TaptionType.scaled(TaptionType.snapped(14)), weight: .semibold))
-                                .foregroundStyle(Color.tpReferenceBlue)
+                                .foregroundStyle(Color.tpAccent)
                             Text(
                                 language.runtimeText(
                                     kind.title,
@@ -457,10 +464,7 @@ struct MapHomeSearchPinLocationSheet: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 11)
-                        .background(
-                            Color.tpReferenceBlue.opacity(0.10),
-                            in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous)
-                        )
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSave)

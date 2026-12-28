@@ -182,10 +182,9 @@ extension MapHomeView {
             openRecordSearchHit(hit)
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
-                    .foregroundStyle(Color.tpAccent)
-                    .frame(width: 22)
+                if let art = DayIcon.Art(symbol: icon) {
+                    DayIcon(art, size: 22)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(hit.title)
                         .font(.tp(13, .semibold))

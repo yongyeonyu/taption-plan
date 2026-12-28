@@ -287,6 +287,7 @@ struct LedgerSheet: View {
             amountRow(language.text("이월잔액", "Carried over"), monthCarryOver)
             amountRow(language.text("수입", "Income"), earned)
             amountRow(language.text("지출", "Spent"), spent)
+            Divider()
             amountRow(language.text("잔액", "Balance"), monthCarryOver + earned - spent, emphasized: true)
             if let budget {
                 let left = budget.amountKRW - spent
@@ -312,6 +313,8 @@ struct LedgerSheet: View {
     private func amountRow(_ title: String, _ value: Double, emphasized: Bool = false) -> some View {
         LabeledContent {
             Text(LedgerMoney.text(value, language: language))
+                .font(emphasized ? .title3 : .body)
+                .monospacedDigit()
                 .foregroundStyle(emphasized ? Color.tpAccent : Color.tpInk)
         } label: {
             Text(title).foregroundStyle(emphasized ? Color.tpInk : Color.tpSecondary)

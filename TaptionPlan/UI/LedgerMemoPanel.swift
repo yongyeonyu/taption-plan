@@ -50,48 +50,62 @@ struct LedgerMemoTabs: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(LedgerMemoFilter.allCases) { tab in
+                let title = tab.title(language)
                 let isSelected = tab == filter
                 let badge = LedgerMemoFilter.badgeText(counts[tab])
                 Button { withAnimation(.snappy) { filter = tab } } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: TaptionType.scaled(TaptionType.snapped(12)), weight: .semibold))
-                        if isSelected {
-                            Text(tab.title(language)).lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                    }
-                    .font(.tp(12, .semibold))
-                    .foregroundStyle(isSelected ? Color.tpInk : Color.tpSecondary)
-                    .frame(maxWidth: isSelected ? .infinity : nil, minHeight: 30)
-                    .padding(.horizontal, isSelected ? 5 : 4)
-                    .background {
-                        if isSelected { Capsule().fill(Color.tpBackground) }
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if let badge {
-                            Text(badge)
-                                .font(.tp(9, TaptionWeight.heading))
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 4)
-                                .frame(minWidth: 15, minHeight: 15)
-                                .background(Capsule().fill(tab == .check ? Color.tpWarning : Color.tpAccent))
-                                .offset(x: 3, y: -3)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
+                    LedgerMemoTabLabel(tab: tab, title: title, isSelected: isSelected, badge: badge)
+                        .equatable()
                 }
                 .buttonStyle(.plain)
                 .taptionHitOutset(vertical: 7)
                 .layoutPriority(isSelected ? 1 : 0)
-                .accessibilityLabel(tab.title(language))
+                .accessibilityLabel(title)
                 .accessibilityValue(badge.map { language.text("\($0)개", "\($0) items") } ?? "")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
         .padding(2)
-        .background(Capsule().fill(Color.tpSecondary.opacity(0.14)))
+    }
+}
+
+/// 선택과 개수가 그대로인 탭은 전환 중에 다시 만들지 않는다.
+private struct LedgerMemoTabLabel: View, Equatable {
+    let tab: LedgerMemoFilter
+    let title: String
+    let isSelected: Bool
+    let badge: String?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let art = DayIcon.Art(symbol: tab.systemImage) {
+                DayIcon(art, size: 18)
+            }
+            if isSelected {
+                Text(title).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .font(.tp(12, .semibold))
+        .foregroundStyle(isSelected ? Color.tpInk : Color.tpSecondary)
+        .frame(maxWidth: isSelected ? .infinity : nil, minHeight: 30)
+        .padding(.horizontal, isSelected ? 3 : 4)
+        .background {
+            if isSelected { RoundedRectangle(cornerRadius: 9).fill(Color.tpAccent.opacity(0.09)) }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let badge {
+                Text(badge)
+                    .font(.tp(9, TaptionWeight.heading))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: 15, minHeight: 15)
+                    .background(Capsule().fill(Color.tpAccent))
+                    .offset(x: 3, y: -3)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 }
 
@@ -156,9 +170,7 @@ struct LedgerMemoHeader: View {
                         let daySummary = daySummary ?? language.text("이동 기록 없음", "No movement recorded")
                         Button(action: onDaySummary) {
                             HStack(spacing: 6) {
-                                Image(systemName: "sun.max.fill")
-                                    .foregroundStyle(Color.tpAccent)
-                                    .accessibilityHidden(true)
+                                DayIcon(.sun, size: 18)
                                 Text(daySummary).lineLimit(1).minimumScaleFactor(0.8).monospacedDigit()
                                 Spacer(minLength: 0)
                                 Image(systemName: "chevron.right")
@@ -180,7 +192,7 @@ struct LedgerMemoHeader: View {
                 .font(.tp(12, .medium))
                 .foregroundStyle(Color.tpInk)
                 .fixedSize(horizontal: false, vertical: true)
-                .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+                .overlay(alignment: .top) { Divider() }
             }
             // 조용히 넣지 않은 결제는 「확인」 위에 띠로 모아 보인다(LRV1111A01, TDW1114A01).
             if filter == .check { LedgerReviewBand(language: language) }
@@ -223,9 +235,6 @@ struct LedgerMemoHeader: View {
                     if expanded { openLedger() } else { withAnimation(.snappy) { expanded = true } }
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "wonsign.circle.fill")
-                            .foregroundStyle(Color.tpAccent)
-                            .accessibilityHidden(true)
                         ViewThatFits(in: .horizontal) {
                             Text(summary(totals, compactDay: false, compactMonth: false))
                             Text(summary(totals, compactDay: false, compactMonth: true))
@@ -294,7 +303,7 @@ struct LedgerMemoHeader: View {
         let breakdown = Self.dayBreakdown(book: book, day: day)
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
-                moneyColumn(language.text("입금", "In"), breakdown.income, Color.tpReferenceBlue)
+                moneyColumn(language.text("입금", "In"), breakdown.income, Color.tpInk)
                 moneyColumn(language.text("출금", "Out"), breakdown.spent, Color.tpAccent)
             }
             Divider()
@@ -331,7 +340,7 @@ struct LedgerMemoHeader: View {
         HStack {
             Text(title).lineLimit(1)
             Spacer(minLength: 4)
-            Text((income ? "+" : "−") + amount).foregroundStyle(income ? Color.tpReferenceBlue : Color.tpAccent)
+            Text((income ? "+" : "−") + amount).foregroundStyle(income ? Color.tpInk : Color.tpAccent)
                 .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
         }
     }
@@ -412,7 +421,7 @@ struct LedgerMemoCard: View {
                      + (entry.canceledAt == nil ? "" : " · " + language.text("취소됨", "Canceled")))
                     .font(TaptionListText.detail())
                     .strikethrough(entry.canceledAt != nil)
-                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpAccent : Color.green)
+                    .foregroundStyle(entry.canceledAt != nil ? Color.tpSecondary : entry.kind == .expense ? Color.tpInk : Color.tpAccent)
                 Text("\(entry.occurredAt.formatted(date: .omitted, time: .shortened)) · \(entry.category.title(language))")
                     .font(TaptionListText.detail())
                     .foregroundStyle(Color.tpSecondary)
@@ -612,12 +621,14 @@ struct MapHomeTodoScheduleCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: TaptionType.scaled(TaptionType.snapped(13)), weight: .semibold))
-                .foregroundStyle(Color.tpReferenceBlue)
-                .frame(width: 26, height: 26)
-                .background(Color.white.opacity(0.9), in: Circle())
-                .accessibilityHidden(true)
+            if let art = DayIcon.Art(symbol: systemImage) {
+                DayIcon(art, size: 24)
+            } else {
+                Image(systemName: systemImage)
+                    .foregroundStyle(Color.tpAccent)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.tp(13, .medium))
@@ -631,7 +642,8 @@ struct MapHomeTodoScheduleCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .mapHomeGlass(in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+        .overlay(alignment: .bottom) { Divider().padding(.leading, 46) }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 

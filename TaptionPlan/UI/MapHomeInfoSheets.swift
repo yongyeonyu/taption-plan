@@ -89,18 +89,11 @@ struct MapHomePlaceRangeEditor: View {
     var body: some View {
         if let place, let point = place.point {
             let center = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(language.text("범위 지정", "Range"))
-                        .font(.tp(14, TaptionWeight.heading))
-                    Spacer()
-                    Toggle(language.text("지도에 범위 표시", "Show on map"), isOn: $showsRanges)
-                        .labelsHidden()
-                        .tint(Color.tpAccent)
-                    Text(language.text("지도 표시", "Map"))
-                        .font(.tp(12, .semibold))
-                        .foregroundStyle(Color.tpSecondary)
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                Toggle(language.text("지도에 범위 표시", "Show on map"), isOn: $showsRanges)
+                    .font(.body)
+                    .tint(Color.tpAccent)
+                    .frame(minHeight: 44)
                 MapHomePlaceRangeMap(center: center, radiusMeters: radiusMeters, tint: UIColor(Color.tpAccent))
                 .frame(height: 170)
                 .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
@@ -113,6 +106,8 @@ struct MapHomePlaceRangeEditor: View {
                 }
                 Slider(value: $radiusMeters, in: 30...500, step: 10)
                     .tint(Color.tpAccent)
+                    .accessibilityLabel(language.text("반경", "Radius"))
+                    .accessibilityValue(Text("\(Int(radiusMeters.rounded()))m"))
                 Button(language.text("범위 저장", "Save range")) {
                     model.updateFrequentPlaceDetails(
                         place.id,
@@ -122,7 +117,8 @@ struct MapHomePlaceRangeEditor: View {
                         isAutomaticRecordingEnabled: place.isAutomaticRecordingEnabled
                     )
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderless)
+                .frame(minHeight: 44)
                 .tint(Color.tpAccent)
                 .frame(maxWidth: .infinity)
             }
@@ -506,8 +502,7 @@ struct MapHomeDaySummarySheet: View {
 
             if memoCounts.total > 0 {
                 HStack(spacing: 8) {
-                    Image(systemName: "note.text")
-                        .foregroundStyle(Color.tpAccent)
+                    DayIcon(.note, size: 22)
                     Text(language.text("메모", "Memos"))
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
@@ -522,8 +517,7 @@ struct MapHomeDaySummarySheet: View {
 
             if let stepCount {
                 HStack(spacing: 8) {
-                    Image(systemName: "figure.walk")
-                        .foregroundStyle(Color.tpAccent)
+                    DayIcon(.walk, size: 22)
                     Text(language.text("걸음 수", "Steps"))
                         .foregroundStyle(Color.tpSecondary)
                     Spacer()
@@ -537,9 +531,7 @@ struct MapHomeDaySummarySheet: View {
 
             if categories.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: "chart.pie")
-                        .font(.system(size: TaptionType.scaled(TaptionType.snapped(30)), weight: .semibold))
-                        .foregroundStyle(Color.tpSecondary)
+                    DayIcon(.chart, size: 36)
                     Text(language.text("이 날의 기록이 아직 없습니다", "No records for this day yet"))
                         .font(.tp(14, .medium))
                         .foregroundStyle(Color.tpSecondary)

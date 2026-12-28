@@ -53,7 +53,7 @@ struct WatchNowPage: View, Equatable {
                 .font(.title3.weight(.bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if let activity {
+            if activity != nil {
                 Text(TaptionWatchFacePolicy.durationText(elapsedMinutes, language: language))
                     .font(.footnote.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.75))
@@ -71,12 +71,12 @@ struct WatchNowPage: View, Equatable {
                 .lineLimit(1)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(.white.opacity(0.16), in: Capsule())
+                .foregroundStyle(.white.opacity(0.9))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 6)
-        .containerBackground(Color.watchBackground(categoryID: categoryID).gradient, for: .tabView)
+        .containerBackground(Color.watchBackground(categoryID: categoryID), for: .tabView)
         .accessibilityElement(children: .combine)
     }
 
@@ -109,7 +109,7 @@ struct WatchTodayPage: View, Equatable {
     }
 
     private func content(_ summary: TaptionWatchDaySummary) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 ring(summary)
                     .frame(width: 54, height: 54)

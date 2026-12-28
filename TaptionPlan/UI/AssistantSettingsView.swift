@@ -54,8 +54,13 @@ struct AssistantSettingsView: View {
                     if access == .open,
                        let connection = PlanDeviceIdentity.approvedConnection(Bundle.main.infoDictionary ?? [:]) {
                         Section {
-                            Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) {
+                            Button {
                                 connectDevice(connection)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    DayIcon(.buddy, size: 26)
+                                    Text(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA"))
+                                }
                             }
                             .disabled(deviceConnectionTask != nil || !mayRestore)
                             if deviceConnectionTask != nil { ProgressView() }
@@ -901,7 +906,7 @@ struct PlanManagerSection: View {
                 Button(language.text("등록 상태 다시 확인", "Check registration again")) { retry = UUID() }
             } else if registered {
                 Label(language.text("Plan 등록 완료", "Plan registered"), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.tpAccent)
             } else {
                 Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) { startRegistration() }
                     .accessibilityIdentifier("planRegisterInBYOA")
@@ -909,7 +914,12 @@ struct PlanManagerSection: View {
                 if transfer != nil { ProgressView() }
             }
             if let notice { Text(notice).font(.footnote) }
-        } header: { Text("BOKKI BYOA") } footer: {
+        } header: {
+            HStack(spacing: 8) {
+                DayIcon(.buddy, size: 24)
+                Text("BOKKI BYOA")
+            }
+        } footer: {
             if !registered {
                 Text(language.text("BYOA에서 승인을 마치면 자동으로 Plan으로 돌아와요.",
                                    "Approve in BYOA to return to Plan automatically."))
@@ -1033,7 +1043,10 @@ private struct PlanBYOALinkSection: View {
             if busy { ProgressView() }
             if let note { Text(note).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary) }
         } header: {
-            Text(language.text("Plan 권한", "Plan permissions")).tpSectionHeader()
+            HStack(spacing: 8) {
+                DayIcon(.shield, size: 20)
+                Text(language.text("Plan 권한", "Plan permissions")).tpSectionHeader()
+            }
         } footer: {
             if linked, let current = linkStatus?.scope {
                 Text(language.text("현재", "Current") + " · " + current.title(language) + " · " + expiryLabel)

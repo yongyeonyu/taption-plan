@@ -600,15 +600,78 @@ struct TaptionStickerDisc: View {
     }
 }
 
+/// 집 그림과 같은 갈색 윤곽의 작은 원본 색상 그림. 지도 프레임 루프와 무관한 카탈로그 리소스다.
+struct DayIcon: View {
+    enum Art: String, CaseIterable {
+        case palette = "DayPalette", globe = "DayGlobe", layers = "DayLayers", info = "DayInfo", add = "DayAdd"
+        case wallet = "DayWallet", walk = "DayWalk", check = "DayCheck", calendar = "DayCalendar"
+        case note = "DayNote", inbox = "DayInbox", buddy = "DayBuddy", sun = "DaySun"
+        case pin = "DayPin", shield = "DayShield", chart = "DayChart", camera = "DayCamera"
+        case car = "DayCar", watch = "DayWatch", bell = "DayBell", book = "DayBook"
+        case map = "DayMap", settings = "DaySettings", pro = "DayPro", cloud = "DayCloud"
+
+        init?(symbol: String) {
+            switch symbol {
+            case "paintpalette.fill": self = .palette
+            case "globe": self = .globe
+            case "square.2.layers.3d": self = .layers
+            case "info.circle": self = .info
+            case "plus.circle.fill": self = .add
+            case "wonsign.circle", "wonsign.circle.fill": self = .wallet
+            case "figure.walk", "arrow.triangle.swap": self = .walk
+            case "checkmark.circle": self = .check
+            case "calendar", "calendar.badge.plus": self = .calendar
+            case "note.text": self = .note
+            case "tray": self = .inbox
+            case "sparkles": self = .buddy
+            case "mappin.and.ellipse": self = .pin
+            case "lock.shield.fill": self = .shield
+            case "chart.bar.xaxis": self = .chart
+            case "photo.on.rectangle.angled": self = .camera
+            case "car.fill": self = .car
+            case "applewatch": self = .watch
+            case "bell.badge": self = .bell
+            case "seal.fill": self = .book
+            case "square.3.layers.3d": self = .map
+            case "gearshape.fill": self = .settings
+            default: return nil
+            }
+        }
+    }
+
+    let art: Art
+    let size: CGFloat
+
+    init(_ art: Art, size: CGFloat) {
+        self.art = art
+        self.size = size
+    }
+
+    var body: some View {
+        Image(art.rawValue)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
 /// 메뉴 행 왼쪽 아이콘. 바탕 없이 분류 색 아이콘만 둔다(대표 요청).
 struct MapHomeMenuIconChip: View {
     let systemImage: String
     let tint: Color
 
     var body: some View {
-        TaptionCuteIcon(systemImage, size: 28)
-            .foregroundStyle(tint)
-            .frame(width: 32, height: 32)
-            .accessibilityHidden(true)
+        Group {
+            if let art = DayIcon.Art(symbol: systemImage) {
+                DayIcon(art, size: 28)
+            } else {
+                TaptionCuteIcon(systemImage, size: 26)
+                    .foregroundStyle(tint)
+            }
+        }
+        .frame(width: 32, height: 32)
+        .accessibilityHidden(true)
     }
 }
