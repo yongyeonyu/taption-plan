@@ -61,6 +61,24 @@ ICONS = {
 VIEW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">{}</svg>'
 
 
+# 작은 지도 핀의 윤곽은 유지하고 재료별 반사광과 그늘을 넣는다.
+DETAILS = {
+    "home": ("M14 28L32 10L24 24Z", "M16 34H48V37H16ZM34 11L54 30H47Z"),
+    "company": ("M26 9H46V12H26ZM13 31H22V34H13ZM32 15h3l-3 4ZM42 26h3l-3 4Z", "M48 9H52V53H48ZM30 47L32 44H45L47 47Z"),
+    "school": ("M10 24L32 13L51 22L32 18Z", "M18 33L32 40L45 33V36L32 44L18 37ZM32 20L53 25L32 36Z"),
+    "academy": ("M9 18Q17 15 27 21L10 20Z", "M29 21L31 23V49L28 47ZM34 24L37 22L34 48Z"),
+    "exercise": ("M14 17H17V40H14ZM45 17H48V40H45ZM23 28H41V30H23Z", "M14 41H19V44H14ZM45 41H50V44H45Z"),
+    "restaurant": ("M13 10H51V13H13ZM14 32H17V51H14Z", "M14 28H50V31H14ZM46 31H50V52H46Z"),
+    "hobby": ("M12 25Q16 12 30 12L22 15Z", "M11 36Q18 49 33 46Q29 55 11 36Z"),
+    "user": ("M23 14Q28 9 38 11L32 13Z", "M46 19Q52 29 32 51L38 39Q46 29 46 19"),
+}
+for key, (light, shade) in DETAILS.items():
+    ICONS[key] += (f'<path d="{light}" fill="#FFFFE6" opacity=".62"/>'
+                   f'<path d="{shade}" fill="#263D4E" opacity=".46"/>')
+ICONS["school"] += '<path d="M32 25L52 29V41" stroke="#F2B749" stroke-width="2" fill="none"/><ellipse cx="32" cy="25" rx="3" ry="2" fill="#FFDF85"/>'
+ICONS["company"] += '<path d="M15 54V46" stroke="#5C4539" stroke-width="2"/><path d="M15 41Q5 54 15 51Q25 54 15 41Z" fill="#53966D" stroke="#33473E" stroke-width="1.5"/>'
+
+
 def asset_name(icon):
     return "PlaceIcon_" + icon
 
@@ -76,8 +94,7 @@ def write_assets():
             f.write(VIEW.format(body))
         with open(os.path.join(d, "Contents.json"), "w") as f:
             json.dump({"images": [{"filename": "icon.svg", "idiom": "universal"}],
-                       "info": {"author": "xcode", "version": 1},
-                       "properties": {"preserves-vector-representation": True}}, f, indent=2)
+                       "info": {"author": "xcode", "version": 1}}, f, indent=2)
 
 
 if __name__ == "__main__":

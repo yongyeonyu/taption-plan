@@ -9,7 +9,7 @@ import re
 O = "#5A4033"      # 윤곽
 G = 104            # 땅 높이
 CX = 50            # 건물 중심
-POINTS = 72        # SVG 기준 크기(pt)
+POINTS = 78        # 일일 카드의 최대 표시 크기로 빌드 시 렌더링
 
 # 자주 쓰는 재료 색
 SAND, SAND2 = "#E9CF97", "#CFAF72"
@@ -44,6 +44,8 @@ class C:
 
     def _a(self, f, s):
         a = f' fill="{f}"' if f != "none" else ' fill="none"'
+        if f.startswith("#") and len(f) == 9:
+            a = f' fill="{f[:7]}" fill-opacity="{int(f[7:], 16)/255:.2f}"'
         if s == 0:
             a += ' stroke="none"'
         elif s != 2:
@@ -57,7 +59,14 @@ class C:
         q = f' rx="{n(rx)}"' if rx else ""
         self.parts.append(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}"{q}{self._a(f, s)}/>')
 
+        # 넓은 면의 빛과 그늘을 한 방향으로 맞춘다. 작은 창에는 선을 더하지 않는다.
+        if w >= 14 and h >= 11 and f not in ("none", O) and s > 0 and not rx:
+            self.p(f"M{n(x+1)} {n(y+1)}h{n(w-2)}l-3 2H{n(x+1)}Z", "#FFF5CF55", 0)
+            self.p(f"M{n(x+w-1)} {n(y+2)}v{n(h-3)}h-4Z", "#22364338", 0)
+
     def p(self, d, f="none", s=2, col=None):
+        if not d:
+            return
         q = f' stroke="{col}"' if col else ""
         self.parts.append(f'<path d="{d}"{self._a(f, s)}{q}/>')
 
@@ -98,13 +107,11 @@ class C:
 
     def hlines(self, x, y, w, h, k, s=1, col=None):
         d = "".join(f"M{n(x)} {n(y + h * (i + 1) / (k + 1))}h{n(w)}" for i in range(k))
-        c = f' stroke="{col}"' if col else ""
-        self.parts.append(f'<path d="{d}" fill="none" stroke-width="{n(s)}"{c}/>')
+        self.p(d, s=s, col=col)
 
     def vlines(self, x, y, w, h, k, s=1, col=None):
         d = "".join(f"M{n(x + w * (i + 1) / (k + 1))} {n(y)}v{n(h)}" for i in range(k))
-        c = f' stroke="{col}"' if col else ""
-        self.parts.append(f'<path d="{d}" fill="none" stroke-width="{n(s)}"{c}/>')
+        self.p(d, s=s, col=col)
 
     # ── 고전 ────────────────────────────────────
     def steps(self, cx, y, w, k, h, f, inset=4):
@@ -252,9 +259,22 @@ class C:
 
 def ground(c, extra=""):
     """연두 받침. 화랑이가 앉는 자리까지 넓게 깐다."""
-    c.raw('<ellipse cx="64" cy="108" rx="58" ry="14" fill="#A9D57B"/>'
-          '<path d="M14 113Q64 128 114 113Q118 120 64 123Q10 120 14 113z" fill="#8FC066" stroke="none"/>'
+    c.raw('<ellipse cx="64" cy="108" rx="58" ry="14" fill="#9DC674" stroke="#405644"/>'
+          '<path d="M9 110Q50 128 119 110Q111 121 63 121Q20 120 9 110" fill="#659B68" stroke="none"/>'
+          '<path d="M18 108Q37 111 46 110L43 113Q25 112 18 108M96 110l8-1-6 3Z" fill="#DEEA95" stroke="none"/>'
           + extra)
+
+
+def setting(key):
+    """화랑이 자리(오른쪽)를 비우고 왼쪽 가장자리에 작은 조경을 둔다."""
+    if key == "seed":
+        return ""
+    if key in {"great_wall", "stonehenge", "giza", "sphinx", "petra"}:
+        return '<path d="M7 106L14 98L22 100L26 106Z" fill="#D3A16E" stroke-width="1.4"/><path d="M14 99L18 101L14 105H10Z" fill="#FFE5A2" stroke="none"/>'
+    if key in {"golden_gate", "tower_bridge", "sydney", "itsukushima", "brooklyn", "forth"}:
+        return '<path d="M14 107Q42 103 88 107Q50 117 14 107" fill="#519AA4" stroke="none"/><path d="M25 108H44M49 109H61" stroke="#EDFFF6" stroke-width="1.3"/>'
+    return ('<path d="M8 106V100" stroke-width="2.6"/><path d="M8 86Q-2 104 8 102Q18 104 8 86" fill="#377560" stroke-width="1.5"/>'
+            '<path d="M8 90L6 99L9 96Z" stroke="none" fill="#BBDC83"/>')
 
 
 _PATH = re.compile(r'<path d="([^"]*)"([^>]*)/>$')
@@ -279,6 +299,19 @@ def svg(draw, fit=None, with_ground=True, view=None):
     c = C()
     draw(c)
     body = "".join(merge_paths(c.parts))
+    if with_ground and view is None:
+        key = draw.__name__
+        if key == "seed":
+            body = ('<g transform="translate(-10 -21) scale(1.2)">'
+                    '<path d="M50 69Q25 40 49 24Q64 46 50 69Z" fill="#317C61"/>'
+                    '<path d="M48 58L46 34L51 47Z" stroke="none" fill="#C5DD72"/>'
+                    + body + '<circle cx="60" cy="53" r="3" fill="#B5EAF6" stroke-width="1"/></g>')
+        elif key == "gyeongbok":
+            body += ('<path d="M17 57Q50 62 83 57M25 30Q50 34 75 30" fill="none" stroke="#B9D2CD" stroke-width="1.3"/>'
+                     '<path d="M22 70h6v4h-6zM32 70h6v4h-6zM62 70h6v4h-6zM72 70h6v4h-6z" fill="#FFE198" stroke="none"/>')
+        elif key == "lotte":
+            body += '<path d="M44 46L36 101H42L51 45ZM51 34L57 100H60Z" fill="#EFFCFF" stroke="none"/>'
+        body += setting(key)
     if fit:
         k = n(64 * (1 - fit)) + " " + n(G * (1 - fit))
         body = f'<g transform="translate({k}) scale({fit})">{body}</g>'

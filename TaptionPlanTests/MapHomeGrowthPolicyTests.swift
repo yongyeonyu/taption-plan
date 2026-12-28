@@ -342,7 +342,8 @@ final class MapHomeGrowthPolicyTests: XCTestCase {
                     XCTFail("Missing bundled illustration: \(name)")
                     return
                 }
-                XCTAssertEqual(image.size, CGSize(width: 36, height: 36), name)
+                // 일일 카드의 78pt까지 확대 없이 표시한다.
+                XCTAssertEqual(image.size, CGSize(width: 78, height: 78), name)
                 let thumbnail = renderer.image { _ in
                     image.draw(in: CGRect(origin: .zero, size: size))
                 }

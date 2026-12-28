@@ -905,25 +905,19 @@ struct MapHomeAppleMap: UIViewRepresentable {
                 // 발자국은 수백 개라서 충돌 계산에 넣으면 집·회사 같은 핀이 가려진다. 충돌에서 빼고 핀 아래에 둔다.
                 view.displayPriority = .defaultLow
                 view.collisionMode = .none
-                view.zPriority = .min
-                view.selectedZPriority = .min
             } else if case .place(let place) = annotation.kind {
                 view.displayPriority = MapHomePlaceDisplayPolicy.priority(for: place.destination)
                 view.collisionMode = .rectangle
-                view.zPriority = MapHomePlaceDisplayPolicy.zPriority(for: place.destination)
-                view.selectedZPriority = view.zPriority
             } else if annotation.kind.staysVisible {
-                // 메모·사진은 겹쳐도 숨기지 않는다. 충돌에 넣으면 지도를 움직일 때마다 나왔다 사라진다.
+                // 검색 핀은 같은 위치의 기존 장소와 겹쳐도 누를 수 있게 한다.
                 view.displayPriority = .required
                 view.collisionMode = .none
-                view.zPriority = .defaultUnselected
-                view.selectedZPriority = .defaultUnselected
             } else {
                 view.displayPriority = .defaultHigh
                 view.collisionMode = .rectangle
-                view.zPriority = .defaultUnselected
-                view.selectedZPriority = .defaultUnselected
             }
+            view.zPriority = annotation.kind.mapZPriority
+            view.selectedZPriority = view.zPriority
             view.layer.zPosition = MapHomeAppleAnnotationLayerPriority.place
             // 핀 위에서 시작한 핀치도 지도로 가게 터치를 받지 않는다. 탭은 위치로 판정한다.
             let takesTouches = annotation.isInteractive && !annotation.kind.passesTouchesToMap
@@ -945,14 +939,8 @@ struct MapHomeAppleMap: UIViewRepresentable {
                     view.selectedZPriority = .min
                     view.layer.zPosition = MapHomeAppleAnnotationLayerPriority.userLocation
                 } else if let hosted = annotation as? MapHomeAppleMapAnnotation {
-                    let zPriority: MKAnnotationViewZPriority
-                    switch hosted.kind {
-                    case .pawprint: zPriority = .min
-                    case .place(let place): zPriority = MapHomePlaceDisplayPolicy.zPriority(for: place.destination)
-                    default: zPriority = .defaultUnselected
-                    }
-                    view.zPriority = zPriority
-                    view.selectedZPriority = zPriority
+                    view.zPriority = hosted.kind.mapZPriority
+                    view.selectedZPriority = view.zPriority
                     view.layer.zPosition = MapHomeAppleAnnotationLayerPriority.place
                 }
             }

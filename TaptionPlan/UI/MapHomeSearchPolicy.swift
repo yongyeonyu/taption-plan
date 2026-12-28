@@ -1,11 +1,25 @@
 import CoreLocation
 import MapKit
+import SwiftUI
 
 /// 지도 검색의 범위와 앱 안 자료(등록 장소·다녀온 곳·지하철역) 찾기(SRC1107A01, SRC1108A01).
 enum MapHomeSearchPolicy {
     /// 현재 위치 둘레 이만큼(약 55km)을 먼저 찾는다. 좁으면 Apple 검색이 결과를 거의 내지 않는다.
     static let minimumSpanDegrees = 0.5
     static let localLimit = 5
+
+    /// 검색 범위와 별개로 핀 주변을 확대하고 이미 가까이 보는 배율은 유지한다.
+    static func resultCamera(for result: MapHomeSearchResult, current: MapCamera?) -> MapCamera? {
+        guard CLLocationCoordinate2DIsValid(result.coordinate) else { return nil }
+        let limit: CLLocationDistance = 350
+        let distance = current?.distance ?? limit
+        return MapCamera(
+            centerCoordinate: result.coordinate,
+            distance: distance.isFinite && distance > 0 ? min(distance, limit) : limit,
+            heading: current?.heading ?? 0,
+            pitch: current?.pitch ?? 0
+        )
+    }
 
     /// 현재 위치를 기준으로 찾는다(대표 지시 2026-11-08: 일본에 가면 일본이 먼저). 위치를 모르면 보고 있는 지도 가운데.
     static func region(visibleCenter: CLLocationCoordinate2D, visibleSpan: MKCoordinateSpan, current: CLLocationCoordinate2D?) -> MKCoordinateRegion {

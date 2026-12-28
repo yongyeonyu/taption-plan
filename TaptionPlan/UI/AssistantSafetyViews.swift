@@ -23,208 +23,44 @@ enum AssistantKeyText {
     }
 }
 
-/// AI 연결마다 키 하나(SEC1110A01·AIR1110A02). 추가·목록·폐기·연장·권한 바꾸기·연결 안내 복사.
-/// 연결 안내에는 그 연결의 키만 넣고 주 키는 넣지 않는다.
-/// 권한·기간은 같은 키를 다시 올려 바로 바꾼다. 화면을 닫아도 예전 권한의 키가 남지 않는다(REV1110A06).
+/// 이전 방식으로 발급한 키는 해제만 허용한다. BYOA 위임은 전용 화면에서 관리한다.
 struct AssistantConnectionsSection: View {
     let language: MapHomeLanguage
-    let host: String
-    /// 주 키가 바뀌면 목록을 다시 읽는다.
-    let masterKey: String
     let store: AssistantConnectionStore
-
-    /// PIN을 물은 뒤 할 일: 새 연결 또는 연장·권한 바꾸기(SEC1110A02).
-    private enum PINTask: Identifiable {
-        case create(label: String, scope: AssistantKeyScope, period: AssistantKeyPeriod)
-        case replace(AssistantScopedKey, scope: AssistantKeyScope)
-
-        var id: String {
-            switch self {
-            case let .create(label, scope, period): "c.\(label).\(scope.rawValue).\(period.rawValue)"
-            case let .replace(key, scope): "r.\(key.id).\(scope.rawValue)"
-            }
-        }
-    }
-
-    private var keys: [AssistantScopedKey]? { store.keys }
-    @State private var isWorking = false
-    @State private var isAdding = false
-    @State private var copiedID: String?
-    @State private var message: String?
-    @State private var pinTask: PINTask?
-    /// 추가 시트가 닫힌 뒤에 PIN 시트를 띄운다. 같은 순간에 닫고 띄우면 PIN 시트가 빠질 수 있다.
-    @State private var queuedTask: PINTask?
-    /// 키체인에 글자가 남아 있는 연결. 목록을 읽을 때만 키체인을 본다.
-    @State private var copyableIDs: Set<String> = []
-    /// 끊기 전 확인(CUE1110A01). 끊으면 그 AI가 보내 두고 아직 반영되지 않은 명령도 서버에서 지워진다.
     @State private var pendingRevoke: AssistantScopedKey?
+    @State private var isWorking = false
+    @State private var message: String?
 
     var body: some View {
-        Section {
-            if let keys {
-                if keys.isEmpty {
-                    Text(language.text("AI 연결이 없어요", "No AI connections")).foregroundStyle(Color.tpSecondary)
+        let keys = (store.keys ?? []).filter { !PlanBYOALink.isDelegatedKey($0.id) }
+        if !keys.isEmpty {
+            DisclosureGroup(language.text("이전 연결 해제", "Disconnect previous connections")) {
+                ForEach(keys) { key in
+                    HStack {
+                        Text(label(key))
+                        Spacer()
+                        Button(language.text("연결 끊기", "Disconnect"), role: .destructive) {
+                            pendingRevoke = key
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(isWorking)
+                    }
                 }
-                ForEach(keys) { row($0) }
-            } else {
-                ProgressView()
+                if let message { Text(message).foregroundStyle(Color.tpSecondary) }
             }
-            if let message { Text(message).font(.taptionStyle(.footnote)).foregroundStyle(Color.tpSecondary) }
-        } header: {
-            Text(language.text("기존 연결 키 관리", "Existing connection keys"))
-                .tpSectionHeader()
-        } footer: {
-            Text(language.text(
-                "이미 연결한 키를 확인하거나 끊을 수 있어요. 새 외부 AI 연결은 BOKKI BYOA에서 진행해요.",
-                "Review or disconnect existing keys here. Connect new external AIs in BOKKI BYOA."
-            ))
-        }
-        .task(id: masterKey) { await reload() }
-        .sheet(isPresented: $isAdding, onDismiss: {
-            pinTask = queuedTask
-            queuedTask = nil
-        }) {
-            AssistantConnectionForm(language: language) { label, scope, period in
-                queuedTask = .create(label: label, scope: scope, period: period)
-                isAdding = false
+            .confirmationDialog(
+                language.text("이 연결을 끊을까요?", "Disconnect this AI?"), isPresented: revokeDialog, titleVisibility: .visible, presenting: pendingRevoke
+            ) { key in
+                Button(language.text("연결 끊기", "Disconnect"), role: .destructive) { revoke(key.id) }
+                Button(language.text("취소", "Cancel"), role: .cancel) {}
+            } message: { key in
+                Text(AssistantKeyText.revokeWarning(label(key), language: language))
             }
-        }
-        .sheet(item: $pinTask) { task in
-            AssistantPINSheet.gate(language: language) { pin in await run(task, pin: pin) }
-        }
-        .confirmationDialog(
-            language.text("이 연결을 끊을까요?", "Disconnect this AI?"), isPresented: revokeDialog, titleVisibility: .visible, presenting: pendingRevoke
-        ) { key in
-            Button(language.text("연결 끊기", "Disconnect"), role: .destructive) { revoke(key.id) }
-            Button(language.text("취소", "Cancel"), role: .cancel) {}
-        } message: { key in
-            Text(AssistantKeyText.revokeWarning(label(key), language: language))
         }
     }
 
     private func label(_ key: AssistantScopedKey) -> String {
         AssistantKeyLabels.label(key.id) ?? key.client ?? language.text("이름 없는 연결", "Unnamed connection")
-    }
-
-    private func expiryText(_ key: AssistantScopedKey) -> String {
-        guard let expiresAt = key.expiresAt else { return language.text("만료 없음", "No expiry") }
-        return expiresAt <= .now
-            ? language.text("끝남", "Expired")
-            : language.text("\(AssistantKeyText.date(expiresAt))까지", "Until \(AssistantKeyText.date(expiresAt))")
-    }
-
-    private func row(_ key: AssistantScopedKey) -> some View {
-        let expired = key.expiresAt.map { $0 <= .now } ?? false
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(label(key), systemImage: key.scope == .write ? "pencil.circle" : "eye")
-                    .font(TaptionListText.title())
-                Spacer()
-                Text(key.scope.title(language)).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
-            }
-            if let host = key.host, !host.isEmpty { Text(host).font(TaptionListText.detail().monospaced()).foregroundStyle(Color.tpSecondary) }
-            if let last = key.searchedAt {
-                Text(language.text("기록 검색 \(key.searchCount)회 · 마지막 ", "Record searches: \(key.searchCount) · Last ") + last.formatted(date: .abbreviated, time: .shortened))
-                    .font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
-            }
-            Text(expiryText(key)).font(TaptionListText.detail()).foregroundStyle(expired || key.expiresSoon() ? Color.tpDanger : Color.tpSecondary)
-            // OAuth 연결의 권한은 승인 화면에서 정해져 여기서 바꾸지 않는다.
-            if key.source != "oauth" {
-                Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: Binding(
-                    get: { key.scope == .write },
-                    set: { ask(key, scope: $0 ? .write : .read) }
-                ))
-                // 스위치가 줄보다 커서 아래 「연결 끊기」를 덮지 않게 자리를 준다.
-                .frame(minHeight: 40)
-                .padding(.bottom, 6)
-            }
-            HStack {
-                if copyableIDs.contains(key.id), !expired {
-                    Button(copiedID == key.id ? language.text("복사했어요", "Copied") : language.text("연결 안내 복사", "Copy setup")) {
-                        if let token = AssistantKeyStore.token(for: key.id) { Task { await copy(token: token, key: key) } }
-                    }
-                }
-                if key.expiresSoon(), key.source != "oauth" {
-                    Button(language.text("연장", "Extend")) { ask(key, scope: key.scope) }
-                }
-                Spacer()
-                Button(language.text("연결 끊기", "Disconnect"), role: .destructive) { pendingRevoke = key }
-            }
-            .buttonStyle(.borderless)
-        }
-        .disabled(isWorking)
-    }
-
-    private func reload() async {
-        await store.reload()
-        let next = Set((store.keys ?? []).map(\.id).filter { AssistantKeyStore.token(for: $0) != nil })
-        if next != copyableIDs { copyableIDs = next }
-        if store.loadFailed { message = language.text("연결 목록을 읽지 못했어요.", "Couldn't load the connections.") }
-    }
-
-    private func ask(_ key: AssistantScopedKey, scope: AssistantKeyScope) {
-        guard !isWorking else { return }
-        pinTask = .replace(key, scope: scope)
-    }
-
-    /// PIN과 함께 키를 올린다. 연장·권한 바꾸기는 같은 키·이름·기간으로 다시 올려 서버의 권한을 바로 바꾼다.
-    /// 기기에 키 글자가 없는 연결은 새 키를 만들고 예전 키를 곧바로 폐기한다.
-    private func run(_ task: PINTask, pin: String) async -> String? {
-        isWorking = true
-        defer { isWorking = false }
-        let label: String, scope: AssistantKeyScope, period: AssistantKeyPeriod, old: AssistantScopedKey?
-        switch task {
-        case let .create(name, chosen, length):
-            (label, scope, period, old) = (name, chosen, length, nil)
-        case let .replace(key, chosen):
-            label = AssistantKeyLabels.label(key.id) ?? language.text("이름 없는 연결", "Unnamed connection")
-            (scope, period, old) = (chosen, AssistantKeyLabels.period(key.id), key)
-        }
-        let kept = old.flatMap { AssistantKeyStore.token(for: $0.id) }
-        let provider = old.flatMap { AssistantKeyProviders.provider($0.id) }
-        switch await TripRelay.registerScopedKey(label: label, scope: scope, period: period, pin: pin, provider: provider, existing: kept) {
-        case let .created(key, token):
-            message = await finish(key, token: token, replacing: kept == nil ? old : nil, updated: kept != nil)
-            await reload()
-            return nil
-        case let .refused(refusal):
-            return refusal.text(language)
-        case .failed:
-            return old == nil ? language.text("연결을 만들지 못했어요.", "Couldn't create the connection.")
-                : language.text("연결을 바꾸지 못했어요.", "Couldn't update the connection.")
-        }
-    }
-
-    /// 만든 뒤 할 일과 보여 줄 문구. 새 키로 갈았으면 예전 키를 기다리지 않고 폐기한다.
-    private func finish(_ key: AssistantScopedKey, token: String, replacing old: AssistantScopedKey?, updated: Bool) async -> String {
-        if updated { return language.text("연결을 바꿨어요. AI에 다시 붙여 넣지 않아도 돼요.", "Connection updated. No need to paste it again.") }
-        guard await copy(token: token, key: key) else { return inviteFailure }
-        if let old, await !TripRelay.revokeScopedKey(old.id) {
-            return language.text("새 연결 안내를 복사했어요. 예전 키는 폐기하지 못했으니 목록에서 폐기해 주세요.",
-                                 "New setup copied. The old key couldn't be revoked; revoke it in the list.")
-        }
-        return language.text("연결 안내를 복사했어요. AI에 붙여 넣어 주세요.", "Setup copied. Paste it into the AI.")
-    }
-
-    private var inviteFailure: String {
-        language.text("초대 링크를 만들지 못했어요. 다시 시도해 주세요.", "Could not create an invite. Try again.")
-    }
-
-    @discardableResult
-    private func copy(token: String, key: AssistantScopedKey) async -> Bool {
-        // 이 기기에만 10분 동안 둔다(SEC1110A02). 키 대신 1회용 주소를 먼저 쓴다(SET1110A01).
-        // Cue·Muse는 MCP 주소와 키를 따로 넣으므로 키만 복사한다(CUE1110A01, MUS1120A01).
-        if AssistantKeyProviders.provider(key.id)?.usesKeyConnector == true {
-            AssistantClipboard.copy(token)
-        } else {
-            guard let link = await TripRelay.agentInvite(token) else {
-                message = inviteFailure
-                return false
-            }
-            AssistantClipboard.copy(link)
-        }
-        copiedID = key.id
-        return true
     }
 
     private var revokeDialog: Binding<Bool> {
@@ -236,56 +72,11 @@ struct AssistantConnectionsSection: View {
         Task { @MainActor in
             defer { isWorking = false }
             if await TripRelay.revokeScopedKey(id) {
-                await reload()
+                await store.reload()
             } else {
                 message = language.text("연결을 끊지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", "Couldn't disconnect. Check your connection and try again.")
             }
         }
-    }
-}
-
-/// 「AI 연결 추가」: 이름(필수, 20자까지), 기록 수정 허용(기본 켬), 기간(기본 90일).
-struct AssistantConnectionForm: View {
-    let language: MapHomeLanguage
-    let onCreate: (String, AssistantKeyScope, AssistantKeyPeriod) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var allowsEdits = true
-    @State private var period = AssistantKeyPeriod.quarter
-
-    var body: some View {
-        NavigationStack {
-            Form {
-            Group {
-                Section {
-                    TextField(language.text("이름 (예: 피클, ChatGPT)", "Name (e.g. Pickle, ChatGPT)"), text: $name)
-                    if name.count > AssistantKeyLabels.maxLength {
-                        Text(language.text("이름은 20자까지예요.", "Names can be up to 20 characters."))
-                            .font(.taptionStyle(.footnote)).foregroundStyle(Color.tpDanger)
-                    }
-                    Toggle(language.text("기록 수정 허용", "Allow record edits"), isOn: $allowsEdits)
-                    // 대표 결정(2026-12-06, SET1204A01): 사용 기간은 기본(90일) 고정, 고르기 줄은 숨긴다.
-                } footer: {
-                    Text(language.text("이름은 이 기기에만 저장돼요.", "The name is stored only on this device."))
-                }
-            }
-            .tpListRows()
-        }
-        .tpListStyle()
-            .navigationTitle(language.text("AI 연결 추가", "Add AI connection"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(language.text("취소", "Cancel")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(language.text("만들기", "Create")) {
-                        if let label = AssistantKeyLabels.clean(name) { onCreate(label, allowsEdits ? .write : .read, period) }
-                    }
-                    .disabled(AssistantKeyLabels.clean(name) == nil)
-                }
-            }
-        }
-        .presentationDetents([.medium])
     }
 }
 

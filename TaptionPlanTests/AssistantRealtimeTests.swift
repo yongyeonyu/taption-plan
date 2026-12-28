@@ -226,6 +226,53 @@ extension AssistantRealtimeTests {
         return try BYOAHub(connection: XCTUnwrap(AgentConnection(host: host)), session: session)
     }
 
+    func testPlanLinkAppliesEditAndRevokesOnlyOldKeyAfterDeposit() async throws {
+        let hub = try sampleHub()
+        let store = defaults()
+        let previous = PlanBYOALink.Status(linked: true, scope: .read, keyId: "abcd1234", expires: 2_000_000_000, tools: nil)
+        PlanBYOALink.rememberLinkedKeyID(previous.keyId, defaults: store)
+        Phase3RelayStub.reset { _ in 201 }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Phase3RelayStub.self]
+        let env = AssistantRegistration.Environment(
+            secrets: AssistantMemorySecrets([.master: UUID().uuidString]), defaults: store,
+            session: URLSession(configuration: configuration), host: "sample.invalid", clearConnections: {}, client: { .live }
+        )
+        var revoked: [String] = []
+        let result = try await PlanBYOALink.link(
+            hub: hub, scope: .write, duration: nil, pin: String(Int.random(in: 100000...999999)),
+            previous: previous, now: Date(timeIntervalSince1970: 1_900_000_000), env: env,
+            transport: { request in
+                XCTAssertEqual(request.httpMethod, "PUT")
+                let body = try XCTUnwrap(request.httpBody)
+                let object = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                XCTAssertEqual(object["scope"] as? String, "write")
+                XCTAssertEqual(object["expires"] as? Int, previous.expires)
+                let id = try XCTUnwrap(object["keyId"] as? String)
+                let updated = PlanBYOALink.Status(linked: true, scope: .write, keyId: id, expires: previous.expires, tools: nil)
+                return (200, try JSONEncoder().encode(updated))
+            }, revoke: { revoked.append($0); return true }
+        )
+        XCTAssertEqual(Phase3RelayStub.requests.map(\.summary), ["POST /keys"])
+        XCTAssertEqual(result.scope, .write)
+        XCTAssertEqual(result.expires, previous.expires)
+        XCTAssertNotEqual(result.keyId, previous.keyId)
+        XCTAssertEqual(PlanBYOALink.rememberedLinkedKeyID(defaults: store), result.keyId)
+        XCTAssertEqual(revoked, ["abcd1234"])
+    }
+
+    func testPlanLinkPermissionChangePreservesAbsoluteExpiry() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let active = PlanBYOALink.Status(linked: true, scope: .read, keyId: "abcd1234", expires: 9_000, tools: nil)
+        let unlimited = PlanBYOALink.Status(linked: true, scope: .write, keyId: "abcd1234", expires: nil, tools: nil)
+        XCTAssertEqual(try PlanBYOALink.expiry(duration: nil, previous: active, now: now), Date(timeIntervalSince1970: 9_000))
+        XCTAssertNil(try PlanBYOALink.expiry(duration: nil, previous: unlimited, now: now))
+        XCTAssertThrowsError(try PlanBYOALink.expiry(duration: nil, previous: nil, now: now))
+        XCTAssertThrowsError(try PlanBYOALink.expiry(duration: nil, previous: active, now: Date(timeIntervalSince1970: 8_950)))
+        XCTAssertEqual(try PlanBYOALink.expiry(duration: .week, previous: active, now: now), now.addingTimeInterval(604_800))
+        XCTAssertNil(try PlanBYOALink.expiry(duration: .unlimited, previous: active, now: now))
+    }
+
     func testPlanBYOALinkEncodesExplicitNullExpiryAndDepositsAndRollsBackOnFailure() async throws {
         let hub = try sampleHub()
         let token = String(repeating: "A", count: 43)

@@ -88,9 +88,19 @@ extension MapHomeAppleAnnotationKind {
         }
     }
 
+    /// 새 핀과 재사용한 핀에 같은 표시 순서를 적용한다.
+    var mapZPriority: MKAnnotationViewZPriority {
+        switch self {
+        case .pawprint: .min
+        case .search: .max
+        case .place(let place): MapHomePlaceDisplayPolicy.zPriority(for: place.destination)
+        default: .defaultUnselected
+        }
+    }
+
     var staysVisible: Bool {
         switch self {
-        case .sticker, .memo, .photo: true
+        case .sticker, .memo, .photo, .search: true
         default: false
         }
     }

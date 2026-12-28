@@ -4,12 +4,13 @@
 places.tsv(시·도, id, 한글, 영어, 종류, 대략 위도·경도)의 이름을 Wikidata(CC0)에서 찾아
 대략 좌표에서 가장 가까운 항목의 좌표를 쓴다. 대조에 실패한 곳은 빼고 보고한다.
 
+그림만 갱신: uv run --with fonttools==4.69.1 python scripts/place-book/build.py --art-only
+그림만 검사: 위 명령에서 --art-only 대신 --check-art 사용.
 사용: build.py [--check-only]   결과: TaptionPlan/UI/MapHomeKoreaPlaceBookData.swift
 """
 import json
 import math
 import pathlib
-import shutil
 import sys
 import time
 import urllib.error
@@ -206,7 +207,7 @@ def theme_of(place_id, korean, kind, themes):
     return "landmark"
 
 
-def write_icons(ids):
+def write_icons(ids, *, check=False):
     """icons/*.json의 조각을 공통 틀로 감싸 앱 그림 자산으로 쓴다."""
     bodies = {}
     for path in sorted((HERE / "icons").glob("*.json")):
@@ -215,28 +216,90 @@ def write_icons(ids):
     if missing:
         raise SystemExit(f"아이콘 없음: {missing}")
     root = ICONS
-    if root.exists():
-        shutil.rmtree(root)
-    root.mkdir(parents=True)
+    if not check:
+        root.mkdir(parents=True, exist_ok=True)
+    themes = json.loads((HERE / "themes.json").read_text(encoding="utf-8"))
+    rows = [line.split("\t") for line in (HERE / "places.tsv").read_text().splitlines()]
+    places = {row[1]: row[:5] for row in rows}
+    areas = {key: ko for key, ko, _ in REGIONS}
+    import badges
+    import landmarks
+    pictures = {}
+    for place_id in ids:
+        region, _, ko, en, kind = places[place_id]
+        theme = theme_of(place_id, ko, kind, themes)
+        name, area = ((en, badges.COUNTRY[place_id.split(".")[1]]) if region=="abroad"
+                      else (ko, areas[region]))
+        scene, back, art, front = landmarks.illustrate(place_id, bodies[place_id], theme, ko, kind)
+        pictures[place_id] = svg(back, art, front, theme, badges.plate(name, area), scene)
+
+    if check:
+        mismatches = []
+        for key, picture in pictures.items():
+            name = "PlaceBook_" + key.replace(".", "_")
+            folder = root / f"{name}.imageset"
+            image = folder / f"{name}.svg"
+            metadata = json.loads((folder / "Contents.json").read_text(encoding="utf-8"))
+            if (not image.is_file() or image.read_bytes() != picture.encode("utf-8")
+                    or metadata.get("images") != [{"filename": image.name, "idiom": "universal"}]
+                    or metadata.get("properties", {}).get("preserves-vector-representation") is not None):
+                mismatches.append(key)
+        if mismatches:
+            raise SystemExit(f"원본과 다른 그림 {len(mismatches)}개: {', '.join(mismatches[:10])}")
+        print(f"원본과 일치하는 벡터 그림 {len(pictures)}개")
+        return
+
     (root / "Contents.json").write_text('{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n')
     for place_id in ids:
         name = "PlaceBook_" + place_id.replace(".", "_")
         folder = root / f"{name}.imageset"
-        folder.mkdir()
-        (folder / f"{name}.svg").write_text(svg(bodies[place_id]), encoding="utf-8")
+        folder.mkdir(exist_ok=True)
+        (folder / f"{name}.svg").write_text(pictures[place_id], encoding="utf-8")
         (folder / "Contents.json").write_text(json.dumps({
             "images": [{"filename": f"{name}.svg", "idiom": "universal"}],
             "info": {"author": "xcode", "version": 1},
-            "properties": {"preserves-vector-representation": True},
         }, indent=2) + "\n", encoding="utf-8")
     print("icons", len(ids))
 
 
-def svg(body):
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 96 96">'
+# Warm paper rim separates the line art from video, dark maps and passport pages.
+PALETTE = {
+    "landmark": ("#FFE4BA", "#E6744D"), "temple": ("#FFD8CB", "#C55139"),
+    "tree": ("#DCF1BD", "#48845D"), "mountain": ("#D3EAD8", "#328372"),
+    "island": ("#BDEDE8", "#138E93"), "sea": ("#C9EDFF", "#3979AC"),
+    "drive": ("#FFEAB9", "#CD762C"), "airport": ("#D1E3FF", "#476AAF"),
+    None: ("#E6DEFF", "#795DAD"),
+}
+
+
+def svg(back, art, front, theme, plate, scene):
+    sky, accent = PALETTE[theme]
+    # 작은 크기에서도 배경과 본체가 분리되도록 장면별로 하늘을 바꾼다.
+    if scene in ("island", "shore"):
+        light = '<path d="M33 28q4-2 7 2q2-5 7-5M48 19q3-1 5 2q2-4 5-4" fill="none" stroke="#38556A" stroke-width="1.6"/>'
+    elif scene in ("city", "runway"):
+        light = '<path d="M26 34q0-5 6-5q4-9 11 0q5 0 6 5ZM47 20h10l-3-3h-5Z" fill="#FFFCF2"/>'
+    else:
+        light = '<path d="M25 33q0-5 6-5q4-8 10 0q5 0 5 5ZM31 37h13v1H31Z" fill="#FFFEF8"/>'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 120 120">'
             '<g stroke-linecap="round" stroke-linejoin="round">'
-            f'<ellipse cx="48" cy="82" rx="35" ry="6" fill="#A8B483"/>{body}</g></svg>')
+            '<circle cx="60" cy="51" r="49" fill="#FFFCF2" stroke="#41383D" stroke-width="1.5"/>'
+            f'<circle cx="60" cy="51" r="45" fill="{sky}"/>'
+            '<path d="M24 31Q33 16 50 11M55 10l3-.3" fill="none" stroke="#FFFEF8" stroke-width="2.4"/>'
+            f'<path d="M79 14Q80 21 87 22Q80 23 79 30Q78 23 71 22Q78 21 79 14ZM68 14h2v2h-2Z" fill="{accent}"/>'
+            f'{light}'
+            f'<g transform="translate(17.28 7) scale(.89)">{back}'
+            f'<ellipse cx="48" cy="79" rx="34" ry="4" fill="{accent}" opacity=".3"/>'
+            f'{art}{front}</g>{plate}</g></svg>')
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] in (["--art-only"], ["--check-art"]):
+        # Offline. Only redraw the assets already named in the shipped catalog.
+        ids = [line.split("\t")[1] for line in (HERE / "places.tsv").read_text().splitlines()]
+        expected = {"PlaceBook_" + key.replace(".", "_") for key in ids}
+        if len(expected) != len(ids) or expected != {p.stem for p in ICONS.glob("*.imageset")}:
+            raise SystemExit("Place catalog and asset IDs differ")
+        write_icons(ids, check=sys.argv[1] == "--check-art")
+    else:
+        main()

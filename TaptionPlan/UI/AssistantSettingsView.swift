@@ -23,7 +23,6 @@ struct AssistantSettingsView: View {
     let language: MapHomeLanguage
 
     @Environment(\.dismiss) private var dismiss
-    @State private var relayKey = TripRelay.key
     @State private var store = AssistantConnectionStore()
     @AppStorage(AssistantRegistration.reconnectKey) private var needsReconnect = false
     @State private var access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
@@ -84,18 +83,7 @@ struct AssistantSettingsView: View {
                 // QTA1124A01 4-3: 외부 AI 연결은 구매(또는 베타) 뒤에만. 무료는 잠금 한 줄, 플랜을 모르면 그리지 않는다.
                 switch access {
                 case .open:
-                    if let hub {
-                        PlanHubSettings(hub: hub, model: model, language: language)
-                    }
-                    Section {
-                        NavigationLink(language.text("AI와 한 줄로 공유", "Share a one-line request")) {
-                            PlanLocalHandoff(model: model, language: language)
-                        }
-                        .accessibilityIdentifier("planLocalHandoff")
-                    }
-                    if let relayKey, let host = TripRelay.host, !(store.keys ?? []).isEmpty {
-                        AssistantConnectionsSection(language: language, host: host, masterKey: relayKey, store: store)
-                    }
+                    AssistantConnectionsSection(language: language, store: store)
                 case .locked:
                     Section {
                         Label(language.text("외부 AI 연결은 구매 후 사용할 수 있어요", "External AI connections need the purchase"), systemImage: "lock")
@@ -108,13 +96,15 @@ struct AssistantSettingsView: View {
                             .foregroundStyle(Color.tpSecondary)
                     }
                 }
-                ServerSearchSettingSection(language: language)
-                DictationEngineSettingSection(language: language)
-                SharedRulesContributeSection(language: language)
-                ServerAIConsentSection(language: language)
-                ServerAIQuotaSection(language: language)
-                TPSection(language.text("보안", "Security")) {
-                    AssistantServerEraseRow(model: model, language: language)
+                Section {
+                    DisclosureGroup(language.text("고급 설정", "Advanced settings")) {
+                        if let hub { PlanHubSettings(hub: hub, model: model, language: language) }
+                        ServerSearchSettingSection(language: language)
+                        DictationEngineSettingSection(language: language)
+                        SharedRulesContributeSection(language: language)
+                        ServerAIConsentSection(language: language)
+                        ServerAIQuotaSection(language: language)
+                    }
                 }
             }
             .tpListRows()
@@ -167,7 +157,6 @@ struct AssistantSettingsView: View {
                 if await AssistantRegistration.ensureReady() {
                     await TaptionProServerSync.retryAfterRegistration()
                 }
-                relayKey = TripRelay.key
                 _ = await AssistantCommandGateway.fetchQuota(env: .live)
                 access = ServerAIConnectionAccess.from(AssistantQuotaStore.shared.load())
                 await store.reload()
@@ -845,57 +834,6 @@ struct PlanLocalChoice {
     }
 }
 
-private struct PlanLocalHandoff: View {
-    let model: AppModel
-    let language: MapHomeLanguage
-    @Environment(\.scenePhase) private var phase
-    @State private var choice = PlanLocalChoice()
-    @State private var invalid = false
-    @State private var opened = false
-
-    var body: some View {
-        Form {
-            Section {
-                Text(language.text("이 기기에서 AI 규칙 화면 열기", "Open AI rules on this device"))
-                if let reference = choice.reference {
-                    BYOAHandoffView(offer: reference) { text in
-                        guard phase == .active, !model.isAppLocked else { return }
-                        invalid = !choice.receive(text)
-                    }
-                }
-                Button(language.text("새 요청 만들기", "New request")) {
-                    choice = PlanLocalChoice()
-                    invalid = false
-                }
-            } footer: {
-                Text(language.text("AI에 한 줄을 공유하고 5분 안에 같은 한 줄이나 JSON 응답을 붙여넣으세요. 개인 기록과 규칙 내용은 공유되지 않아요.", "Share the line with your AI and paste the same line or JSON reply within 5 minutes. Records and rule contents stay private."))
-            }
-            if choice.preview != nil {
-                Section(language.text("요청 미리보기", "Preview")) {
-                    Text(language.text("AI 규칙 화면을 열까요? 설정은 바뀌지 않아요.", "Open AI rules? No settings will change."))
-                    Button(language.text("허용하고 열기", "Allow and open")) {
-                        opened = choice.consume(approved: true, unlocked: phase == .active && !model.isAppLocked)
-                        invalid = !opened
-                    }
-                    Button(language.text("거절", "Decline"), role: .cancel) {
-                        _ = choice.consume(approved: false, unlocked: false)
-                    }
-                }
-            }
-            if invalid {
-                Text(language.text("이 요청이 만료되었거나 일치하지 않아요. 새 요청을 만들어 주세요.", "This request expired or does not match. Create a new request."))
-            }
-        }
-        .buttonStyle(.borderless)
-        .navigationTitle("BOKKI BYOA")
-        .disabled(model.isAppLocked)
-        .onChange(of: model.isAppLocked) { _, locked in
-            if locked { choice = PlanLocalChoice(); opened = false; invalid = false }
-        }
-        .navigationDestination(isPresented: $opened) { AssistantRuleListView(language: language) }
-    }
-}
-
 #if DEBUG && targetEnvironment(simulator)
 struct PlanLinkPreview: View {
     @State private var presented = true
@@ -943,7 +881,6 @@ struct PlanManagerSection: View {
     @Binding var registered: Bool
     @Binding var registerOnConnect: Bool
     @Environment(\.scenePhase) private var phase
-    @State private var counts: (agents: Int, bridges: Int)?
     @State private var checking = true
     @State private var failed = false
     @State private var retry = UUID()
@@ -965,25 +902,18 @@ struct PlanManagerSection: View {
             } else if registered {
                 Label(language.text("Plan 등록 완료", "Plan registered"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                if let counts {
-                    Text(language.text("에이전트 권한 \(counts.agents)개 · 브리지 \(counts.bridges)개",
-                                       "Agent grants: \(counts.agents) · Bridges: \(counts.bridges)"))
-                        .font(.footnote)
-                }
-                Button(language.text("BOKKI BYOA 열기", "Open BOKKI BYOA")) { openManager() }
             } else {
-                Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) { openManager(register: true) }
+                Button(language.text("Plan을 BYOA에 연결", "Connect Plan to BYOA")) { startRegistration() }
                     .accessibilityIdentifier("planRegisterInBYOA")
                     .disabled(transfer != nil)
                 if transfer != nil { ProgressView() }
             }
             if let notice { Text(notice).font(.footnote) }
         } header: { Text("BOKKI BYOA") } footer: {
-            Text(registered
-                 ? language.text("Plan에서 사용할 권한과 기간을 선택하세요. 외부 AI 서비스는 BYOA에서 따로 연결해요.",
-                                 "Choose permissions and duration in Plan. Connect external AI services separately in BYOA.")
-                 : language.text("BYOA에서 승인을 마치면 자동으로 Plan으로 돌아와요.",
-                                 "Approve in BYOA to return to Plan automatically."))
+            if !registered {
+                Text(language.text("BYOA에서 승인을 마치면 자동으로 Plan으로 돌아와요.",
+                                   "Approve in BYOA to return to Plan automatically."))
+            }
         }
         .onChange(of: PlanManagerTransfer.shared.revision) { _, _ in retry = UUID() }
         .task(id: retry) {
@@ -993,14 +923,13 @@ struct PlanManagerSection: View {
             do {
                 let state = try await hub.managementStatus(product: "plan")
                 guard !Task.isCancelled, phase == .active else { return }
-                counts = (state.mcp, state.bridges)
                 registered = state.managed
                 let start = registerOnConnect
                 registerOnConnect = false
                 notice = nil
                 if !registered {
                     if start {
-                        openManager(register: true)
+                        startRegistration()
                     } else if PlanManagerTransfer.shared.outcome == .cancel {
                         notice = language.text("연결을 취소했어요.", "Connection cancelled.")
                     } else if PlanManagerTransfer.shared.outcome != nil {
@@ -1014,34 +943,28 @@ struct PlanManagerSection: View {
         .onDisappear { transfer?.cancel(); transfer = nil }
     }
 
-    private func openManager(register: Bool = false) {
+    private func startRegistration() {
         guard phase == .active, transfer == nil else { return }
         let missing = language.text("이 기기에 BOKKI BYOA를 설치한 뒤 다시 시도하세요.",
                                     "Install BOKKI BYOA on this device and try again.")
-        guard let url = Self.destination({ UIApplication.shared.canOpenURL($0) }) else {
+        guard Self.destination({ UIApplication.shared.canOpenURL($0) }) != nil else {
             notice = missing
             return
         }
         notice = nil
         transfer = Task { @MainActor in
             defer { transfer = nil }
-            if register {
-                do {
-                    let item = try await hub.managementCode()
-                    guard !Task.isCancelled, phase == .active, UIApplication.shared.applicationState == .active,
-                          !registered, item.expires > Int(Date.now.timeIntervalSince1970) else { return }
-                    try await PlanManagerTransfer.shared.start(code: item.code, expires: item.expires)
-                    return
-                } catch {
-                    if !Task.isCancelled {
-                        notice = language.text("등록을 시작하지 못했어요. 연결을 확인하고 다시 시도하세요.",
-                                               "Could not start registration. Check your connection and try again.")
-                    }
-                    return
+            do {
+                let item = try await hub.managementCode()
+                guard !Task.isCancelled, phase == .active, UIApplication.shared.applicationState == .active,
+                      !registered, item.expires > Int(Date.now.timeIntervalSince1970) else { return }
+                try await PlanManagerTransfer.shared.start(code: item.code, expires: item.expires)
+            } catch {
+                if !Task.isCancelled {
+                    notice = language.text("등록을 시작하지 못했어요. 연결을 확인하고 다시 시도하세요.",
+                                           "Could not start registration. Check your connection and try again.")
                 }
             }
-            guard !Task.isCancelled, phase == .active else { return }
-            if !(await UIApplication.shared.open(url)) { notice = missing }
         }
     }
 }
@@ -1054,70 +977,94 @@ private struct PlanBYOALinkSection: View {
 
     @State private var linkStatus: PlanBYOALink.Status?
     @State private var scope: AssistantKeyScope = .write
-    @State private var duration: AgentGrantDuration = .month
+    @State private var duration: AgentGrantDuration? = .month
+    @State private var checking = true
+    @State private var confirmUnlink = false
     @State private var busy = false
     @State private var note: String?
 
+    private var linked: Bool { linkStatus?.linked == true }
+
+    private var expiryLabel: String {
+        guard let seconds = linkStatus?.expires else { return language.text("만료 없음", "No expiry") }
+        return Date(timeIntervalSince1970: TimeInterval(seconds)).formatted(date: .abbreviated, time: .shortened)
+    }
+
     var body: some View {
         Section {
-            if let linkStatus, linkStatus.linked {
-                LabeledContent(
-                    language.text("Plan 도구 위임", "Plan tool link"),
-                    value: linkStatus.scope?.title(language) ?? language.text("연결됨", "Linked")
-                )
-                Button(language.text("위임 연결 해제", "Unlink Plan tools"), role: .destructive) { unlink() }
-                    .disabled(busy || model.isAppLocked)
+            if checking {
+                ProgressView()
+            } else if linkStatus == nil {
+                Button(language.text("연결 상태 다시 확인", "Check connection again")) {
+                    Task { await refresh() }
+                }
             } else {
-                Text(language.text("Plan 도구 위임이 연결되지 않았어요.", "Plan tools are not linked yet."))
-                    .font(TaptionListText.detail())
-                    .foregroundStyle(Color.tpSecondary)
-            }
-            Picker(language.text("권한", "Permission"), selection: $scope) {
-                Text(AssistantKeyScope.read.title(language)).tag(AssistantKeyScope.read)
-                Text(AssistantKeyScope.write.title(language)).tag(AssistantKeyScope.write)
-            }
-            Picker(language.text("기간", "Duration"), selection: $duration) {
-                ForEach(AgentGrantDuration.allCases, id: \.self) { item in
-                    Text(item.title(language)).tag(item)
+                Picker(language.text("권한", "Permission"), selection: $scope) {
+                    Text(AssistantKeyScope.read.title(language)).tag(AssistantKeyScope.read)
+                    Text(AssistantKeyScope.write.title(language)).tag(AssistantKeyScope.write)
+                }
+                .accessibilityIdentifier("planLinkScope")
+                Picker(language.text("기간", "Duration"), selection: $duration) {
+                    if linked {
+                        Text(language.text("기존 기한 유지", "Keep expiry")).tag(nil as AgentGrantDuration?)
+                    }
+                    ForEach(AgentGrantDuration.allCases, id: \.self) { item in
+                        Text(item.title(language)).tag(Optional(item))
+                    }
+                }
+                .accessibilityIdentifier("planLinkDuration")
+                NavigationLink {
+                    passwordScreen
+                } label: {
+                    Text(linked ? language.text("변경 적용", "Apply changes")
+                                : language.text("Plan 도구 위임 연결", "Link Plan tools"))
+                }
+                .disabled(linked && scope == linkStatus?.scope && duration == nil)
+                if linked {
+                    Button(language.text("위임 연결 해제", "Unlink Plan tools"), role: .destructive) {
+                        confirmUnlink = true
+                    }
+                    .confirmationDialog(language.text("위임 연결을 해제할까요?", "Unlink Plan tools?"),
+                                        isPresented: $confirmUnlink, titleVisibility: .visible) {
+                        Button(language.text("연결 끊기", "Disconnect"), role: .destructive) { unlink() }
+                    }
                 }
             }
-            NavigationLink {
-                passwordScreen
-            } label: {
-                Text(linkStatus?.linked == true
-                     ? language.text("위임 키 다시 연결", "Reconnect tool key")
-                     : language.text("Plan 도구 위임 연결", "Link Plan tools"))
-            }
-            .disabled(busy || model.isAppLocked)
             if busy { ProgressView() }
-            if let note {
-                Text(note).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary)
-            }
+            if let note { Text(note).font(TaptionListText.detail()).foregroundStyle(Color.tpSecondary) }
         } header: {
-            Text(language.text("Plan 도구 위임", "Plan tool link")).tpSectionHeader()
+            Text(language.text("Plan 권한", "Plan permissions")).tpSectionHeader()
         } footer: {
-            Text(language.text(
-                "선택한 권한만 BYOA에 맡겨요. 전용 키는 서버에 보관하고 연결을 해제하면 양쪽에서 폐기해요.",
-                "Issues a dedicated key for this BYOA registration. Your owner key never leaves, and unlinking revokes both sides."
-            ))
+            if linked, let current = linkStatus?.scope {
+                Text(language.text("현재", "Current") + " · " + current.title(language) + " · " + expiryLabel)
+            }
         }
-        .task(id: hub.session.expires) { await refresh() }
+        .disabled(busy || model.isAppLocked)
+        .onChange(of: scope) { _, _ in if !busy { note = nil } }
+        .task(id: hub.session.expires) {
+            // 비밀번호 입력에서 돌아올 때는 미적용 선택을 덮어쓰지 않는다.
+            if linkStatus == nil { await refresh() }
+        }
     }
 
     private var passwordScreen: some View {
         AssistantPINSheet(
             language: language,
-            purpose: language.text("이 BYOA 등록 전용 Plan 연결 키를 발급해요.", "Issues a Plan key dedicated to this BYOA registration."),
+            purpose: scope.title(language) + " · " + (duration?.title(language) ?? expiryLabel),
             embedded: true
         ) { pin in
+            guard !busy, !model.isAppLocked, let previous = linkStatus else {
+                return language.text("연결 상태를 다시 확인해 주세요.", "Check your connection.")
+            }
             busy = true
             defer { busy = false }
             do {
                 let result = try await PlanBYOALink.link(
-                    hub: hub, scope: scope, duration: duration, pin: pin, previousKeyID: linkStatus?.keyId
+                    hub: hub, scope: scope, duration: duration, pin: pin, previous: previous
                 )
                 linkStatus = result
-                note = language.text("Plan 도구 위임을 연결했어요.", "Plan tools linked.")
+                duration = nil
+                note = language.text("적용했어요.", "Applied.")
                 onChanged()
                 return nil
             } catch let PlanBYOALink.Failure.keyCreationFailed(message) {
@@ -1129,13 +1076,23 @@ private struct PlanBYOALinkSection: View {
     }
 
     private func refresh() async {
+        checking = true
+        defer { checking = false }
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-planLinkPreview") { return }
+        if ProcessInfo.processInfo.arguments.contains("-planLinkPreview") {
+            let active = ProcessInfo.processInfo.arguments.contains("-planLinkedPreview")
+            linkStatus = .init(linked: active, scope: active ? .read : nil, keyId: active ? "sample" : nil,
+                               expires: active ? 2_000_000_000 : nil, tools: nil)
+            scope = active ? .read : .write
+            duration = active ? nil : .month
+            return
+        }
         #endif
-        guard let updated = await PlanBYOALink.syncRevocationIfNeeded(hub: hub),
-              !busy, !Task.isCancelled else { return }
+        let updated = await PlanBYOALink.syncRevocationIfNeeded(hub: hub)
+        guard !busy, !Task.isCancelled else { return }
         linkStatus = updated
-        if let current = linkStatus?.scope { scope = current }
+        scope = updated?.scope ?? .write
+        duration = linked ? nil : .month
     }
 
     private func unlink() {
@@ -1147,6 +1104,8 @@ private struct PlanBYOALinkSection: View {
             defer { busy = false }
             do {
                 linkStatus = try await PlanBYOALink.unlink(hub: hub, keyID: currentKeyID)
+                duration = .month
+                scope = .write
                 note = language.text("위임 연결을 해제했어요.", "Plan tools unlinked.")
                 onChanged()
             } catch {

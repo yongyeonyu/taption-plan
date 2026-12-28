@@ -40,6 +40,29 @@ final class TaptionPlanSmokeUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlanLinkEditWithoutManager() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-planLinkPreview", "-planLinkedPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        let apply = app.buttons["변경 적용"].firstMatch
+        XCTAssertTrue(apply.waitForExistence(timeout: 15))
+        XCTAssertFalse(apply.isEnabled)
+        app.buttons["planLinkScope"].firstMatch.tap()
+        app.buttons["수정 가능"].firstMatch.tap()
+        XCTAssertTrue(apply.isEnabled)
+        app.buttons["planLinkDuration"].firstMatch.tap()
+        app.buttons["7일"].firstMatch.tap()
+        apply.tap()
+        let password = app.navigationBars["앱 비밀번호"]
+        XCTAssertTrue(password.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "수정 가능 · 7일")).firstMatch.exists)
+        password.buttons["취소"].tap()
+        XCTAssertTrue(apply.waitForExistence(timeout: 5))
+        XCTAssertTrue(apply.isEnabled)
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    @MainActor
     func testPlanLinkPasswordAndCancel() {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         app.launchArguments = ["-planLinkPreview", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]

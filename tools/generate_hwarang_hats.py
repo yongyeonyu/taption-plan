@@ -197,16 +197,19 @@ MOTIFS = {
     "sail": '<path d="M1 10.6C1 5 3.6 1.8 7 1c-1 3-1 6 0 9.6zM6.6 10.6c0-4 1.6-6.4 4.4-7-.6 2.4-.6 4.6 0 7z"/>',
 }
 
-def pattern(kind, accent, x0=-4, y0=-4, x1=68, y1=62):
+def pattern(kind, accent, x0=-4, y0=-4, x1=68, y1=62, *, bounds):
     """주어진 범위를 무늬로 채운다. 천 모양으로 잘라 쓴다."""
     out = []
+    left, top, right, bottom = bounds
     if kind == "stripes":
         out = [f'<path d="M{x} {y0}l18 {y1-y0}" stroke="{accent}" stroke-width="3" fill="none"/>' for x in range(x0 - 30, x1, 9)]
     elif kind == "bands":
         out = [f'<path d="M{x0} {y}L{x1} {y-8}" stroke="{accent}" stroke-width="{2.6 if i % 2 else 1.3}" fill="none"/>' for i, y in enumerate(range(y0, y1 + 12, 5))]
     elif kind == "dots":
         for row, y in enumerate(range(y0, y1, 7)):
-            out += [f'<circle cx="{x + (row % 2) * 4}" cy="{y}" r="1.7" fill="{accent}"/>' for x in range(x0, x1, 8)]
+            if y < top - 4 or y > bottom + 4:
+                continue
+            out += [f'<circle cx="{x + (row % 2) * 4}" cy="{y}" r="1.7" fill="{accent}"/>' for x in range(x0, x1, 8) if left - 6 <= x <= right + 2]
     elif kind == "waves":
         for y in range(y0, y1, 7):
             d = f"M{x0} {y}" + "".join(f"q2.5 -3 5 0t5 0" for _ in range((x1 - x0) // 10 + 1))
@@ -218,8 +221,12 @@ def pattern(kind, accent, x0=-4, y0=-4, x1=68, y1=62):
             out.append(f'<path d="M{x0} {y}H{x1}" stroke="{accent}" stroke-width="2.2" stroke-opacity=".75" fill="none"/>')
     elif kind == "diamonds":
         for row, y in enumerate(range(y0, y1, 6)):
+            if y < top - 4 or y > bottom + 4:
+                continue
             for x in range(x0, x1, 10):
                 cx = x + (row % 2) * 5
+                if not left - 5 <= cx <= right + 5:
+                    continue
                 out.append(f'<path d="M{cx} {y-2.4}l2.4 2.4-2.4 2.4-2.4-2.4z" fill="{accent}"/>')
     elif kind == "zigzag":
         for y in range(y0, y1, 8):
@@ -227,6 +234,8 @@ def pattern(kind, accent, x0=-4, y0=-4, x1=68, y1=62):
             out.append(f'<path d="{d}" stroke="{accent}" stroke-width="1.7" fill="none"/>')
     elif kind == "scales":
         for row, y in enumerate(range(y0, y1, 5)):
+            if y < top - 4 or y > bottom + 4:
+                continue
             for x in range(x0, x1, 8):
                 cx = x + (row % 2) * 4
                 out.append(f'<path d="M{cx-4} {y}a4 4 0 0 1 8 0" stroke="{accent}" stroke-width="1.2" fill="none"/>')
@@ -234,8 +243,12 @@ def pattern(kind, accent, x0=-4, y0=-4, x1=68, y1=62):
 
 def cloth(uid, d, base, kind, accent, stroke=True):
     """바탕을 깔고 무늬를 잘라 얹은 뒤 윤곽을 그린다."""
+    # 무늬의 간격과 원점은 고정하고 잘려 나갈 도형만 생략한다.
+    bounds = {"f": (12, 29, 35, 54), "t": (30, 29, 48, 56), "w": (7, 12, 57, 31),
+              "a": (27, 30, 50, 58), "b": (14, 30, 38, 58),
+              "l": (1, 6, 30, 35), "r": (34, 6, 63, 35)}
     return (f'<clipPath id="{uid}"><path d="{d}"/></clipPath>'
-            f'<path d="{d}" fill="{base}" stroke="none"/><g clip-path="url(#{uid})" stroke-width="0">{pattern(kind, accent)}</g>'
+            f'<path d="{d}" fill="{base}" stroke="none"/><g clip-path="url(#{uid})" stroke-width="0">{pattern(kind, accent, bounds=bounds[uid])}</g>'
             + (f'<path d="{d}" fill="none"/>' if stroke else ""))
 
 def motif(name, x, y, k=1.0):
@@ -263,6 +276,8 @@ def scarf(style):
         f'<path d="M15 23c6 4 12 5.4 17 5.6M49 23c-3 2.6-7 4.4-10 5" fill="none" stroke="#1E120A" stroke-opacity=".28" stroke-width="1.5"/>'
         f'<path d="M26 24c3-1.4 12-1.6 15 .4 1.8 3.4 1.2 7.4-.8 9.2-3.4 1.2-10 1.2-13-.2-2-2.6-2.4-6.4-1.2-9.4z" fill="{base}"/>'
         f'<path d="M28.6 26.4c2 2 2 4.6.6 6.6M38.8 26.4c-1.6 2-1.8 4.6-.6 6.6" fill="none" stroke="#1E120A" stroke-opacity=".35" stroke-width="1.4"/>'
+        + '<path d="M14 14Q32 20 50 14M17 48L24 50M35 53L44 52" stroke="#FFF2C6" stroke-width="1.2" stroke-dasharray="2 2" fill="none"/>'
+        '<path d="M29 25Q34 23 39 26L34 27Z" fill="#FFF6D9" fill-opacity=".65" stroke="none"/>'
         + motif(mark, 34.6, 38.5, .92))
 
 def ribbon(style):
@@ -281,8 +296,10 @@ def ribbon(style):
         f'<path d="M38 22C45 13 56 11 57 17.4 57.6 22 48 25 38 24.6z" fill="{shade}" fill-opacity=".92" stroke="none"/>'
         f'<path d="M29 25.6C22 27 13 26 8 23M35 25.6C42 27 51 26 56 23" fill="none" stroke="#1E120A" stroke-opacity=".3" stroke-width="1.5"/>'
         f'<path d="M6 13c2-3 8-2.6 12 0M58 13c-2-3-8-2.6-12 0" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.8"/>'
-        f'<path d="M{left[1:]}" fill="none"/><path d="{right}" fill="none"/>'
+        f'<path d="{left}" fill="none"/><path d="{right}" fill="none"/>'
         f'<rect x="25" y="17.5" width="14" height="15.5" rx="4.4" fill="{trim}"/>'
+        + '<path d="M9 20L23 21V25ZM55 20L41 21V25Z" fill="#251728" fill-opacity=".36" stroke="none"/>'
+        '<path d="M9 16Q15 12 22 19M55 16Q49 12 42 19M22 45L26 39M42 45L38 39" stroke="#FFEDC2" stroke-opacity=".72" stroke-width="1.2" fill="none"/>'
         + motif(mark, 26.7, 19.8, .88))
 
 VIEW = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 60" width="68" height="60">{}</svg>'
@@ -312,8 +329,7 @@ def write_group(folder, prefix, bodies):
             os.remove(stale)
         with open(os.path.join(d, "Contents.json"), "w") as f:
             json.dump({"images": [{"filename": "art.svg", "idiom": "universal"}],
-                       "info": {"author": "xcode", "version": 1},
-                       "properties": {"preserves-vector-representation": True}}, f, indent=2)
+                       "info": {"author": "xcode", "version": 1}}, f, indent=2)
 
 def hex0x(color):
     return "0x" + color[1:].upper()
@@ -328,8 +344,25 @@ def write_styles():
     with open(STYLES, "w") as f:
         f.write("\n".join(lines))
 
+def trim(key):
+    """모자 형태에 따라 챙의 박음질이나 금사 장식을 그린다."""
+    if key in ("kr.namsan", "gb.edinburgh"):
+        line = "M17 40Q31 34 47 40"
+    elif key in ("us.liberty", "fr.versailles"):
+        line = "M14 46Q32 41 50 46"
+    elif key in ("cn.forbidden_city", "it.venice", "gb.bigben", "au.uluru", "us.grandcanyon"):
+        line = "M13 45Q32 50 51 45"
+    elif key in ("es.sagrada", "th.grand_palace"):
+        line = "M21 44Q32 46 43 44M30 26L32 19L34 26"
+    elif key == "fr.eiffel":
+        line = "M15 46Q32 42 49 46M22 34Q21 24 30 17"
+    else:
+        line = "M16 45Q32 42 48 45"
+    return f'<path d="{line}" stroke="#FFE6A8" stroke-width="1.4" stroke-dasharray="2 2" fill="none"/>'
+
+
 def hat_bodies():
-    bodies = {k: HATS[k] + S(HAT_LAYERS[k]) for k in HAT_IDS}
+    bodies = {k: HATS[k] + S(HAT_LAYERS[k]) + trim(k) for k in HAT_IDS}
     # 왼쪽을 보는 프레임은 몸 전체가 뒤집힌다. 모자 챙은 그대로 두고 글자만 미리 반전한다.
     bodies["kr.namsan.left"] = bodies["kr.namsan"].replace("M27 38V29l10 9V29", "M37 38V29l-10 9V29")
     return bodies

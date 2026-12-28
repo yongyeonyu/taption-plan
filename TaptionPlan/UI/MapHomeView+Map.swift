@@ -1105,16 +1105,16 @@ extension MapHomeView {
     }
 
     func selectSearchResult(_ result: MapHomeSearchResult) {
-        focusMap(
-            on: GeoPoint(
-                latitude: result.coordinate.latitude,
-                longitude: result.coordinate.longitude,
-                altitude: 0,
-                horizontalAccuracy: -1,
-                verticalAccuracy: -1
-            )
-        )
+        guard let camera = MapHomeSearchPolicy.resultCamera(for: result, current: visibleMapCamera) else { return }
+        mapSearchTask?.cancel()
+        mapSearchTask = nil
+        mapSearchRequestID = UUID()
+        cancelDayPlaybackIfRunning()
+        recordUserMapAdjustment()
+        setUserTrackingMode(.idle)
+        isMapCenteredOnUser = false
         selectedSearchPin = result
+        setMapPosition(.camera(camera))
         mapSearchResults = []
         mapSearchNotice = nil
         mapSearchCompleter.clear()

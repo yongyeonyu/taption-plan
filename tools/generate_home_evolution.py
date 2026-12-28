@@ -135,9 +135,8 @@ def check(days, draws):
 
 def write_assets(days, draws):
     contents = lambda name: json.dumps({
-        "images": [{"filename": f"{name}.svg", "idiom": "universal", "scale": "1x"}],
+        "images": [{"filename": f"{name}.svg", "idiom": "universal"}],
         "info": {"author": "xcode", "version": 1},
-        "properties": {"preserves-vector-representation": True},
     }, indent=2) + "\n"
     total = 0
     table = fits()

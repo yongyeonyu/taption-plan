@@ -138,6 +138,16 @@ enum PlanBYOALink {
         let tools: Int?
     }
 
+    /// 기간을 따로 고르지 않은 권한 변경은 기존 절대 만료 시각을 보존한다.
+    static func expiry(duration: AgentGrantDuration?, previous: Status?, now: Date) throws -> Date? {
+        if let duration { return duration.expiry(from: now) }
+        guard let previous, previous.linked, previous.keyId?.isEmpty == false else { throw Failure.invalidResponse }
+        guard let expires = previous.expires else { return nil }
+        let date = Date(timeIntervalSince1970: TimeInterval(expires))
+        guard date.timeIntervalSince(now) > 60 else { throw Failure.invalidResponse }
+        return date
+    }
+
     struct Deposit: Encodable, Equatable, Sendable {
         let token: String
         let scope: String
@@ -262,18 +272,20 @@ enum PlanBYOALink {
     static func link(
         hub: BYOAHub,
         scope: AssistantKeyScope,
-        duration: AgentGrantDuration,
+        duration: AgentGrantDuration?,
         pin: String,
-        previousKeyID: String?,
+        previous: Status?,
         now: Date = .now,
         env: AssistantRegistration.Environment = .live,
         transport: Transport = liveTransport,
         revoke: Revoker = { id in await TripRelay.revokeScopedKey(id) }
     ) async throws -> Status {
         let created: (AssistantScopedKey, String)
-        let expiryDate = duration.expiry(from: now)
+        let previousKeyID = previous?.keyId
+        let expiryDate = try expiry(duration: duration, previous: previous, now: now)
+        let period = duration?.keyPeriod ?? (expiryDate == nil ? .never : .month)
         switch await TripRelay.registerScopedKey(
-            label: "BOKKI BYOA", scope: scope, period: duration.keyPeriod, pin: pin,
+            label: "BOKKI BYOA", scope: scope, period: period, pin: pin,
             now: now, customExpiresAt: .some(expiryDate), env: env
         ) {
         case let .created(key, token): created = (key, token)

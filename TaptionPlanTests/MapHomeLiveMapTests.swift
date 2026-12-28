@@ -1757,6 +1757,31 @@ final class MapHomeAppleMapSmoothnessTests: XCTestCase {
 
 /// 지도 검색 범위와 앱 안 자료 찾기(SRC1107A01).
 final class MapHomeSearchPolicyTests: XCTestCase {
+    func testSearchPinCentersAndZoomsWithoutLosingCloseView() throws {
+        let pin = MapHomeSearchResult(title: "시험", subtitle: "", coordinate: .init(latitude: 1, longitude: 2))
+        let marker = MapHomeAppleAnnotationKind.search(pin)
+        XCTAssertEqual(marker.mapZPriority, .max)
+        XCTAssertTrue(marker.staysVisible)
+        XCTAssertFalse(marker.passesTouchesToMap)
+        for distance in [80.0, 50_000.0] {
+            let current = MapCamera(centerCoordinate: .init(latitude: 0, longitude: 0),
+                                    distance: distance, heading: 35, pitch: 15)
+            let camera = try XCTUnwrap(MapHomeSearchPolicy.resultCamera(for: pin, current: current))
+            XCTAssertEqual(camera.centerCoordinate.latitude, pin.coordinate.latitude)
+            XCTAssertEqual(camera.centerCoordinate.longitude, pin.coordinate.longitude)
+            XCTAssertEqual(camera.distance, min(distance, 350), accuracy: 0.01)
+            XCTAssertEqual(camera.heading, current.heading)
+            XCTAssertEqual(camera.pitch, current.pitch)
+        }
+    }
+
+    func testSearchPinBeforeFirstCameraFrameAndInvalidCoordinate() {
+        let pin = MapHomeSearchResult(title: "시험", subtitle: "", coordinate: .init(latitude: 1, longitude: 2))
+        XCTAssertEqual(MapHomeSearchPolicy.resultCamera(for: pin, current: nil)?.distance, 350)
+        let invalid = MapHomeSearchResult(title: "", subtitle: "", coordinate: kCLLocationCoordinate2DInvalid)
+        XCTAssertNil(MapHomeSearchPolicy.resultCamera(for: invalid, current: nil))
+    }
+
     func testSearchCentersOnCurrentLocation() {
         // 대표 지시(SRC1108A01): 보고 있는 지도와 상관없이 현재 위치 둘레를 먼저 찾는다.
         let visible = CLLocationCoordinate2D(latitude: 35.1, longitude: 129.0)
