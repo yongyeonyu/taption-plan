@@ -12,6 +12,8 @@ import TaptionPlanStore
 enum AssistantRecordQueryEngine {
     struct Sources: Sendable {
         var sealedDays: [TaptionSealedDay] = []
+        var actuals: [ActualRecord] = []
+        var travel: [TravelSegment] = []
         var stays: [PlaceStay] = []
         var plans: [PlanRecord] = []
         var calendarEvents: [CalendarRecord] = []
@@ -381,7 +383,7 @@ enum AssistantRecordQueryEngine {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    private static func timeText(_ date: Date, _ calendar: Calendar) -> String {
+    static func timeText(_ date: Date, _ calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }

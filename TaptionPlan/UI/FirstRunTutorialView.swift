@@ -874,7 +874,7 @@ extension FirstRunTutorialStep {
         case .memos: language.text("생각과 장소를 그 시각에 남깁니다.", "Keep thoughts and places at the moment they happen.")
         case .summary: language.text("기록을 마친 날이 쌓이면 집이 자랍니다.", "Your home grows as you complete days.")
         case .counters: language.text("지도 위 고양이 곁에 보여 줄 것을 고릅니다.", "Choose what appears next to the cat on the map.")
-        case .calendar: language.text("일정을 하루 기록과 함께 봅니다. 읽기만 합니다.", "See events with your day. Read only.")
+        case .calendar: language.text("일정을 하루 기록과 함께 봅니다.", "See events alongside your daily log.")
         case .appleWatch: language.text("손목의 움직임까지 더해 하루를 기록합니다.", "Adds movement from your wrist to your day.")
         case .aiConnect: language.text("AI와 대화로 짠 일정과 정리한 기록을 이 앱이 일정표·지도·가계부로 보여 줍니다. 연결하면 앱을 더 알차게 쓸 수 있어요.", "Chat a plan out with an AI and this app shows it as schedule, map and ledger. Connect one to get more out of the app.")
         case .shortcuts: language.text("결제 문자·앱 알림이 오면 가계부에 저절로 들어가게 하고, Siri로 말해서 바로 넣습니다. 나중에 메뉴 › 연결에서도 볼 수 있습니다.", "Let payment texts and app alerts flow into the ledger, and add things by talking to Siri. Also in Menu › Connections.")

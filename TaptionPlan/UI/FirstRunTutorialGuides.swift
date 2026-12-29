@@ -560,7 +560,7 @@ struct FirstRunCalendarPage: View {
                 card(
                     icon: "globe",
                     title: language.text("구글 계정 직접 연결", "Connect Google directly"),
-                    detail: language.text("구글 로그인으로 Google Calendar를 바로 읽습니다. 캘린더 앱에 넣지 않아도 됩니다.", "Sign in to read Google Calendar directly, without adding it to the Calendar app."),
+                    detail: language.text("Google 일정을 보고, 요청할 때만 기본 캘린더에 새 일정을 추가합니다.", "View Google events. Plan adds new events to your primary calendar only when you ask."),
                     state: isGoogleConnected ? language.text("연결됨", "Connected") : language.text("연결 안 함", "Not connected")
                 ) {
                     if !isGoogleConnected {

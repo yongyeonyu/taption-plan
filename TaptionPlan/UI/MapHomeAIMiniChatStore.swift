@@ -76,6 +76,13 @@ extension MapHomeAIMiniChat {
         var role: AssistantConverse.Role
         var text: String
         var visit: AssistantRecordQueryEngine.VisitContext?
+        var endsLocalLookup: Bool?
+
+        static func serverTurns(_ lines: [Self]) -> [AssistantCommandGateway.Turn] {
+            let recent = lines.suffix(AssistantCommandGateway.maxTurns)
+            let start = recent.lastIndex { $0.endsLocalLookup == true }.map { $0 + 1 } ?? recent.startIndex
+            return recent[start...].map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
+        }
     }
 
     /// 확인을 기다리는 제안.

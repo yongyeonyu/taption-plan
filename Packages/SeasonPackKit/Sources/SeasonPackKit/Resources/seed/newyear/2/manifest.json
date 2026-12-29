@@ -2,7 +2,7 @@
   "format": "bokki-season-pack",
   "schema": 1,
   "id": "newyear",
-  "version": 1,
+  "version": 2,
   "requiresAppBuild": 1,
   "priority": 10,
   "event": {
@@ -31,15 +31,15 @@
     {
       "id": "house.day",
       "path": "day.png",
-      "sha256": "0b14934bd472ec215bff7a3600e411f004bcbccfd6f7ad691750e938d53247a4",
-      "bytes": 97645,
+      "sha256": "84fba16f1cf2f7677a0a80667ae9fcefb6ec6c9d1a3ec156ee5322c06c213f0d",
+      "bytes": 162663,
       "kind": "image"
     },
     {
       "id": "house.night",
       "path": "night.png",
-      "sha256": "dc4f505aa21f52931c85e918d6c98195c1db0c153c64bb1c45dbefc90b1cc3cb",
-      "bytes": 101797,
+      "sha256": "980199a2f197b9c5b9f25d7641b4037656137b3844a95a8bc200796d1f78d364",
+      "bytes": 166178,
       "kind": "image"
     },
     {

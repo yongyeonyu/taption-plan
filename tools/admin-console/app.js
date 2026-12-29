@@ -37,19 +37,39 @@ function confirmDialog(text, yesLabel = "올리기") {
 function fail(error) { alert(error.message); refreshState(); }
 
 // ---- 탭 ----
-for (const tab of document.querySelectorAll(".tab")) {
-  tab.addEventListener("click", () => {
-    for (const other of document.querySelectorAll(".tab")) other.classList.toggle("on", other === tab);
-    for (const id of ["notices", "packs", "tripPacks", "reset", "keys", "credits", "usage", "status", "ai", "settings"]) $(id).hidden = id !== tab.dataset.tab;
-    if (tab.dataset.tab === "packs") loadPacks();
-    if (tab.dataset.tab === "reset") loadReset();
-    if (tab.dataset.tab === "status") loadMerchants();
-    if (tab.dataset.tab === "ai") loadAI();
-    if (tab.dataset.tab === "keys" || tab.dataset.tab === "settings") loadKeys();
-    usageRefresher.sync();
-    creditsRefresher.sync();
-  });
+const tabs = [...document.querySelectorAll("nav .tab")];
+const more = $("moreTabs");
+let activeTab;
+function showTab(tab) {
+  const extra = more.contains(tab);
+  more.open = false;
+  if (extra) more.querySelector("summary").focus();
+  if (tab === activeTab) return;
+  activeTab = tab;
+  more.classList.toggle("on", extra);
+  for (const other of tabs) {
+    other.classList.toggle("on", other === tab);
+    other.setAttribute("aria-pressed", String(other === tab));
+    $(other.dataset.tab).hidden = other !== tab;
+  }
+  const id = tab.dataset.tab;
+  history.replaceState(null, "", "#" + id);
+  const load = { packs: loadPacks, tripPacks: loadCities, notices: loadNotices, reset: loadReset,
+    status: loadMerchants, ai: loadAI, keys: loadKeys, settings: loadKeys };
+  load[id]?.();
+  usageRefresher.sync();
+  creditsRefresher.sync();
 }
+for (const tab of tabs) tab.addEventListener("click", () => showTab(tab));
+document.addEventListener("click", event => {
+  if (!more.contains(event.target)) more.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (more.open && event.key === "Escape") {
+    more.open = false;
+    more.querySelector("summary").focus();
+  }
+});
 
 // ---- API 사용량(API1124A01): 읽기 전용. 그릴 내용은 usage-view.js(UsageView)가 만든다 ----
 let latestUsage = null; // 「API 키」 탭의 「오늘 쓴 수」도 같은 응답에서 읽는다
@@ -361,12 +381,13 @@ $("learnNow").addEventListener("click", () => learn(false));
 async function refreshState() {
   try {
     const state = await api("GET", "/api/state");
-    $("mode").hidden = !state.dryRun;
+    $("mode").textContent = state.dryRun ? "연습 모드" : "운영 모드";
+    $("mode").className = state.dryRun ? "practice" : "live";
     $("busy").textContent = state.busy ? `${state.busy} 중…` : "";
     $("log").textContent = state.logs.join("\n");
     $("log").scrollTop = $("log").scrollHeight;
     const form = $("configForm");
-    for (const key of ["host", "bucket", "wranglerConfig"]) if (document.activeElement !== form[key]) form[key].value = state.config[key] ?? "";
+    for (const key of ["host", "bucket", "wranglerConfig"]) if (!form.dataset.edited && document.activeElement !== form[key]) form[key].value = state.config[key] ?? "";
     $("configErrors").replaceChildren(...state.configErrors.map((text) => el("li", { textContent: text })));
     return state;
   } catch (error) { $("log").textContent = error.message; }
@@ -532,54 +553,99 @@ $("publishNotices").addEventListener("click", async () => {
 // ---- 시즌 팩 ----
 let lastBuild = null;
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)}KB`;
-const windowText = (windows) => (windows ?? []).map((w) => `${w.from?.month}/${w.from?.day}~${w.to?.month}/${w.to?.day}`).join(", ");
+// 앱의 기본 기간은 끝날까지 포함한다. 직접 지정한 기간만 종료일 00시에 끝난다.
+const windowText = windows => (windows ?? []).map(({ year, from, to, rule, fromTime, toTime }) => {
+  if (rule?.kind === "nthWeekday") {
+    const nth = rule.nth === -1 ? "마지막" : rule.nth + "번째";
+    return `${year ? year + "년" : "매년"} ${rule.month}월 ${nth} ${"일월화수목금토"[rule.weekday - 1]}요일`;
+  }
+  if (!from || !to) return "팩의 기본 규칙";
+  const pad = n => String(n).padStart(2, "0");
+  const next = to.month * 100 + to.day < from.month * 100 + from.day;
+  const start = `${year ? year + "-" : "매년 "}${pad(from.month)}-${pad(from.day)}`;
+  const end = `${year ? (next ? year + 1 : year) + "-" : ""}${pad(to.month)}-${pad(to.day)}`;
+  const custom = (fromTime && fromTime !== "00:00") || (toTime && toTime !== "23:59");
+  return `${start} ~ ${end}${custom ? " (팩 지정 시각)" : "까지"}`;
+}).join(", ");
 
-/** 운영 기간 편집기. spans가 null이면 「매니페스트 기간 그대로」. value()는 null 또는 [{from,to}]. */
+const midnight = (day) => day + "T00:00:00+09:00";
+const koreaDay = (iso) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 10);
+const describe = (schedule) => schedule == null ? "매니페스트 기간 그대로" : schedule.length
+  ? schedule.map((s) => `${koreaDay(s.from)} 시작 ~ ${koreaDay(s.to)} 종료`).join(", ") : "공개 중지";
+const legacyTime = (span) => [span.from, span.to].some((value) => Date.parse(value) !== Date.parse(midnight(koreaDay(value))));
+const expired = (spans) => spans?.length > 0 && spans.every(s => Date.parse(s.to) <= Date.now());
+
+// 화면에서도 저장할 때도 한국 시간 기준으로 시작일은 포함하고 종료일은 제외한다.
 function scheduleEditor(spans, manifestWindows) {
   const rows = el("div", { class: "spans" });
-  const mode = el("select", {},
-    el("option", { value: "schedule", textContent: "운영 기간에만 공개" }),
-    el("option", { value: "manifest", textContent: `매니페스트 기간 그대로 (${windowText(manifestWindows) || "없음"}, 매년)` }));
-  const add = el("button", { type: "button", textContent: "+ 기간 추가", onclick: () => addRow() });
-  const spanState = (from, to) => {
-    const now = Date.now(), a = Date.parse(from), b = Date.parse(to);
-    if (Number.isNaN(a) || Number.isNaN(b)) return "";
-    return now < a ? "예정" : now < b ? "공개 중" : "끝남";
-  };
+  const mode = el("select", { ariaLabel: "공개 방식" },
+    el("option", { value: "schedule", textContent: "날짜 지정" }),
+    el("option", { value: "manifest", textContent: `기본 기간 (${windowText(manifestWindows) || "없음"})` }),
+    el("option", { value: "off", textContent: "공개 중지" }));
+  const add = el("button", { type: "button", textContent: "+ 기간 추가", onclick: () => { addRow(); settingsChanged(); } });
+  const legacy = spans?.some(legacyTime);
   function addRow(span) {
-    const from = el("input", { type: "datetime-local", value: span ? toLocal(span.from) : "" });
-    const to = el("input", { type: "datetime-local", value: span ? toLocal(span.to) : "" });
+    const from = el("input", { type: "date", required: true, value: span ? koreaDay(span.from) : "" });
+    const to = el("input", { type: "date", required: true, value: span ? koreaDay(span.to) : "" });
     const badge = el("span", { class: "meta" });
-    const update = () => { badge.textContent = from.value && to.value ? spanState(toIso(from.value), toIso(to.value)) : ""; };
-    from.addEventListener("input", update); to.addEventListener("input", update); update();
-    const row = el("div", { class: "span-row" }, from, el("span", { textContent: "~" }), to, badge,
-      el("button", { type: "button", class: "danger", textContent: "빼기", onclick: () => row.remove() }));
-    row.read = () => ({ from: from.value ? `${from.value}:00${offset()}` : "", to: to.value ? `${to.value}:00${offset()}` : "" });
+    const update = () => {
+      const now = Date.now(), start = Date.parse(midnight(from.value)), end = Date.parse(midnight(to.value));
+      to.setCustomValidity(end <= start ? "종료일은 시작일 다음 날부터 선택해 주세요." : "");
+      badge.textContent = !from.value || !to.value ? "" : end <= start ? "날짜 확인" : now < start ? "예정" : now < end ? "공개 기간" : "종료";
+    };
+    from.addEventListener("input", update);
+    to.addEventListener("input", update);
+    update();
+    const row = el("div", { class: "span-row" }, el("label", {}, "시작일", from), el("label", {}, "종료일 (미포함)", to), badge,
+      el("button", { type: "button", textContent: "빼기", onclick: () => {
+        row.remove();
+        settingsChanged();
+        if (!rows.children.length) addRow();
+      } }));
+    row.read = () => {
+      update();
+      if (!from.checkValidity() || !to.checkValidity()) throw new Error("시작일과 종료일을 모두 지정하고, 종료일은 시작일 다음 날부터 선택해 주세요.");
+      return { from: midnight(from.value), to: midnight(to.value) };
+    };
     rows.append(row);
   }
-  const sync = () => { rows.hidden = add.hidden = mode.value !== "schedule"; };
-  mode.value = spans === null || spans === undefined ? "manifest" : "schedule";
+  function sync() {
+    rows.hidden = add.hidden = mode.value !== "schedule";
+    if (!rows.hidden && !rows.children.length) addRow();
+  }
+  mode.value = spans == null ? "manifest" : spans.length ? "schedule" : "off";
   for (const span of spans ?? []) addRow(span);
-  if (mode.value === "schedule" && !(spans ?? []).length) addRow();
-  mode.addEventListener("change", () => { if (mode.value === "schedule" && !rows.children.length) addRow(); sync(); });
+  mode.addEventListener("change", sync);
   sync();
   return {
-    node: el("div", { class: "editor" }, mode, rows, add),
-    value: () => mode.value === "manifest" ? null : [...rows.children].map((row) => row.read()).filter((s) => s.from || s.to),
+    node: el("div", { class: "editor" }, mode, rows, add,
+      legacy && el("div", { class: "practice", textContent: "기존 운영 기간에는 시각이 있습니다. 날짜로 다시 배포하면 두 날짜 모두 00시로 바뀝니다." })),
+    value() {
+      if (mode.value === "manifest") return null;
+      if (mode.value === "off") return [];
+      return Array.from(rows.children, row => row.read());
+    },
   };
 }
 
-const describe = (schedule) => schedule === null ? "매니페스트 기간 그대로" : schedule.length
-  ? schedule.map((s) => `${new Date(s.from).toLocaleString("ko-KR")} ~ ${new Date(s.to).toLocaleString("ko-KR")}`).join("\n") : "꺼 둠(기간 없음)";
-
 const fileUrl = (pack, path) => `/api/pack-file?dir=${encodeURIComponent(pack.dir)}&path=${encodeURIComponent(path)}&t=${encodeURIComponent(TOKEN)}`;
 
-/** 카드뉴스식 접이식 카드: 접으면 아이콘·이름·상태, 펼치면 내용. */
-function card({ pack, title, meta, badge, body }) {
-  const cover = pack?.cover ? el("img", { class: "cover", src: fileUrl(pack, pack.cover), alt: "" }) : el("div", { class: "cover empty", textContent: "📦" });
-  return el("details", { class: "card" },
-    el("summary", {}, cover, el("div", {}, el("strong", { textContent: title }), badge ? el("span", { class: "chip", textContent: badge }) : null, el("div", { class: "meta", textContent: meta }))),
-    el("div", { class: "card-body" }, body));
+function packStatus(current, local) {
+  const newer = current && local && local.version > current.version;
+  const text = !current ? "미배포" : newer ? "새 버전" : "배포됨";
+  const version = "v" + (current ?? local).version + (newer ? " → v" + local.version : "");
+  return [el("span", { class: "version", textContent: version }),
+    el("span", { class: "state " + (!current ? "" : newer ? "update" : "live"), textContent: text })];
+}
+
+function fileDetails(pack) {
+  const details = el("details", {}, el("summary", {
+    textContent: `v${pack.version} 구성 · 파일 ${pack.assets}개 · ${kb(pack.bytes)}`,
+  }));
+  details.addEventListener("toggle", () => {
+    if (details.open && details.children.length === 1) details.append(...packContents(pack), el("div", { class: "meta", textContent: pack.dir }));
+  });
+  return details;
 }
 
 /** 팩 내용 보기: 이미지 모아 보기, 음원 재생, 안내 글, 슬롯. */
@@ -598,105 +664,207 @@ function packContents(pack) {
   return parts;
 }
 
-async function loadPacks() {
-  try {
-    const data = await api("GET", "/api/packs");
-    const live = data.catalog?.packs ?? [];
-    $("catalogList").className = "cards";
-    $("localList").className = "cards";
-    $("catalogList").replaceChildren(...(data.catalogError ? [el("li", { class: "bad", textContent: data.catalogError })]
-      : live.length ? live.map((entry) => {
-        const editor = scheduleEditor(entry.schedule ?? null, entry.windows);
-        const mine = data.local.find((p) => p.id === entry.id && !p.error);
-        const spanText = entry.schedule === undefined ? "매니페스트 기간(매년)" : entry.schedule.length ? `기간 ${entry.schedule.length}칸` : "꺼 둠";
-        return card({ pack: mine, title: `${entry.id} · v${entry.version}`, badge: "서버", meta: [spanText, entry.archive && kb(entry.archive.bytes), entry.updatedAt && `올린 때 ${new Date(entry.updatedAt).toLocaleString("ko-KR")}`].filter(Boolean).join(" · "),
-          body: [
-            ...(mine ? packContents(mine) : [el("div", { class: "meta", textContent: "이 맥에 같은 팩 폴더가 없어 내용을 미리 볼 수 없습니다." })]),
-            editor.node,
-            el("div", { class: "row" },
-              el("button", { class: "primary", textContent: "기간 배포", onclick: () => deploySchedule(entry, editor.value()) }),
-              el("button", { class: "danger", textContent: "카탈로그에서 내리기", onclick: () => withdraw(entry.id) }))] });
-      })
-      : [el("li", { class: "muted", textContent: "서버에 올라간 팩이 없습니다(앱은 번들 시드를 씁니다)" })]));
-    $("localList").replaceChildren(...data.local.map((pack) => {
-      if (pack.error) return el("li", { class: "bad", textContent: `${pack.dir}: ${pack.error}` });
-      const onServer = live.find((entry) => entry.id === pack.id);
-      const blocked = Boolean(onServer && onServer.version >= pack.version);
-      const state = !onServer ? "서버에 없음" : blocked ? `서버에 v${onServer.version} 있음 — 기간만 바꾸려면 위에서, 새로 올리려면 manifest.json의 version을 올리세요` : `서버 v${onServer.version} → v${pack.version} (기기는 옛 버전을 지우고 새로 받음)`;
-      const editor = blocked ? null : scheduleEditor(onServer ? onServer.schedule ?? null : null, pack.windows);
-      return card({ pack, title: `${pack.title} (${pack.id}) · v${pack.version}`, badge: onServer ? (blocked ? "서버와 같음" : "새 버전") : "미배포",
-        meta: [`파일 ${pack.assets}개 ${kb(pack.bytes)}`, state].join(" · "),
-        body: [...packContents(pack), el("div", { class: "meta", textContent: pack.dir }), editor?.node ?? null,
-          blocked ? null : el("div", { class: "row" },
-            el("button", { class: "primary", textContent: "배포", onclick: () => deployNow(pack, editor.value()) }),
-            el("button", { textContent: "묶어서 미리보기", onclick: () => build(pack, editor.value()) }))] });
-    }));
-  } catch (error) { $("catalogList").replaceChildren(el("li", { class: "bad", textContent: error.message })); }
+let packBusy = false;
+let pendingCheck = null;
+
+function packMessage(message, style = "") {
+  const out = $("packOut");
+  out.hidden = !message;
+  out.className = "out " + style;
+  out.textContent = message;
+  if (message && !$("packs").hidden) out.scrollIntoView({ block: "nearest" });
 }
 
-async function deploySchedule(entry, schedule) {
-  const ok = await confirmDialog(`${entry.id} v${entry.version}의 공개 기간을 배포합니다.\n\n${describe(schedule)}\n\n같은 버전을 이미 받은 기기는 다시 받지 않고 그대로 씁니다. 앱은 최대 35분 안에 따릅니다. 계속할까요?`);
-  if (!ok) return;
-  try {
-    const result = await api("POST", "/api/packs/schedule", { id: entry.id, schedule });
-    $("packOut").hidden = false;
-    $("packOut").textContent = `${result.dryRun ? "[연습] " : ""}기간을 배포했습니다: ${entry.id}\n${describe(schedule)}`;
-    setTimeout(loadPacks, 1500);
-  } catch (error) { fail(error); }
-  refreshState();
+function clearPreview() {
+  lastBuild = null;
+  $("previewData").hidden = true;
+  $("previewData").open = false;
+  $("publishPack").hidden = true;
+  $("publishPack").onclick = null;
 }
 
-/** 묶기 → 확인 → 올리기를 한 번에. */
-async function deployNow(pack, schedule) {
-  const ok = await confirmDialog(`${pack.id} v${pack.version}을(를) 묶어서 바로 배포합니다.\n공개 기간: ${describe(schedule)}\n파일을 먼저, 카탈로그를 나중에 올립니다. 앱 사용자 모두에게 보입니다. 계속할까요?`);
-  if (!ok) return;
+async function packAction(work) {
+  if (packBusy) return;
+  packBusy = true;
+  const controls = ["packList", "publishPack", "reloadPacks"].map($);
+  for (const control of controls) control.inert = true;
   try {
-    $("packOut").hidden = false;
-    $("packOut").textContent = "묶는 중…";
-    const built = await api("POST", "/api/packs/build", { dir: pack.dir, schedule });
-    $("packOut").textContent = `묶었습니다(${built.entry.archive.bytes.toLocaleString()}바이트). 올리는 중…`;
-    const result = await api("POST", "/api/packs/publish", { buildId: built.buildId });
-    $("packOut").textContent = `${result.dryRun ? "[연습] " : ""}배포했습니다: ${result.entry.id} v${result.entry.version}\n이어받기(Range) 확인: ${result.check.skipped ? "생략" : result.check.ok ? "206 통과" : `실패 (${result.check.status})`}`;
-    $("publishPack").hidden = true; lastBuild = null;
-    setTimeout(loadPacks, 1500);
-  } catch (error) { $("packOut").textContent = `배포 실패: ${error.message}`; }
-  refreshState();
+    await work();
+  } catch (error) {
+    packMessage((pendingCheck ? "전송 후 서버 확인 대기 중입니다. 새로 읽어 주세요. " : "작업 실패 · ") + error.message, "bad");
+  } finally {
+    for (const control of controls) control.inert = false;
+    packBusy = false;
+    refreshState();
+  }
 }
 
-async function build(pack, schedule) {
-  try {
-    $("packOut").hidden = false;
-    $("packOut").textContent = "묶는 중…";
-    const result = await api("POST", "/api/packs/build", { dir: pack.dir, schedule });
-    lastBuild = result;
-    $("packOut").textContent = `묶었습니다: ${result.entry.archive.key} (${result.entry.archive.bytes.toLocaleString()}바이트)\nsha256 ${result.entry.archive.sha256}\n공개 기간: ${describe(result.entry.schedule ?? null)}\n\n올릴 카탈로그:\n${JSON.stringify(result.catalogAfter, null, 2)}`;
-    $("publishPack").hidden = false;
-  } catch (error) { $("packOut").textContent = error.message; $("publishPack").hidden = true; }
-  refreshState();
+function loadPacks() {
+  return packAction(readPacks);
 }
 
-$("publishPack").addEventListener("click", async () => {
-  if (!lastBuild) return;
-  const ok = await confirmDialog(`${lastBuild.entry.id} v${lastBuild.entry.version}을(를) 올립니다.\n파일을 먼저, 카탈로그를 나중에 올립니다. 앱이 다음에 켜질 때 받습니다. 계속할까요?`);
-  if (!ok) return;
-  try {
-    $("publishPack").hidden = true;
-    const result = await api("POST", "/api/packs/publish", { buildId: lastBuild.buildId });
-    $("packOut").textContent = `${result.dryRun ? "[연습] " : ""}올렸습니다: ${result.entry.id} v${result.entry.version}\n이어받기(Range) 확인: ${result.check.skipped ? "생략" : result.check.ok ? "206 통과" : `실패 (${result.check.status})`}`;
-    lastBuild = null;
-    setTimeout(loadPacks, 1500);
-  } catch (error) { fail(error); }
-  refreshState();
-});
+async function readPacks() {
+  clearPreview();
+  packMessage("서버 목록 확인 중…");
+  const data = await api("GET", "/api/packs");
+  if (typeof data.dryRun !== "boolean") {
+    // 이전 콘솔 프로세스에서도 연습을 실제 배포로 안내하지 않는다.
+    data.dryRun = (await api("GET", "/api/state")).dryRun;
+  }
+  const { dryRun, catalogHash: baseCatalogHash } = data;
+  $("packHint").textContent = dryRun ? "연습 전용입니다. 서버에는 반영되지 않습니다."
+    : "날짜 지정 시 한국 시간 00시 기준 · 종료일 미포함";
+  const live = data.catalog?.packs;
+  const ready = Array.isArray(live) && (dryRun === true || (dryRun === false && baseCatalogHash));
+  if (!ready) {
+    $("packList").replaceChildren();
+    throw new Error(data.catalogError || "새 운영 콘솔에서 서버 목록을 다시 읽어 주세요.");
+  }
 
-async function withdraw(id) {
-  const ok = await confirmDialog(`서버 카탈로그에서 ${id}을(를) 뺍니다.\n새로 받는 기기는 없고, 이미 받은 기기와 번들 시드는 그대로입니다. 계속할까요?`);
-  if (!ok) return;
-  try { await api("POST", "/api/packs/withdraw", { id }); setTimeout(loadPacks, 1500); } catch (error) { fail(error); }
-  refreshState();
+  renderPacks(data);
+  if (!pendingCheck) return packMessage("");
+  if (pendingCheck.hash !== baseCatalogHash) {
+    packMessage("전송 후 서버 목록과 일치하지 않습니다. 새로 읽어 배포 상태를 확인해 주세요.", "bad");
+    return;
+  }
+  const { name, status, warning } = pendingCheck;
+  pendingCheck = null;
+  packMessage(`${name} · ${status} · 서버 목록 확인 완료${warning}`, warning ? "practice" : "good");
 }
 
+function renderPacks({ dryRun, catalogHash: baseCatalogHash, catalog: { packs: live }, local }) {
+  const action = (label, handler, style = "primary") => el("button", {
+    class: style, textContent: label + (dryRun ? " 연습" : ""), onclick: () => packAction(handler),
+  });
+  const confirm = (label, detail) => confirmDialog(`${detail}\n\n${dryRun
+    ? "연습이므로 운영 서버에는 반영되지 않습니다."
+    : "운영 서버에 반영되며 모든 사용자에게 적용됩니다."}`, label + (dryRun ? " 연습" : ""));
+  const deploy = async (pack, editor, periodOnly) => {
+    const schedule = editor.value();
+    if (periodOnly && JSON.stringify(schedule) === JSON.stringify(pack.schedule ?? null)) {
+      clearPreview();
+      return packMessage("이미 적용된 공개 설정입니다. 변경 사항이 없습니다.");
+    }
+    const name = `${pack.id} v${pack.version}`;
+    const label = periodOnly ? "기간 배포" : "배포";
+    if (!await confirm(label, `${name} · ${label}\n${periodText(schedule, pack.windows)}`)) return;
+    clearPreview();
+    if (periodOnly) {
+      packMessage("기간 반영 중…");
+      const result = await api("POST", "/api/packs/schedule", { id: pack.id, schedule, baseCatalogHash });
+      await verifyPublication(result, name + " 기간");
+    } else {
+      await publishBuild(await build(pack, schedule, baseCatalogHash));
+    }
+  };
+
+  const files = local.filter(p => !p.error).sort((a, b) => b.version - a.version);
+  const active = p => p.schedule?.some(s => Date.parse(s.from) <= Date.now() && Date.now() < Date.parse(s.to));
+  const ids = new Set([...live.filter(active), ...live, ...files].map(p => p.id));
+  const list = $("packList");
+  list.replaceChildren();
+  for (const id of ids) {
+    const entry = live.find(p => p.id === id);
+    const versions = files.filter(p => p.id === id);
+    const latest = versions[0];
+    const image = entry && latest?.version < entry.version ? null : latest;
+    const cover = image?.cover ? el("img", { class: "cover", src: fileUrl(image, image.cover), alt: "" })
+      : el("span", { class: "cover empty", textContent: id[0].toUpperCase() });
+    const dates = entry?.schedule == null ? "기본 · " + (windowText((entry ?? latest).windows) || "팩 규칙")
+      : !entry.schedule.length ? "공개 중지" : (expired(entry.schedule) ? "종료 · " : "") +
+        entry.schedule.map(s => `${koreaDay(s.from)} ~ ${koreaDay(s.to)}`).join(", ");
+    const [version, status] = packStatus(entry, latest);
+    const title = el("span", { class: "pack-name" }, el("strong", { textContent: latest?.title || id }), version);
+    const body = el("div", { class: "card-body" });
+    for (const pack of versions) {
+      if (entry && entry.version >= pack.version) continue;
+      const defaults = expired(entry?.schedule);
+      const editor = scheduleEditor(defaults ? null : entry?.schedule, pack.windows);
+      const controls = el("div", {}, editor.node, el("div", { class: "row" },
+        el("button", { textContent: "검사 및 미리보기", onclick: () => packAction(() =>
+          previewPack(pack, editor.value(), baseCatalogHash, dryRun, confirm)) }),
+        action(`v${pack.version} 배포`, () => deploy(pack, editor, false))));
+      if (defaults) controls.prepend(el("p", { class: "meta", textContent: "기존 공개 기간이 끝나 새 버전의 기본 기간을 선택했습니다." }));
+      body.append(pack === latest ? controls : el("details", {}, el("summary", { textContent: `v${pack.version} 배포 설정` }), controls));
+    }
+    if (entry) {
+      const editor = scheduleEditor(entry.schedule, entry.windows);
+      const meta = [entry.id, entry.archive && kb(entry.archive.bytes),
+        entry.updatedAt && `배포일 ${koreaDay(entry.updatedAt)}`].filter(Boolean).join(" · ");
+      const controls = el("div", {}, editor.node, el("div", { class: "row" },
+        action(`v${entry.version} 기간 배포`, () => deploy(entry, editor, true))));
+      body.append(latest && latest.version > entry.version
+        ? el("details", {}, el("summary", { textContent: `배포된 v${entry.version} 기간 수정` }), controls) : controls);
+      body.append(el("details", {}, el("summary", { textContent: "배포 정보 및 내리기" }),
+        el("p", { class: "meta", textContent: meta }),
+        action("내리기", async () => {
+          if (!await confirm("내리기", `${entry.id} v${entry.version}을 목록에서 내립니다. 이미 받은 파일은 기기에 남습니다.`)) return;
+          clearPreview();
+          packMessage("목록에서 내리는 중…");
+          const result = await api("POST", "/api/packs/withdraw", { id: entry.id, baseCatalogHash });
+          await verifyPublication(result, entry.id, "내림");
+        }, "danger")));
+    }
+    body.append(...versions.map(fileDetails));
+    const item = el("details", { class: "event-row" },
+      el("summary", {}, cover, title, el("span", { class: "pack-detail", textContent: dates }), status), body);
+    item.dataset.pack = id;
+    list.append(item);
+  }
+  for (const pack of local.filter(p => p.error)) list.append(el("p", { class: "bad", textContent: `${pack.dir} · ${pack.error}` }));
+  if (!list.childElementCount) list.textContent = "표시할 이벤트팩이 없습니다.";
+}
+
+function periodText(schedule, windows) {
+  if (schedule == null) return `기본 기간 · ${windowText(windows) || "매니페스트 기준"}`;
+  return describe(schedule) + (schedule.length ? "\n날짜 지정 시 한국 시간 00시 기준 · 종료일 미포함" : "");
+}
+
+async function build(pack, schedule, baseCatalogHash) {
+  clearPreview();
+  packMessage("묶는 중…");
+  return api("POST", "/api/packs/build", { dir: pack.dir, schedule, baseCatalogHash });
+}
+
+async function publishBuild(built) {
+  clearPreview();
+  packMessage(`묶었습니다(${kb(built.entry.archive.bytes)}). 팩과 목록을 처리하고 있습니다…`);
+  const result = await api("POST", "/api/packs/publish", { buildId: built.buildId });
+  await verifyPublication(result, `${built.entry.id} v${built.entry.version}`);
+}
+
+async function verifyPublication(result, name, status = "배포됨") {
+  if (result.dryRun) return packMessage(`${name} · 연습 완료. 서버에 반영하지 않았습니다.`, "practice");
+  const warning = result.check && !result.check.ok ? "\n파일 이어받기 확인 실패 · 다운로드 상태를 확인해 주세요." : "";
+  pendingCheck = { name, status, warning, hash: result.catalogHash };
+  await readPacks();
+}
+
+function settingsChanged() {
+  if (pendingCheck) return;
+  if (!lastBuild) return packMessage("");
+  clearPreview();
+  packMessage("공개 설정이 달라졌습니다. 다시 묶어 주세요.");
+}
+$("packs").addEventListener("input", settingsChanged);
 $("reloadPacks").addEventListener("click", loadPacks);
+
+async function previewPack(pack, schedule, baseCatalogHash, dryRun, confirm) {
+  const built = await build(pack, schedule, baseCatalogHash);
+  const { entry } = built;
+  lastBuild = built;
+  const period = periodText(entry.schedule, entry.windows);
+  packMessage(`검사 완료 · ${entry.id} v${entry.version} · ${kb(entry.archive.bytes)}\n${period}`);
+  $("previewData").querySelector("pre").textContent = JSON.stringify(built.catalogAfter, null, 2);
+  $("previewData").hidden = false;
+  const button = $("publishPack");
+  button.hidden = false;
+  button.textContent = dryRun ? "미리 본 팩 배포 연습" : "미리 본 팩 배포";
+  button.onclick = () => packAction(async () => {
+    if (lastBuild !== built || !await confirm("배포", `${entry.id} v${entry.version}\n${period}`)) return;
+    await publishBuild(built);
+  });
+}
 
 // ---- 초기화(ADM1120A03) ----
 let resetPlan = null; // 미리보기 때 읽은 baseVersion·baseCatalogHash와 범위
@@ -891,50 +1059,119 @@ $("readServerSecrets").addEventListener("click", async () => {
 });
 
 // ---- 설정 ----
+$("configForm").addEventListener("input", event => { event.currentTarget.dataset.edited = "1"; });
 $("configForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.target;
   try {
     await api("POST", "/api/config", { host: form.host.value, bucket: form.bucket.value, wranglerConfig: form.wranglerConfig.value });
+    delete form.dataset.edited;
     await refreshState(); loadNotices(); loadKeys();
   } catch (error) { $("configErrors").replaceChildren(...error.message.split("\n").map((text) => el("li", { textContent: text }))); }
 });
 
-refreshState().then(() => { loadNotices(); loadKeys(); });
-setInterval(refreshState, 3000);
+// ---- 도시팩 ----
+let cityPreview, cityCatalog, pendingCities;
+let cityBusy = false;
 
-let cityPreview;
-$("buildCities").addEventListener("click", async () => {
-  $("buildCities").disabled = true;
+function cityMessage(message, style = "") {
+  const out = $("cityResult");
+  out.hidden = !message;
+  out.className = "out " + style;
+  out.textContent = message;
+}
+function selectedCities() {
+  return [...$("cityList").querySelectorAll("input:checked")].map(input => input.value);
+}
+function syncCities() {
+  const total = $("cityList").querySelectorAll("input:enabled").length;
+  const n = selectedCities().length;
+  $("allCities").disabled = !total;
+  $("allCities").checked = n > 0 && n === total;
+  $("allCities").indeterminate = n > 0 && n < total;
+  $("buildCities").disabled = !n;
+  $("buildCities").textContent = n ? `${n}개 도시 검사` : "선택 검사";
+  cityPreview = null;
   $("publishCities").hidden = true;
+  if (!pendingCities) cityMessage("");
+}
+$("cityList").addEventListener("change", syncCities);
+$("allCities").addEventListener("change", event => {
+  for (const input of $("cityList").querySelectorAll("input:enabled")) input.checked = event.target.checked;
+  syncCities();
+});
+
+async function cityAction(work) {
+  if (cityBusy) return;
+  cityBusy = true;
+  $("tripPacks").inert = true;
+  try {
+    await work();
+  } catch (error) {
+    cityMessage((pendingCities ? "전송 후 확인 대기 중입니다. 새로 읽어 주세요. " : "작업 실패 · ") + error.message, "bad");
+  } finally {
+    $("tripPacks").inert = false;
+    cityBusy = false;
+    refreshState();
+  }
+}
+function loadCities() { return cityAction(readCities); }
+async function readCities() {
   $("cityList").replaceChildren();
-  $("cityResult").textContent = "장소와 파일을 검사하고 있습니다…";
-  try {
-    cityPreview = await api("POST", "/api/trip-packs/build", {});
-    for (const pack of cityPreview.packs) {
-      $("cityList").append(el("div", { class: "card" },
-        el("strong", { textContent: pack.nameKo + " · v" + pack.version }),
-        el("p", { textContent: pack.city + " · 장소 " + pack.count.toLocaleString() + "곳 · " + Math.ceil(pack.archive.bytes / 1024) + " KiB" })));
-    }
-    $("cityResult").textContent = "검사 완료 · " + cityPreview.packs.length + "개 도시";
-    $("publishCities").textContent = cityPreview.dryRun ? "게시 연습" : "도시 팩 게시";
-    $("publishCities").hidden = false;
-  } catch (error) { $("cityResult").textContent = error.message; }
-  finally { $("buildCities").disabled = false; }
-});
+  syncCities();
+  cityMessage("도시 목록 확인 중…");
+  cityCatalog = await api("GET", "/api/trip-packs");
+  const { local, packs, dryRun, catalogHash } = cityCatalog;
+  if (!catalogHash || typeof dryRun !== "boolean") throw new Error("운영 콘솔을 다시 열어 주세요.");
+  $("cityHint").textContent = dryRun ? "연습용 빈 목록입니다. 서버에는 반영되지 않습니다." : "선택한 도시만 검사하고 변경된 도시만 배포합니다.";
+  const cities = new Set([...local, ...packs].map(p => p.city));
+  for (const city of cities) {
+    const pack = local.find(p => p.city === city);
+    const live = packs.find(p => p.city === city);
+    const item = pack?.error ? live : pack ?? live;
+    const check = el("input", { type: "checkbox", value: city, disabled: !pack || !!pack.error || pack.version < live?.version });
+    const [version, status] = item ? packStatus(live, item) : [null, el("span", { class: "bad", textContent: "오류" })];
+    const detail = pack?.error || (!pack ? "서버에만 있음" : pack.version < live?.version ?
+      `Mac v${pack.version} · 이전 버전` : `장소 ${pack.count.toLocaleString()}곳`);
+    $("cityList").append(el("label", { class: "city-row" }, check,
+      el("span", { class: "pack-name" }, el("strong", { textContent: item?.nameKo ?? city }), version),
+      el("span", { class: "pack-detail", textContent: detail }), status));
+  }
+  syncCities();
+  if (!cities.size) cityMessage("표시할 도시팩이 없습니다.");
+  if (!pendingCities) return;
+  if (pendingCities.hash !== catalogHash) return cityMessage("전송 후 서버 목록과 일치하지 않습니다. 다시 확인하세요.", "bad");
+  cityMessage(`${pendingCities.count}개 도시 배포됨 · 서버 목록 확인 완료. 검색 색인은 별도로 갱신하세요.`, "good");
+  pendingCities = null;
+}
 
-$("publishCities").addEventListener("click", async () => {
-  const { buildId, packs, dryRun } = cityPreview;
-  const summary = packs.map(p => p.nameKo + " v" + p.version).join(", ");
-  if (!await confirmDialog(summary + "\n" + (dryRun ? "실제 전송 없이 게시를 연습합니다." :
-    "새 버전의 장소와 도시별 색인 파일을 먼저 올린 뒤 공개 목록을 갱신합니다."), dryRun ? "연습" : "게시")) return;
-  $("buildCities").disabled = true;
-  $("publishCities").hidden = true;
-  $("cityResult").textContent = "게시 순서를 확인하고 있습니다…";
-  try {
-    const result = await api("POST", "/api/trip-packs/publish", { buildId, confirm: true });
-    $("cityResult").textContent = result.dryRun ? "연습 완료 · 실제 전송 없음" :
-      result.count ? result.count + "개 도시 게시 완료 · 검색 색인을 별도로 갱신하세요." : "변경된 도시가 없습니다.";
-  } catch (error) { $("cityResult").textContent = error.message; }
-  finally { $("buildCities").disabled = false; }
-});
+$("reloadCities").addEventListener("click", loadCities);
+$("buildCities").addEventListener("click", () => cityAction(async () => {
+  syncCities();
+  cityMessage("장소와 파일 검사 중…");
+  cityPreview = await api("POST", "/api/trip-packs/build", {
+    cities: selectedCities(), baseCatalogHash: cityCatalog.catalogHash,
+  });
+  const { changes, dryRun } = cityPreview;
+  if (!changes.length) return cityMessage("검사 완료 · 변경된 도시가 없습니다.");
+  cityMessage(changes.map(p => `${p.nameKo} v${p.version} · 장소 ${p.count}곳 · ${kb(p.archive.bytes)}`).join("\n"));
+  $("publishCities").textContent = `${changes.length}개 도시 배포${dryRun ? " 연습" : ""}`;
+  $("publishCities").hidden = false;
+  $("publishCities").scrollIntoView({ block: "nearest" });
+}));
+$("publishCities").addEventListener("click", () => cityAction(async () => {
+  const { buildId, changes, dryRun } = cityPreview;
+  const summary = changes.map(p => p.nameKo + " v" + p.version).join(", ");
+  if (!await confirmDialog(summary + "\n" + (dryRun ? "실제 전송 없이 연습합니다." :
+    "이 도시만 운영 목록에 반영합니다. 다른 도시는 그대로 유지합니다."), dryRun ? "연습" : "배포")) return;
+  syncCities();
+  cityMessage("도시팩 배포 중…");
+  const result = await api("POST", "/api/trip-packs/publish", { buildId, confirm: true });
+  if (result.dryRun) return cityMessage("연습 완료 · 서버에 반영하지 않았습니다.", "practice");
+  pendingCities = { count: result.count, hash: result.catalogHash };
+  await readCities();
+}));
+
+showTab(tabs.find(tab => tab.dataset.tab === location.hash.slice(1)) ?? tabs[0]);
+refreshState();
+setInterval(refreshState, 3000);

@@ -79,6 +79,7 @@ extension AppModel {
 struct VisitChatPreview: View {
     private var question: String {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-activityDate") { return "2시간 넘게 밥먹은 날이 언제야" }
         if args.contains("-paymentDate") { return "23000원 지출한 날이 언제냐" }
         if args.contains("-dailyDate") { return "하루 총지출이 정확히 23000원인 날짜" }
         if args.contains("-ledgerToday") { return "나 오늘 얼마 썼어" }
@@ -86,11 +87,19 @@ struct VisitChatPreview: View {
         return "나 가람에 언제 갔냐고"
     }
 
-    static func ledgerSources(now: Date, calendar: Calendar) -> AssistantRecordQueryEngine.Sources {
+    static func lookupSources(now: Date, calendar: Calendar) -> AssistantRecordQueryEngine.Sources {
         var data = AssistantRecordQueryEngine.Sources()
         guard let lastWeek = calendar.date(byAdding: .day, value: -7, to: now) else { return data }
         guard let payment = calendar.date(byAdding: .day, value: -35, to: now),
               let split = calendar.date(byAdding: .day, value: -36, to: now) else { return data }
+        if ProcessInfo.processInfo.arguments.contains("-activityDate") {
+            for (day, minutes) in [(payment, 120), (split, 121)] {
+                guard let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { continue }
+                data.actuals.append(ActualRecord(planID: nil, title: "시험 식사", categoryID: "eating", startedAt: start,
+                                                endedAt: start.addingTimeInterval(Double(minutes * 60)), source: .manual))
+            }
+            return data
+        }
         data.ledger = [
             LedgerEntry(occurredAt: payment, amount: 23000, category: .food, title: "시험 단건"),
             LedgerEntry(occurredAt: payment, amount: 500, category: .cafe, title: "시험 추가"),
@@ -189,11 +198,31 @@ struct VisitChatPreview: View {
 #endif
 
 extension MapHomeAIMiniChat {
-    func lookupSources(needsLedger: Bool, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+    static let visitPreview: Bool = {
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-visitChatPreview") { return VisitChatPreview.ledgerSources(now: now, calendar: calendar) }
+        ProcessInfo.processInfo.arguments.contains("-visitChatPreview")
+        #else
+        false
+        #endif
+    }()
+
+    func activityClarification(_ text: String) -> Line? {
+        guard MiniActivityQuestion.needsClarification(text) else { return nil }
+        let prompt = language.text("어떤 활동의 시간을 볼까요? ‘어제 운동 몇 시간 했어?’처럼 한 가지씩 물어보세요.",
+                                   "Which activity should I check? Ask about one at a time, like “How long did I exercise yesterday?”")
+        return Line(role: .assistant, text: prompt, endsLocalLookup: true)
+    }
+
+    func lookupSources(needsLedger: Bool, needsActivity: Bool = false, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.visitPreview { return VisitChatPreview.lookupSources(now: now, calendar: calendar) }
         #endif
         guard await recordsReady(needsLedger: needsLedger) else { return nil }
+        if needsActivity {
+            await model.reloadSealedDaysIfNeeded()
+            guard !Task.isCancelled else { return nil }
+            return .init(sealedDays: Array(model.sealedDays.values), actuals: model.snapshot.actuals, travel: model.snapshot.travel)
+        }
         return recordSources()
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// 앱을 켤 때 구매 확인을 기다리는 동안 저장소를 미리 읽어 둔다(PRF1202A01).
 /// 읽은 값은 원래 시작 순서(구매 확인 → 잠금 확인 → 설정 → 기록)에 이르러야 쓰고, 그 전에는 아무 데도 내보내지 않는다.
@@ -7,8 +8,9 @@ final class StartupReadAhead {
     let generation: UInt64
     let settings: Task<TaptionDataSnapshot?, Error>
     let records: Task<TaptionDataSnapshot, Error>
-    /// 다 읽은 뒤에 저장이 끼어들 수 있으므로, 쓸 때까지 아직 읽는 중인 것만 쓴다.
-    private(set) var hasFinishedRecords = false
+    /// 미리 읽기가 끝난 뒤 저장이 끼어들 수 있어 사용 직전에 변경 시각을 다시 확인한다.
+    private let loaded = OSAllocatedUnfairLock(initialState: false)
+    var hasFinishedRecords: Bool { loaded.withLock { $0 } }
 
     init(repository: any PlanDataRepository, generation: UInt64) {
         self.generation = generation
@@ -17,15 +19,13 @@ final class StartupReadAhead {
         // 0.3초 동안 시작도 못 하고 기다려, 미리 읽는 뜻이 없었다.
         let settings = Task { @concurrent in try await repository.loadStartupSnapshot() }
         self.settings = settings
-        let records = Task { @concurrent in
+        self.records = Task { @concurrent [loaded] in
             _ = try? await settings.value
             try Task.checkCancellation()
-            return AppModel.inStoredOrder(try await repository.loadRecentFirst(since: AppModel.startupHistoryWindowStart()))
-        }
-        self.records = records
-        Task { [weak self] in
-            _ = await records.result
-            self?.hasFinishedRecords = true
+            let snapshot = AppModel.inStoredOrder(try await repository.loadRecentFirst(since: AppModel.startupHistoryWindowStart()))
+            // 첫 화면을 그리는 동안 메인 액터가 바빠도 읽기 완료를 즉시 알린다.
+            loaded.withLock { $0 = true }
+            return snapshot
         }
     }
 
@@ -56,12 +56,14 @@ extension AppModel {
 
     func startupSettingsSnapshot() async throws -> TaptionDataSnapshot? {
         if let ahead = startupReadAhead, ahead.generation == dataDeletionGeneration {
-            return try await ahead.settings.value
+            let header = try await ahead.settings.value
+            // 설정을 기다리는 사이 기록까지 준비됐을 때도 중간 화면을 생략한다.
+            return ahead.hasFinishedRecords ? nil : header
         }
         return try await repository.loadStartupSnapshot()
     }
 
-    /// 미리 읽기가 아직 돌고 있으면 그 결과를 기다리고, 없거나 이미 끝났으면 지금 다시 읽는다.
+    /// 읽는 중이면 기다리고, 이미 끝났으면 변경 시각이 같은 경우에만 재사용한다.
     func startupRecordsSnapshot() async throws -> TaptionDataSnapshot {
         let ahead = startupReadAhead
         startupReadAhead = nil

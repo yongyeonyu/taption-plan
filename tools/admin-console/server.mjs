@@ -8,7 +8,7 @@
 //   (다른 사이트의 스크립트는 사용자 머리글을 붙이면 사전 요청이 필요한데 이 서버는 CORS에 답하지 않는다).
 // - 올리는 길은 기존과 같다: `npx wrangler r2 object put … --remote --config <wrangler.local.toml>`. 비밀값은 다루지 않는다(wrangler 로그인 그대로).
 // - 공지 검사·합치기는 `server/trip-relay/scripts/announce.mjs`, 팩 묶기는 `scripts/season-pack/build_bpack.py`를 그대로 부른다.
-import { catalogKey, inspectTripPacks, publishTripPacks } from "./trip-packs.mjs";
+import { catalogKey, inspectTripPacks, prepareTripPacks, publishTripPacks, tripEntries } from "./trip-packs.mjs";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -205,7 +205,16 @@ export async function translateNotice({ title = "", body = "" }, runner = runCla
 const emptyCatalog = () => ({ format: "bokki-season-packs", schema: 1, packs: [] });
 const needHost = (config) => { if (validateConfig(config).length) throw Object.assign(new Error("설정 탭에서 서버 주소·버킷·wrangler 설정을 먼저 채우세요"), { status: 422 }); };
 const currentAnnouncements = (config) => needHost(config) ?? fetchJSON(`https://${config.host}/public/announcements`);
-const currentCatalog = (config) => needHost(config) ?? fetchJSON(`https://${config.host}/public/assets/${CATALOG_KEY}`, emptyCatalog());
+// 방금 올린 목록과 다음 편집의 기준을 같은 공개 경로에서 캐시 없이 확인한다.
+async function currentCatalog(config, expectedHash) {
+  needHost(config);
+  const catalog = await fetchJSON(`https://${config.host}/public/assets/${CATALOG_KEY}?check=${randomBytes(8).toString("hex")}`, emptyCatalog());
+  if (!Array.isArray(catalog?.packs)) throw new Error("시즌 팩 목록을 확인할 수 없습니다.");
+  if (expectedHash !== undefined && expectedHash !== catalogHash(catalog)) {
+    throw Object.assign(new Error("서버 목록이 바뀌었습니다. 새로 읽고 다시 확인해 주세요."), { status: 409 });
+  }
+  return catalog;
+}
 
 // ---- 올리기(wrangler) ----
 
@@ -296,6 +305,8 @@ export function localPacks(root = SEED_ROOT) {
       if (!existsSync(file)) continue;
       try {
         const manifest = JSON.parse(readFileSync(file, "utf8"));
+        if (manifest.id !== id || String(manifest.version) !== version || !Number.isSafeInteger(manifest.version) || manifest.version < 1 ||
+            !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) throw new Error("팩 폴더와 ID·버전을 맞춰 주세요.");
         const size = (manifest.assets ?? []).reduce((sum, asset) => sum + (asset.bytes ?? 0), 0);
         out.push({ dir: relative(REPO, join(idDir, version)), id: manifest.id, version: manifest.version,
           title: manifest.event?.title?.ko ?? manifest.event?.title?.en ?? manifest.id, windows: manifest.event?.windows ?? [],
@@ -308,7 +319,12 @@ export function localPacks(root = SEED_ROOT) {
   return out;
 }
 
-const SPAN_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/;
+function isMidnight(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T00:00:00\+09:00$/.test(value)) return false;
+  const day = value.slice(0, 10);
+  const time = Date.parse(day);
+  return Number.isFinite(time) && new Date(time).toISOString().startsWith(day + "T");
+}
 export const MAX_SPANS = 24;
 
 /** 운영 기간 검사. null = 매니페스트 기간 그대로, [] = 꺼 둠. 칸은 [from, to), 겹치면 안 된다. */
@@ -318,9 +334,9 @@ export function checkSchedule(schedule) {
   if (schedule.length > MAX_SPANS) return [`기간은 ${MAX_SPANS}칸까지`];
   const errors = [];
   const spans = schedule.map((span, i) => {
-    const ok = span && SPAN_TIME.test(span.from ?? "") && SPAN_TIME.test(span.to ?? "");
+    const ok = isMidnight(span?.from) && isMidnight(span?.to);
     const from = ok ? Date.parse(span.from) : NaN, to = ok ? Date.parse(span.to) : NaN;
-    if (!ok || Number.isNaN(from) || Number.isNaN(to)) errors.push(`${i + 1}번째 기간: 시각 형식(예: 2026-11-21T00:00:00+09:00)`);
+    if (!ok) errors.push(`${i + 1}번째 기간의 두 날짜를 한국 시간 00시 기준으로 지정해 주세요.`);
     else if (to <= from) errors.push(`${i + 1}번째 기간: 끝이 시작보다 늦어야 합니다`);
     return { from, to, i };
   }).filter((span) => span.to > span.from).sort((a, b) => a.from - b.from);
@@ -424,11 +440,22 @@ export function allowedHost(header, port) {
 const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/credits-view.js": ["credits-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
 export const USAGE_CACHE_MS = 60_000;
 
-export function createConsole({ port, token, dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
+function createOperations({ dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
   const logs = [];
   let busy = null;
   const log = (line) => { if (!line) return; for (const part of String(line).split("\n")) logs.push(`${now().toLocaleTimeString("ko-KR", { hour12: false })} ${part}`); while (logs.length > 400) logs.shift(); };
   let tripBuild;
+  const tripRoot = join(REPO, "seed/trip");
+  const cityFolders = () => readdirSync(tripRoot, { withFileTypes: true })
+    .filter(d => d.isDirectory() && /^[a-z0-9][a-z0-9-]{1,39}$/.test(d.name)).map(d => d.name).sort();
+  async function readCities(config) {
+    if (dryRun) return null;
+    needHost(config);
+    const live = await fetchJSON(`https://${config.host}/public/assets/${catalogKey}?check=${randomBytes(8).toString("hex")}`, null);
+    if (live !== null) tripEntries(live);
+    return live;
+  }
+
   const builds = new Map();
   let lastReset = null;
   let usageCache = null; // { at, value } — 서버의 운영자 길을 60초에 한 번만 부른다(「새로 읽기」는 바로 다시 읽는다)
@@ -552,19 +579,39 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       log("공지를 올렸습니다. 앱은 최대 5분(엣지 캐시)+30분(앱 확인 간격) 안에 받습니다.");
       return { ...plan, file: relative(REPO, file), dryRun };
     }),
-    "POST /api/trip-packs/build": () => exclusive("도시 팩 생성", async () => {
+    "GET /api/trip-packs": async () => {
+      const live = await readCities(loadConfig());
+      const local = cityFolders().map(city => {
+        try {
+          const seed = JSON.parse(readFileSync(join(tripRoot, city, "seed.json"), "utf8"));
+          if (seed.city !== city || !Number.isInteger(seed.version) || seed.version < 1 || !Array.isArray(seed.items)) throw new Error();
+          return { city, version: seed.version, nameKo: seed.nameKo || city, count: seed.items.length };
+        } catch { return { city, error: "도시 원본을 확인하세요." }; }
+      });
+      return { local, packs: live?.packs ?? [], catalogHash: catalogHash(live), dryRun };
+    },
+    "POST /api/trip-packs/build": body => exclusive("도시 팩 생성", async () => {
       tripBuild = null;
-      const root = join(REPO, "seed/trip");
-      const cities = readdirSync(root, { withFileTypes: true })
-        .filter(d => d.isDirectory() && /^[a-z0-9][a-z0-9-]{1,39}$/.test(d.name))
-        .map(d => join(root, d.name)).sort();
+      const folders = cityFolders();
+      const selected = body.cities === undefined ? folders : body.cities;
+      if (!Array.isArray(selected) || !selected.length || new Set(selected).size !== selected.length ||
+          !selected.every(id => folders.includes(id))) return keyError("목록에서 도시를 중복 없이 선택하세요.");
+      const config = loadConfig();
+      const live = await readCities(config);
+      if (body.baseCatalogHash !== undefined && body.baseCatalogHash !== catalogHash(live)) {
+        return keyError("서버 목록이 바뀌었습니다. 새로 읽어 주세요.", 409);
+      }
+      const cities = selected.map(id => join(tripRoot, id));
       const buildId = randomBytes(16).toString("hex");
       const dir = join(BUILD_ROOT, "trip-" + buildId);
       const result = await run("python3", ["-B", join(REPO, "scripts/trip-pack/build_trip_pack.py"), "--catalog", ...cities, "--out", dir]);
       if (!result.ok) return keyError("도시 팩 생성 실패 · " + result.output.slice(-300));
       const build = inspectTripPacks(dir);
-      tripBuild = { ...build, buildId, config: JSON.stringify(loadConfig()) };
-      return { buildId, packs: build.catalog.packs, dryRun };
+      tripBuild = { ...prepareTripPacks(build, live, selected), buildId, config: JSON.stringify(config) };
+      const changed = new Set(tripBuild.changes.map(p => p.city));
+      const digests = tripBuild.files.filter(f => !f.city || changed.has(f.city)).map(f => [f.key, f.digest]);
+      return { buildId, packs: build.catalog.packs, changes: tripBuild.changes, filesHash: catalogHash(digests),
+        baseCatalogHash: catalogHash(live), catalogHash: catalogHash(tripBuild.catalog), dryRun };
     }),
     "POST /api/trip-packs/publish": body => exclusive("도시 팩 게시", async () => {
       const config = loadConfig();
@@ -572,24 +619,25 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
           tripBuild.config !== JSON.stringify(config)) return keyError("도시 팩을 다시 만들고 게시를 확인하세요.", 409);
       const build = tripBuild;
       tripBuild = null;
-      const readLive = () => dryRun ? null : fetchJSON(`https://${config.host}/public/assets/${catalogKey}?check=${randomBytes(8).toString("hex")}`, null);
+      const readLive = () => readCities(config);
       const count = await publishTripPacks(build, readLive, ({ key, file }) =>
         upload({ config, dryRun, log }, key, file, "application/json",
           key === catalogKey ? "public, max-age=300" : "public, max-age=31536000, immutable"));
-      return { count, dryRun };
+      if (dryRun) return { count, dryRun };
+      return { count, dryRun, catalogHash: count ? catalogHash(build.catalog) : catalogHash(JSON.parse(build.baseline)) };
     }),
     "GET /api/packs": async () => {
       let catalog = null, catalogError = null;
       try { catalog = await currentCatalog(loadConfig()); } catch (error) { catalogError = error.message; }
-      return { local: localPacks(), catalog, catalogError };
+      return { local: localPacks(), catalog, catalogError, dryRun, catalogHash: catalog && catalogHash(catalog) };
     },
     "POST /api/packs/build": (body) => exclusive("팩 묶기", async () => {
       const pack = localPacks().find((entry) => entry.dir === body.dir && !entry.error);
       if (!pack) return { status: 404, body: { errors: ["목록에 없는 팩 폴더입니다"] } };
       const config = loadConfig();
-      const catalog = await currentCatalog(config);
-      const live = (catalog.packs ?? []).find((entry) => entry.id === pack.id);
-      if (live && live.version >= pack.version && !body.allowSameVersion) {
+      const catalog = await currentCatalog(config, body.baseCatalogHash);
+      const live = catalog.packs.find((entry) => entry.id === pack.id);
+      if (live && live.version >= pack.version) {
         return { status: 422, body: { errors: [`서버에 이미 ${pack.id} ${live.version}이(가) 있습니다. 고쳐 올리려면 manifest.json의 version을 ${live.version + 1} 이상으로 올리세요.`] } };
       }
       // 기간: 보내지 않으면 서버의 지금 기간을 이어 쓰고, null이면 매니페스트 기간, 목록이면 그 기간.
@@ -608,27 +656,36 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       const next = withSchedule(JSON.parse(readFileSync(index, "utf8")), pack.id, schedule);
       writeFileSync(index, JSON.stringify(next, null, 2) + "\n");
       const entry = next.packs.find((e) => e.id === pack.id);
-      builds.set(buildId, { pack, entry, index, file: join(dir, `${pack.id}-${pack.version}.bpack`) });
+      if (builds.size >= 32) builds.delete(builds.keys().next().value);
+      builds.set(buildId, { entry, index, config: JSON.stringify(config), file: join(dir, `${pack.id}-${pack.version}.bpack`),
+        baseCatalogHash: catalogHash(catalog), catalogHash: catalogHash(next) });
       return { buildId, entry, catalogBefore: catalog, catalogAfter: next };
     }),
     "POST /api/packs/publish": (body) => exclusive("팩 올리기", async () => {
       const build = builds.get(body.buildId);
       if (!build) return { status: 404, body: { errors: ["묶은 결과가 없습니다. 다시 묶어 주세요."] } };
       const config = loadConfig();
+      if (build.config !== JSON.stringify(config) ||
+          createHash("sha256").update(readFileSync(build.file)).digest("hex") !== build.entry.archive.sha256 ||
+          catalogHash(JSON.parse(readFileSync(build.index, "utf8"))) !== build.catalogHash) {
+        return keyError("검사 뒤 설정이나 파일이 변경됐습니다. 다시 검사하세요.", 409);
+      }
+      await currentCatalog(config, build.baseCatalogHash);
       // 파일을 먼저, 카탈로그를 나중에: 앱이 아직 없는 파일을 가리키지 않게.
       await upload({ config, dryRun, log }, build.entry.archive.key, build.file, "application/octet-stream", "public, max-age=31536000, immutable");
+      await currentCatalog(config, build.baseCatalogHash);
       await upload({ config, dryRun, log }, CATALOG_KEY, build.index, "application/json", "public, max-age=300");
       builds.delete(body.buildId);
       const check = dryRun ? { skipped: true } : await rangeCheck(config, build.entry.archive.key);
       log(dryRun ? "[연습] 확인 생략" : `이어받기 확인: ${check.ok ? "206 통과" : `실패(${check.status})`}`);
-      return { entry: build.entry, check, dryRun };
+      return { entry: build.entry, check, dryRun, catalogHash: build.catalogHash };
     }),
     "POST /api/packs/schedule": (body) => exclusive("기간 배포", async () => {
       const schedule = body.schedule === undefined ? null : body.schedule;
       const errors = checkSchedule(schedule);
       if (errors.length) return { status: 422, body: { errors } };
       const config = loadConfig();
-      const catalog = await currentCatalog(config);
+      const catalog = await currentCatalog(config, body.baseCatalogHash);
       if (!(catalog.packs ?? []).some((entry) => entry.id === body.id)) return { status: 404, body: { errors: ["서버 카탈로그에 없는 팩입니다. 먼저 팩을 올리세요."] } };
       const next = withSchedule(catalog, body.id, schedule);
       const dir = join(BUILD_ROOT, `schedule-${body.id}-${now().toISOString().replace(/[:.]/g, "-")}`);
@@ -638,8 +695,8 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       await upload({ config, dryRun, log }, CATALOG_KEY, index, "application/json", "public, max-age=300");
       const spans = next.packs.find((entry) => entry.id === body.id).schedule;
       log(`${body.id} 기간: ${spans === undefined ? "매니페스트 기간 그대로" : spans.length ? spans.map((s) => `${s.from} ~ ${s.to}`).join(", ") : "꺼 둠"}`);
-      log("앱은 다음 확인 때(최대 5분 엣지 캐시 + 30분 앱 확인 간격) 새 기간을 따릅니다.");
-      return { catalog: next, dryRun };
+      if (!dryRun) log("앱은 다음 목록 갱신 때 새 기간을 따릅니다.");
+      return { catalog: next, dryRun, catalogHash: catalogHash(next) };
     }),
     "GET /api/reset/state": async () => {
       const config = loadConfig();
@@ -800,7 +857,7 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
     }),
     "POST /api/packs/withdraw": (body) => exclusive("팩 내리기", async () => {
       const config = loadConfig();
-      const catalog = await currentCatalog(config);
+      const catalog = await currentCatalog(config, body.baseCatalogHash);
       if (!(catalog.packs ?? []).some((entry) => entry.id === body.id)) return { status: 404, body: { errors: ["서버 카탈로그에 없는 팩입니다"] } };
       const next = withoutPack(catalog, body.id);
       const dir = join(BUILD_ROOT, `withdraw-${body.id}-${now().toISOString().replace(/[:.]/g, "-")}`);
@@ -808,8 +865,8 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
       const index = join(dir, "index.json");
       writeFileSync(index, JSON.stringify(next, null, 2) + "\n");
       await upload({ config, dryRun, log }, CATALOG_KEY, index, "application/json", "public, max-age=300");
-      log(`카탈로그에서 ${body.id}을(를) 뺐습니다. 이미 받은 기기는 그 팩을 계속 갖고, 번들 시드가 있으면 그것을 씁니다.`);
-      return { catalog: next, dryRun };
+      if (!dryRun) log(`카탈로그에서 ${body.id}을(를) 뺐습니다. 이미 받은 기기는 그 팩을 계속 갖고, 번들 시드가 있으면 그것을 씁니다.`);
+      return { catalog: next, dryRun, catalogHash: catalogHash(next) };
     }),
   };
 
@@ -821,6 +878,25 @@ export function createConsole({ port, token, dryRun = false, now = () => new Dat
     } catch (error) { return { ok: false, status: error.message }; }
   }
 
+  return { routes, log };
+}
+
+// 로컬 명령은 브라우저와 동일한 검사·게시 코드를 사용하되 HTTP 창은 열지 않는다.
+export function createPackClient({ dryRun = false } = {}) {
+  const { routes } = createOperations({ dryRun });
+  return async (endpoint, body) => {
+    if (!/^(trip-)?packs(\/(build|publish|schedule))?$/.test(endpoint)) throw new Error("팩 작업을 확인하세요.");
+    const route = routes[(body ? "POST" : "GET") + " /api/" + endpoint];
+    if (!route) throw new Error("지원하지 않는 팩 작업입니다.");
+    const result = await route(body);
+    if (result.status >= 400) throw new Error(result.body.errors?.join(" ") || result.body.error || "팩 작업에 실패했습니다.");
+    if (result.catalogError) throw new Error(result.catalogError);
+    return result;
+  };
+}
+
+export function createConsole({ port, token, ...options }) {
+  const { routes, log } = createOperations(options);
   return createServer(async (req, res) => {
     if (!allowedHost(req.headers.host, port)) return send(res, 421, { error: "이 맥의 127.0.0.1 주소로만 엽니다" });
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
@@ -881,7 +957,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   if (moved.migrated) console.log(`옛 키 파일에서 ${moved.migrated}칸을 ${shortHome(KEYS_FILE)}으로 옮겼습니다. 확인 뒤 옛 파일을 지우세요: ${shortHome(moved.legacy)}`);
   const server = createConsole({ port, token, dryRun });
   server.listen(port, "127.0.0.1", () => {
-    const address = `http://127.0.0.1:${port}/?t=${token}`;
+    const address = `http://127.0.0.1:${port}/?t=${token}` + (process.argv.includes("--packs") ? "#packs" : "");
     console.log(`BOKKI 운영 페이지${dryRun ? " (연습 모드: 올리지 않음)" : ""}\n  ${address}\n  이 맥에서만 열립니다. 끄려면 Ctrl+C.`);
     if (!process.argv.includes("--no-open")) execFile("open", [address], () => {});
   });

@@ -2,7 +2,7 @@
   "format": "bokki-season-pack",
   "schema": 1,
   "id": "christmas",
-  "version": 1,
+  "version": 2,
   "requiresAppBuild": 1,
   "priority": 10,
   "event": {
@@ -32,29 +32,29 @@
     {
       "id": "house.tree",
       "path": "house-tree.png",
-      "sha256": "8cbe2a007458d885af025b666ec9e49feb5c51d82033c6043678abb199de0926",
-      "bytes": 192089,
+      "sha256": "37167e5f95d73b58cba000ce34ad1487536dbd0686cec18d1b3c78d9806830c2",
+      "bytes": 124853,
       "kind": "image"
     },
     {
       "id": "house.tree.lit",
       "path": "house-tree-lit.png",
-      "sha256": "8f3609bc2748726caa2c2011a051ed3c4b97c609ad339375af587cc2df7b89fa",
-      "bytes": 213016,
+      "sha256": "27a991a3b01217a947c9404719d649745c901977d573e0e36404103b1dd2604c",
+      "bytes": 124038,
       "kind": "image"
     },
     {
       "id": "house.tree.star",
       "path": "house-tree-star.png",
-      "sha256": "f46195dc403d336ba7ae48b41094d82352fadb1bf154b55fb6941413ff91ce8f",
-      "bytes": 50627,
+      "sha256": "7a804df1074cbdc3001409cdc225391f81bfc50560e82ac9d7708cca08a2b98a",
+      "bytes": 25321,
       "kind": "image"
     },
     {
       "id": "icon.bell",
       "path": "icon-bell.png",
-      "sha256": "a94e8811085bfa4ab4dad955e5d889d9e81e1c0fc9eeffb5a12659af7d7ef09f",
-      "bytes": 7556,
+      "sha256": "fab4b32803970372e795cae83b1cc7d0ed8776791a309af338d11c0336766738",
+      "bytes": 5621,
       "kind": "image"
     },
     {
@@ -67,22 +67,22 @@
     {
       "id": "gift.a",
       "path": "gift-a.png",
-      "sha256": "1bf435884fc708c52894559f1afb00b651be1c9203c999d0051a5d9796f7fa21",
-      "bytes": 4532,
+      "sha256": "f3715a4da4608e6030b7924db7af5c70fdd453cb8157d775fc6755e5e46f1e17",
+      "bytes": 6268,
       "kind": "image"
     },
     {
       "id": "gift.b",
       "path": "gift-b.png",
-      "sha256": "cca969c68a04f710e63e5a76f9c5c83bc45dce82523ab8aa09cce63c50f78e57",
-      "bytes": 4447,
+      "sha256": "d3301fa3a498d6d57b3a4d37cc7b99c4e10bfc64307753f8b15f13cbb6be70f4",
+      "bytes": 6267,
       "kind": "image"
     },
     {
       "id": "gift.c",
       "path": "gift-c.png",
-      "sha256": "4682ddc411a54b8b63507b5c5843dea137dabd6dd927690c02c36543f4586597",
-      "bytes": 4326,
+      "sha256": "775cdad6eb60733e139023ecef0831771fec6cb0d7adb4abea8a5babc1182002",
+      "bytes": 6264,
       "kind": "image"
     },
     {

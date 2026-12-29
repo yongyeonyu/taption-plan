@@ -2176,6 +2176,28 @@ final class TaptionPlanPolishScreensUITests: XCTestCase {
         note(app, "p4-place-book-lower")
     }
 
+    func testPlaceBookStampMap() throws {
+        let app = launch()
+        try openFromMenu(app, "장소 도감")
+        let card = app.buttons["placeBook.map.kr.gyeongbokgung"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        let title = try XCTUnwrap(card.label.split(separator: ",").first)
+        card.tap()
+        let fullMap = app.buttons["placeBook.openMap"]
+        XCTAssertTrue(fullMap.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["반경 500 m"].exists)
+        XCTAssertTrue(app.staticTexts["표시된 구역에 머문 기록이 있어야 도장이 찍혀요."].exists)
+        UITestWait.settled(app)
+        note(app, "place-book-stamp-area")
+        fullMap.tap()
+        XCTAssertTrue(fullMap.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["메뉴"].waitForExistence(timeout: 10))
+        let pin = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "\(title) 위치 추가")
+        ).firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 15))
+    }
+
     /// 「언젠가 갈 여행」을 하나 만들어 아래 판을 남기고, 끝나면 만든 여행을 지운다.
     func testWishTripFooterForTheRecord() throws {
         let app = launch()
@@ -2388,6 +2410,22 @@ final class TaptionPlanMenuHitUITests: XCTestCase {
 
 #if DEBUG && targetEnvironment(simulator)
 final class TaptionPlanVisitUITests: XCTestCase {
+    @MainActor
+    func testActivityDateChatAnswer() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-visitChatPreview", "-activityDate"]
+        app.launchWithoutPrompts()
+        defer { app.terminate() }
+        let send = app.buttons["보내기"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 30))
+        send.tap()
+        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@ AND label CONTAINS %@",
+            "하루 합계", "2시간 1분", "12:00–14:01")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["적용"].exists)
+    }
+
     @MainActor
     func testExpenseDateChatAnswers() throws {
         continueAfterFailure = false

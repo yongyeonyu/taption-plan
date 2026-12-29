@@ -33,13 +33,6 @@ struct MapHomeAIMiniChat: View {
 
     @Environment(\.dismiss) private var dismiss
     /// 쌓인 대화. 열 때 기기에 남긴 것을 읽고, 바뀔 때마다 다시 적는다(MCH1123A01).
-    private static let visitPreview: Bool = {
-        #if DEBUG && targetEnvironment(simulator)
-        ProcessInfo.processInfo.arguments.contains("-visitChatPreview")
-        #else
-        false
-        #endif
-    }()
     @State private var lines: [Line] = Self.visitPreview ? [] : MapHomeAIMiniChatStore.lines()
     @State private var input = ""
     @State private var isSending = false
@@ -66,7 +59,7 @@ struct MapHomeAIMiniChat: View {
     @State private var recordTask: Task<Void, Never>?
     @State private var visit = Self.visitPreview ? nil : MapHomeAIMiniChatStore.lines().last?.visit
     private var visitDates: Set<String> { visit?.dates ?? [] }
-    @State private var previousLookup: AssistantRecordQuery?
+    @State private var lastLookup: MiniChatLookup?
     @State private var recordCards: AssistantRecordResult?
     /// 고른 AI. 빈 값이면 기본 AI(서버 Bedrock/Azure), 아니면 연결 id.
     @AppStorage("miniChatAITarget") private var aiTarget = ""
@@ -190,7 +183,7 @@ struct MapHomeAIMiniChat: View {
         recordTask?.cancel()
         RelayServerSearch.stopIndexing()
         visit = nil
-        previousLookup = nil
+        lastLookup = nil
         lines = []
         foundPlaces = nil
         pending = nil
@@ -219,7 +212,7 @@ struct MapHomeAIMiniChat: View {
                     if let recordCards, !recordCards.items.isEmpty {
                         MapHomeAIRecordCards(items: recordCards.items, total: recordCards.total, language: language, onOpen: onSearch, onDay: onOpenDay)
                     }
-                    if let previousLookup, previousLookup.kind == .ledger, selectedConnection == nil, input.isEmpty, !isSending {
+                    if let previousLookup = lastLookup?.query, previousLookup.kind == .ledger, selectedConnection == nil, input.isEmpty, !isSending {
                         HStack {
                             if previousLookup.aggregation == .sum {
                                 chip(language.text("내역 보기", "Details"), "list.bullet") { input = "내역 보기"; send() }
@@ -597,12 +590,12 @@ struct MapHomeAIMiniChat: View {
     private func send() {
         let text = trimmed(input)
         guard !text.isEmpty, !isSending else { return }
-        let prior = previousLookup
-        previousLookup = nil
+        let prior = lastLookup
+        lastLookup = nil
         let periodReply = visit?.periodReply(to: text)
         if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil
             && ExpenseDateQuestion.parse(text) == nil
-            && MiniChatLookup.parse(text, previous: prior, now: .now, calendar: .current) == nil { return }
+            && MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity, custom: model.settings.mapUserActivityCategories, now: .now, calendar: .current) == nil { return }
         PlanAnalytics.feature(.assistant_command, "send")
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
@@ -611,7 +604,7 @@ struct MapHomeAIMiniChat: View {
         // 서버로 가지 않는 말이 끼면 앞의 놓친 말과 짝짓지 않는다(서버로 가면 답을 받은 뒤에 본다).
         let missed = voiceRetry
         _ = voiceRetry.resolve(fromVoice: false, changed: false)
-        let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
+        let turns = Line.serverTurns(lines)
         lines.append(Line(role: .user, text: text))
         input = ""
         pending = nil
@@ -763,11 +756,13 @@ struct MapHomeAIMiniChat: View {
         }
         let now = Date.now
         let calendar = Calendar.current
-        if let lookup = MiniChatLookup.parse(text, previous: prior, now: now, calendar: calendar) {
+        if let lookup = MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity,
+                                             custom: model.settings.mapUserActivityCategories, now: now, calendar: calendar) {
             isSending = true
             recordTask = Task { @MainActor in
                 defer { isSending = false; recordTask = nil }
-                guard let sources = await lookupSources(needsLedger: lookup.memoDates != nil || lookup.query.kind == .ledger || lookup.query.kind == .trips, now: now, calendar: calendar) else { return }
+                guard let sources = await lookupSources(needsLedger: lookup.memoDates != nil || lookup.query.kind == .ledger || lookup.query.kind == .trips,
+                                                        needsActivity: lookup.activity != nil, now: now, calendar: calendar) else { return }
                 if let analysis = lookup.analysis {
                     let response = await analysis.answer(sources, now: now, calendar: calendar)
                     if !Task.isCancelled { say(response) }
@@ -775,10 +770,15 @@ struct MapHomeAIMiniChat: View {
                 }
                 let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
                 guard !Task.isCancelled else { return }
-                if lookup.canContinue { previousLookup = lookup.query }
+                if lookup.canContinue { lastLookup = lookup }
                 recordCards = result
-                say(lookup.answer(result, yesterday: yesterday, language: language, now: now, calendar: calendar))
+                let response = lookup.answer(result, yesterday: yesterday, language: language, now: now, calendar: calendar)
+                lines.append(Line(role: .assistant, text: response, visit: visit, endsLocalLookup: lookup.activity != nil ? true : nil))
             }
+            return
+        }
+        if let prompt = activityClarification(text) {
+            lines.append(prompt)
             return
         }
         if MiniLedgerQuestion.needsClarification(text) {
@@ -882,7 +882,7 @@ struct MapHomeAIMiniChat: View {
     /// 그 말 앞까지의 대화(서버 AI로 물어볼 때 잇는다).
     private func turns(before text: String) -> [AssistantCommandGateway.Turn] {
         let earlier = lines.lastIndex { $0.role == .user && $0.text == text }.map { Array(lines[..<$0]) } ?? lines
-        return earlier.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
+        return Line.serverTurns(earlier)
     }
 
     private func answerVisitDates(_ keyword: String, display: Bool = true) async {
@@ -950,7 +950,7 @@ struct MapHomeAIMiniChat: View {
         }
         var context = commandContext(base: base(), consent: consent)
         context.recordResult = found
-        let turns = lines.suffix(AssistantCommandGateway.maxTurns).map { AssistantCommandGateway.Turn(role: $0.role, text: $0.text) }
+        let turns = Line.serverTurns(lines)
         isSending = true
         defer { isSending = false }
         let started = ProcessInfo.processInfo.systemUptime

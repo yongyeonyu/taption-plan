@@ -1,22 +1,43 @@
 # BOKKI 운영 페이지 (ADM1120A01)
 
-이 맥에서만 여는 작은 웹 페이지입니다. 앱 사용자 모두에게 보이는 **공지**와 **시즌 팩**(`.bpack` + 카탈로그)을 R2 공용 버킷에 올리고 내립니다.
+이 Mac에서 운영하는 BOKKI Plan 대시보드입니다. 첫 화면에 **이벤트팩**을 표시합니다. 도시팩과 공지는 상단에서, 나머지 운영 도구는 「더보기」에서 엽니다. 작업 기록은 화면 아래에 접어 둡니다.
 
 ```sh
-node tools/admin-console/server.mjs             # 실제로 올림
-node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 하고 올리지 않음
+node tools/admin-console/server.mjs             # 운영 모드
+node tools/admin-console/server.mjs --dry-run   # 연습 모드
 ```
 
-재부팅 뒤 `/Volumes/TaptionPlanBuild`가 마운트되지 않아 `build` 심볼릭 링크가 끊긴 환경에서 도시·시즌 팩을 묶을 때는 `ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin node tools/admin-console/server.mjs`로 임시 출력 경로를 지정한다(`ADM1226A01`). `credits-sync.mjs`는 `config.local.json`이 없거나 `host`가 비어 있으면 `TaptionPlan/AppSecrets.local.xcconfig` → `TaptionPlan/AppSecrets.xcconfig`의 `TRIP_RELAY_HOST`를 자동으로 읽는다.
+재부팅 뒤 `/Volumes/TaptionPlanBuild`가 마운트되지 않아 `build` 심볼릭 링크가 끊긴 환경에서 도시팩·이벤트팩을 묶을 때는 `ADMIN_CONSOLE_BUILD_ROOT=/tmp/bokki-admin node tools/admin-console/server.mjs`로 임시 출력 경로를 지정한다(`ADM1226A01`). `credits-sync.mjs`는 `config.local.json`이 없거나 `host`가 비어 있으면 `TaptionPlan/AppSecrets.local.xcconfig` → `TaptionPlan/AppSecrets.xcconfig`의 `TRIP_RELAY_HOST`를 자동으로 읽는다.
 
 작업용 사본(worktree)에서 실행해도 서버 주소·wrangler 설정은 원래 저장소의 로컬 파일에서 읽습니다. 실행하면 `http://127.0.0.1:8742/?t=<토큰>` 주소를 터미널에 찍고 브라우저를 엽니다. 끄려면 Ctrl+C. 의존 패키지는 없습니다(Node 20 이상, 팩 묶기에 `python3`).
 
-## 할 수 있는 것
+## 팩 검사와 배포 명령
+
+저장소 루트에서 실행합니다. 아래 명령은 운영 목록을 읽고 필요하면 이 Mac에서 파일을 묶습니다. 대시보드를 열지 않아도 됩니다.
+
+```sh
+node tools/admin-console/packs.mjs list
+node tools/admin-console/packs.mjs city tokyo osaka
+node tools/admin-console/packs.mjs event seollal 1 --manifest
+node tools/admin-console/packs.mjs event newyear 2 --from 2026-12-29 --until 2027-01-03
+node tools/admin-console/packs.mjs period newyear 2 --from 2026-12-29 --until 2027-01-03
+```
+
+- `list`로 Mac 원본과 서버 버전을 대조하고 `city`에 올릴 도시 코드만 적습니다. 도시를 생략할 수 없습니다.
+- `event`는 신규 버전만 받습니다. 위 예에서 새해 2판이 이미 배포됐다면 `period`로 기간만 확인하거나 바꿉니다. 날짜 대신 `--manifest`로 기본 기간을 지정할 수 있고 `period --pause`로 공개를 멈출 수 있습니다.
+- `검사 완료`에서 `plan`의 대상·버전과 기간 또는 도시별 장소 수를 확인합니다. **대표가 해당 배포를 지시한 경우에만** 같은 명령 끝에 `--publish <approval 값>`을 붙입니다. 확인값은 검사한 대상을 대조하는 용도입니다. 입력 파일, 배포 설정, 서버 목록 또는 날짜가 바뀌면 다시 검사합니다.
+- `변경 없음`이면 보낼 내용이 없습니다. `배포됨`은 전송한 목록과 서버에서 다시 읽은 목록이 일치한 경우에만 나옵니다. 전송 후 확인이 실패하면 먼저 `list`로 운영 상태를 확인합니다. 같은 목록을 다른 화면이나 Mac에서 동시에 배포하지 마세요. 검색 색인 갱신은 별도 작업입니다.
+
+## 화면 사용법
+
 - **공지**: 지금 올라간 공지(`GET /public/announcements`)를 보고, 새로 쓰거나 고치거나 내립니다. 「미리보기」로 검사를 통과해야 「서버에 올리기」가 켜집니다. 검사·합치기 규칙은 `server/trip-relay/scripts/announce.mjs`와 같고, 그 사이 서버 공지가 바뀌었으면(version이 다르면) 올리지 않습니다.
 - **공지 영어 번역**(2026-11-22): 영어 제목·본문 칸이 비어 있으면 「변경 목록에 넣기」 때 한국어 제목·본문을 이 맥의 `claude` 명령(구독 로그인, API 키 불필요, 도구 없음·세션 안 남김)으로 자동 번역해 채웁니다. 「영어로 번역」 단추로 다시 번역할 수 있고, 번역은 고친 뒤 넣을 수 있습니다. 실패하면 영어 칸을 비워 둡니다. 공지 폼에서 최소·최대 빌드와 링크 칸은 뺐습니다(공지 기능이 있는 빌드만 읽으므로 따로 둘 필요가 없음). 보내는 글은 공개할 제목·본문뿐입니다.
-- **도시 팩**은 이 맥의 도시 팩 검사 버튼으로 `seed/trip`의 일반 도시 폴더를 묶는다. 검사 결과의 도시와 버전을 대조한 뒤 게시한다. 연습 모드는 서버를 조회하지 않고 모두 신규로 모의 처리한다. 운영 시 기존 도시를 빼거나 버전을 내릴 수 없다. 변경한 도시는 버전을 올린다. 장소·도시별 파일 다음에 목록을 게시하며 실패하면 다시 검사한다. 목록 재확인은 원자적 잠금이 아니므로 다른 맥에서 동시에 게시하지 않는다. 검색 색인은 별도로 갱신한다.
-- **시즌 팩**: 번들 시드 폴더(`Packages/SeasonPackKit/Sources/SeasonPackKit/Resources/seed/<id>/<version>/`)를 `scripts/season-pack/build_bpack.py`로 묶어, 서버 카탈로그에 합친 결과를 보여 줍니다. 올리면 **파일을 먼저, 카탈로그를 나중에** 올리고 `Range` 이어받기(206)를 확인합니다. 서버에 같은 버전 이상이 있으면 묶지 않습니다(`manifest.json`의 `version`을 올리세요). 「카탈로그에서 내리기」는 카탈로그 항목만 뺍니다.
-- **공개 기간**: 서버 카탈로그의 팩마다 「운영 기간에만 공개」를 고르고 기간 칸(시작~끝, 이 맥 시간대)을 여러 개 넣은 뒤 「기간 배포」를 누르면 카탈로그만 고쳐 올립니다. 앱은 그 기간에만 팩을 켜고(같은 버전은 다시 받지 않음), 기간이 끝나면 꺼집니다. 「매니페스트 기간 그대로」는 칸을 지워 매년 기간(예: 12/19~12/30)으로 돌아갑니다. 새 버전을 올릴 때도 같은 편집기로 기간을 정해 「묶어서 미리보기 → 업그레이드 배포」를 누르면 됩니다(기기는 옛 버전을 지우고 새로 받음).
+- **도시팩**에서 `seed/trip/<도시>/seed.json`에 해당하는 도시를 선택합니다. 「검사」로 변경되는 도시·버전·장소 수를 확인하고 배포합니다. 선택하지 않은 도시와 서버에만 있는 도시는 유지합니다. 변경한 도시는 버전을 올려야 합니다. 장소 파일과 도시별 색인을 먼저 올리고 공개 목록을 마지막에 교체합니다. 연습 모드에서는 빈 목록을 기준으로 검사합니다.
+- **이벤트팩**은 `Packages/SeasonPackKit/Sources/SeasonPackKit/Resources/seed/<id>/<version>/manifest.json`을 읽습니다. 폴더와 원본의 ID 및 버전을 맞춥니다. 서버와 Mac의 버전을 한 줄로 비교하고, 펼치면 해당 버전의 기간과 이미지·음원을 확인할 수 있습니다.
+- **이벤트팩 배포**는 「검사 및 미리보기」 후 「미리 본 팩 배포」로 진행하거나 바로 해당 버전의 「배포」를 눌러 확인합니다. 공개 설정을 바꾸면 이전 미리보기가 무효가 됩니다. 같은 버전은 다시 올릴 수 없습니다. `.bpack`과 목록을 차례로 전송하고 파일 이어받기(206)를 확인합니다. 「배포 정보 및 내리기」에서 내리면 서버 목록에서만 제외됩니다.
+- **배포 상태**는 서버 목록을 다시 읽어 확인합니다. 「배포됨」은 해당 버전이 서버 목록에 있다는 뜻입니다. 기기에서 보이는 시점은 공개 기간과 앱의 목록 갱신 시점에 따릅니다. 서버 확인이 지연되면 「새로 읽기」를 누르세요. 「연습 모드」에서는 파일만 묶고 서버와 배포 상태를 바꾸지 않습니다.
+- **공개 기간**은 「날짜 지정」에서 시작일과 종료일을 날짜로만 지정합니다. 한국 시간 시작일 00시부터 종료일 00시 직전까지 공개합니다. 12월 29일부터 1월 2일까지 보이려면 시작일은 12월 29일, 종료일은 1월 3일입니다. 여러 기간을 겹치지 않게 추가할 수 있습니다. 이미 배포한 팩은 해당 버전의 「기간 배포」로 기간만 바꿉니다. 시각이 있던 옛 기간은 날짜로 다시 배포할 때만 00시로 바뀝니다.
+- **기본 기간과 공개 중지**를 구분합니다. 「기본 기간」은 팩이 정한 연도별 또는 매년 반복되는 기간을 따릅니다. 별도 종료 시각이 없으면 마지막 날까지 포함합니다. 이전 버전의 운영 기간이 모두 끝났으면 새 버전에서 기본 기간을 미리 선택합니다. 공개를 멈추려면 「공개 중지」를 선택하고 기간을 배포합니다.
 - **초기화**: 베타 기간용. `초기화` 탭에서 공지 비우기·팩 카탈로그 비우기·기간 지우기를 골라(기본 셋 다) 「미리보기」로 전/후 JSON을 보고, 확인 칸에 `초기화`를 입력해 실행합니다. 실행 직전 공지·카탈로그는 `build/admin-console/reset-<시각>/before-*.json`에 백업(git 제외)되고, 「방금 초기화 되돌리기」가 그 백업을 그대로 다시 올립니다. 미리보기 뒤 서버가 바뀌었으면(409) 올리지 않습니다. R2의 팩 파일은 지우지 않습니다. 기기에 이미 받은 팩·읽음 표시는 앱의 설정 › 모든 데이터 삭제로 지웁니다(콘솔은 기기에 닿지 못합니다).
 - **API 키**(KEY1121A01): 아래 「API 키 관리」 참고.
 - **설정**: 중계 서버 호스트, R2 버킷, `wrangler.local.toml` 경로. 처음에는 `TaptionPlan/AppSecrets.local.xcconfig`의 `TRIP_RELAY_HOST`와 `server/trip-relay/wrangler.toml`의 버킷을 읽고, 저장하면 `tools/admin-console/config.local.json`(git 제외)에 둡니다.
@@ -41,7 +62,7 @@ node tools/admin-console/server.mjs --dry-run   # 연습: 명령을 기록만 �
 - API 키 값은 저장소 밖 파일에만 두고, 화면·API·기록에는 원문을 내보내지 않습니다(아래).
 
 ## API 키 관리 (KEY1121A01)
-탭 순서: `공지 · 시즌 팩 · API 키 · 크레딧·사용량 · API 사용량 · 현황 · AI 현황·학습 · 설정 · 초기화`. `API 키` 탭은 앱과 중계 서버가 쓰는 키를 묶음별로 보여 줍니다. 목록은 `tools/admin-console/keys.mjs`의 `KEY_CATALOG`입니다.
+「더보기」의 `API 키` 탭은 앱과 중계 서버가 쓰는 키를 묶음별로 보여 줍니다. 목록은 `tools/admin-console/keys.mjs`의 `KEY_CATALOG`입니다.
 
 | 묶음 | 키 |
 |---|---|

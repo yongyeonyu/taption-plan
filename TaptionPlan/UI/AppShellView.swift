@@ -395,16 +395,16 @@ struct AppShellView: View {
         // 권한을 읽고 시트를 올리면 메인 스레드를 먼저 잡아 지도 첫 화면이 늦어진다.
         scheduleDeferredPermissionPreparation()
         // RVQ1208A02: 로딩 화면이 걷힌 때 = 사용자가 실제로 기다린 실행 시간.
-        if let ms = PlanAnalytics.sinceProcessStartMS() {
+        let processMS = PlanAnalytics.sinceProcessStartMS()
+        if let ms = processMS {
             PlanAnalytics.perf("launch_ready", milliseconds: ms, valueBucket: Self.launchBucket(ms))
         }
         if let initialLaunchStartedAt {
-            TaptionDiagnosticsLog.record(
-                "initial_launch_ready",
-                fields: ["duration_ms": String(Int((
-                    ProcessInfo.processInfo.systemUptime - initialLaunchStartedAt
-                ) * 1_000))]
-            )
+            // 셸 과제 전의 프로세스 초기화 비용도 실기기 로그에서 구분한다.
+            let elapsed = ProcessInfo.processInfo.systemUptime - initialLaunchStartedAt
+            var fields = ["duration_ms": String(Int(elapsed * 1_000))]
+            if let processMS { fields["process_ms"] = String(processMS) }
+            TaptionDiagnosticsLog.record("initial_launch_ready", fields: fields)
         }
     }
 

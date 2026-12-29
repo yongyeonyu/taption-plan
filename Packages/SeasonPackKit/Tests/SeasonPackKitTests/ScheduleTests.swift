@@ -124,6 +124,33 @@ struct ScheduleTests {
         #expect(store.installedPacks(appBuild: 1000).map(\.version) == [2])
     }
 
+    @Test func winterPacksAfterNovemberTrialAndCatalogRefresh() async throws {
+        let now = Fixture.date(2026, 12, 29, 12)
+        let suite = Fixture.suite()
+        let defaults = SeasonPackDefaults(suiteName: suite)
+        let store = SeasonPackStore(root: Fixture.tempDirectory())
+        let packs = SeasonPackSeed.bundledPacks(appBuild: 441).filter { ["christmas", "newyear"].contains($0.id) }
+        #expect(packs.count == 2 && packs.allSatisfy { $0.version == 2 })
+        func selected(_ date: Date) -> String? {
+            var rule = Fixture.windows
+            rule.schedules = SeasonPackFetcher.savedSchedules(defaults)
+            return rule.activePack(in: packs.map(\.manifest), at: date)?.id
+        }
+        #expect(selected(now) == "christmas")
+        let trial = SeasonPackIndex.Span(from: "2026-11-20T14:40:00+09:00", to: "2026-11-22T14:40:00+09:00")
+        let (_, old) = try serve(version: 1, schedule: [trial], at: now)
+        _ = await fetcher(old, engine: FakeEngine([]), store: store, suite: suite, now: now, known: 1).refresh()
+        #expect(selected(now) == nil)
+        let next = now.addingTimeInterval(SeasonPackFetcher.cooldown)
+        let (_, updated) = try serve(version: 2, schedule: nil, at: next)
+        _ = await fetcher(updated, engine: FakeEngine([]), store: store, suite: suite, now: next, known: 2).refresh()
+        #expect(selected(next) == "christmas")
+        #expect(selected(Fixture.date(2026, 12, 30, 23, 59)) == "christmas")
+        #expect(selected(Fixture.date(2026, 12, 31)) == "newyear")
+        #expect(selected(Fixture.date(2027, 1, 1, 23, 59)) == "newyear")
+        #expect(selected(Fixture.date(2027, 1, 2)) == nil)
+    }
+
     @Test func catalogWithoutScheduleClearsTheSavedOne() async throws {
         let now = Fixture.date(2026, 11, 25), suite = Fixture.suite()
         let defaults = SeasonPackDefaults(suiteName: suite)

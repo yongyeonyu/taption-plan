@@ -301,6 +301,7 @@
 		A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1TRF1113A01000000000001 /* LedgerTransitFare.swift */; };
 		A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */; };
 		AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000002 /* MiniChatLookup.swift */; };
+		A71229A01000000000000001 /* MiniActivityQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71229A01000000000000001 /* MiniActivityQuestion.swift */; };
 		AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000001 /* MiniRecordQuestion.swift */; };
 		AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000000 /* MiniLedgerQuestion.swift */; };
 		AB1222A06000000000000000 /* MiniSpendingAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */; };
@@ -1180,6 +1181,7 @@
 		F1TRF1113A01000000000001 /* LedgerTransitFare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTransitFare.swift; sourceTree = "<group>"; };
 		F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngine.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000002 /* MiniChatLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniChatLookup.swift; sourceTree = "<group>"; };
+		F71229A01000000000000001 /* MiniActivityQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniActivityQuestion.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000001 /* MiniRecordQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniRecordQuestion.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000000 /* MiniLedgerQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniLedgerQuestion.swift; sourceTree = "<group>"; };
 		FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSpendingAnalysis.swift; sourceTree = "<group>"; };
@@ -2477,6 +2479,7 @@
 				F1TRF1113A01000000000001 /* LedgerTransitFare.swift */,
 				F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */,
 				FB1222A02000000000000002 /* MiniChatLookup.swift */,
+				F71229A01000000000000001 /* MiniActivityQuestion.swift */,
 				FB1222A02000000000000001 /* MiniRecordQuestion.swift */,
 				FB1222A02000000000000000 /* MiniLedgerQuestion.swift */,
 				FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */,
@@ -3521,6 +3524,7 @@
 				A1TRF1113A01000000000001 /* LedgerTransitFare.swift in Sources */,
 				A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */,
 				AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */,
+				A71229A01000000000000001 /* MiniActivityQuestion.swift in Sources */,
 				AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */,
 				AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */,
 				AB1222A06000000000000000 /* MiniSpendingAnalysis.swift in Sources */,

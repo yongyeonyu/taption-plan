@@ -428,6 +428,74 @@ extension FeatureEngineTests {
     }
 
     @MainActor
+    func testReadyHistorySkipsPartialStartupAndChecksForNewWrites() async throws {
+        var source = TaptionDataSnapshot.empty
+        source.updatedAt = .now
+        source.settings.locationEnabled = false
+        source.settings.healthEnabled = false
+        source.settings.weatherEnabled = false
+        let repository = GatedStartupPlanRepository(snapshot: source)
+        await repository.releaseHistory()
+        let model = AppModel(repository: repository, cloudSyncService: nil,
+            registersHealthBackgroundHandler: false, beginsStartupReadAhead: true)
+        let ahead = try XCTUnwrap(model.startupReadAhead)
+        _ = try await ahead.records.value
+        XCTAssertTrue(ahead.hasFinishedRecords)
+        await model.prepareStartupSettings()
+        XCTAssertFalse(model.hasPreparedStartupSettings)
+        XCTAssertFalse(model.isStartupSnapshotPartial)
+
+        // 미리 읽은 뒤 다른 경로에서 추가된 기록도 첫 화면에 들어와야 한다.
+        source.updatedAt.addTimeInterval(1)
+        source.actuals = [ActualRecord(planID: nil, title: "새 기록", categoryID: "eating",
+            startedAt: source.updatedAt.addingTimeInterval(-60), endedAt: source.updatedAt,
+            source: .manual, isClassificationLocked: true)]
+        try await repository.save(source)
+        await model.bootstrapLocalSnapshot()
+        XCTAssertTrue(model.isBootstrapped)
+        XCTAssertEqual(model.snapshot.actuals, source.actuals)
+        XCTAssertNil(model.startupReadAhead)
+    }
+
+    @MainActor
+    func testSlowReadAheadStillPreparesSettingsBeforeRecords() async throws {
+        var source = TaptionDataSnapshot.empty
+        source.updatedAt = .now
+        let repository = GatedStartupPlanRepository(snapshot: source)
+        let model = AppModel(repository: repository, cloudSyncService: nil,
+            registersHealthBackgroundHandler: false, beginsStartupReadAhead: true)
+        await model.prepareStartupSettings()
+        XCTAssertTrue(model.hasPreparedStartupSettings)
+        XCTAssertTrue(model.isStartupSnapshotPartial)
+        XCTAssertFalse(model.isBootstrapped)
+        await repository.releaseHistory()
+        await model.bootstrapLocalSnapshot()
+        XCTAssertTrue(model.isBootstrapped)
+        XCTAssertFalse(model.isStartupSnapshotPartial)
+    }
+
+    @MainActor
+    func testFailedReadAheadKeepsSettingsAndRejectsWrites() async throws {
+        var source = TaptionDataSnapshot.empty
+        source.updatedAt = .now
+        let repository = GatedStartupPlanRepository(snapshot: source, failsHistory: true)
+        await repository.releaseHistory()
+        let model = AppModel(repository: repository, cloudSyncService: nil,
+            registersHealthBackgroundHandler: false, beginsStartupReadAhead: true)
+        let ahead = try XCTUnwrap(model.startupReadAhead)
+        if case .success = await ahead.records.result { XCTFail("기록 읽기가 실패해야 한다") }
+        await model.prepareStartupSettings()
+        XCTAssertTrue(model.isStartupSnapshotPartial)
+        await model.bootstrapLocalSnapshot()
+        XCTAssertTrue(model.repositoryLoadFailed)
+        XCTAssertFalse(model.isStartupSnapshotPartial)
+        XCTAssertNil(model.addPlan(title: "실패 뒤 편집", categoryID: "work",
+            startAt: source.updatedAt, duration: 60))
+        let saves = await repository.saves
+        XCTAssertEqual(saves, 0)
+    }
+
+    @MainActor
     func testLateStartupSettingsCannotReplaceLoadedHistory() async throws {
         let date = Date(timeIntervalSince1970: 1_791_250_000)
         var source = TaptionDataSnapshot.empty

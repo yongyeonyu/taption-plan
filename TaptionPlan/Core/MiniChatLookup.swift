@@ -1,10 +1,12 @@
 import Foundation
 import TaptionAssistantKit
+import TaptionPlanStore
 
 /// 기본 미니 채팅 전용. 한 번의 조회가 끝난 뒤에만 다음 질문에 조건을 넘긴다.
 struct MiniChatLookup: Sendable {
     typealias Engine = AssistantRecordQueryEngine
     var query: AssistantRecordQuery
+    var activity: MiniActivityQuestion?
     var threshold: Double?
     var inclusive = false
     var compareYesterday = false
@@ -21,7 +23,8 @@ struct MiniChatLookup: Sendable {
     var forecast: Forecast?
     var canContinue: Bool { analysis == nil && forecast == nil && review == nil && memoDates == nil && threshold == nil && !compareYesterday }
 
-    static func parse(_ text: String, previous: AssistantRecordQuery? = nil, now: Date, calendar: Calendar) -> Self? {
+    static func parse(_ text: String, previous: AssistantRecordQuery? = nil, previousActivity: MiniActivityQuestion? = nil,
+                      custom: [MapUserActivityCategory] = [], now: Date, calendar: Calendar) -> Self? {
         var s = Engine.LocalQuestion.compact(text)
         guard s.count <= 150 else { return nil }
         if let match = s.wholeMatch(of: #/^([가-힣a-zA-Z]{1,25})([0-9]+(?:,[0-9]{3})*)원(?:결제|지출)(?:기록)?(삭제|수정|지워|바꿔)(?:해줘|줘)?$/#),
@@ -57,14 +60,15 @@ struct MiniChatLookup: Sendable {
         if let analysis = MiniSpendingAnalysis.parse(s, now: now, calendar: calendar) {
             return Self(query: analysis.query, analysis: analysis)
         }
+        for prefix in ["그러면", "그럼", "그렇다면"] where s.hasPrefix(prefix) { s.removeFirst(prefix.count); break }
         if var query = previous {
-            for prefix in ["그러면", "그럼"] where s.hasPrefix(prefix) { s.removeFirst(prefix.count); break }
-            if let period = MiniRecordQuestion.takePeriod(&s),
-               s.isEmpty || ["도알려줘", "도보여줘", "알려줘", "어때", "보여줘"].contains(s) {
+            var rest = s
+            if let period = MiniRecordQuestion.takePeriod(&rest),
+               rest.isEmpty || ["도", "도알려줘", "도보여줘", "알려줘", "어때", "보여줘"].contains(rest) {
                 query.from = nil
                 query.to = nil
                 query.relative = period
-                return Self(query: query)
+                return Self(query: query, activity: previousActivity)
             }
             if query.kind == .ledger && ["커피만", "커피만보면", "식비만", "교통비만"].contains(s), !query.income {
                 query.keyword = s.hasPrefix("커피") ? "커피" : nil
@@ -75,17 +79,20 @@ struct MiniChatLookup: Sendable {
             }
             if ["내역보기", "내역보여줘", "목록보여줘"].contains(s) {
                 query.aggregation = .list
-                return Self(query: query)
+                return Self(query: query, activity: previousActivity)
             }
         }
         if let ledger = MiniLedgerQuestion.parse(text) {
             return Self(query: ledger.query, threshold: ledger.threshold, inclusive: ledger.inclusive, compareYesterday: ledger.compareYesterday)
         }
-        guard let query = MiniRecordQuestion.parse(text, now: now, calendar: calendar) else { return nil }
+        if let lookup = MiniActivityQuestion.parse(s, prior: previousActivity, previous: previous, custom: custom,
+                                                   now: now, calendar: calendar) { return lookup }
+        guard let query = MiniRecordQuestion.parse(s, now: now, calendar: calendar) else { return nil }
         return Self(query: query)
     }
 
     @concurrent func search(_ sources: Engine.Sources, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Double?) {
+        if let activity { return (activity.search(query, sources: sources, now: now, calendar: calendar), nil) }
         if let memoDates {
             return await (Engine.expenseDates(memoDates, sources: sources, now: now, calendar: calendar, matchingMemos: true), nil)
         }
@@ -116,6 +123,7 @@ struct MiniChatLookup: Sendable {
             let last = Engine.dayText(end.addingTimeInterval(-1), calendar)
             prefix = (first == last ? first : first + " ~ " + last) + " · "
         }
+        if let activity { return activity.answer(result, prefix: prefix, language: language) }
         let sentence = Engine.sentence(result, query: query, language: language, calendar: calendar, now: now)
         if let forecast, let average = result.value, average.isFinite,
            let month = calendar.dateInterval(of: .month, for: now) {

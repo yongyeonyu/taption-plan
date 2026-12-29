@@ -239,7 +239,8 @@ struct CenterTests {
         #expect(center.stage.burst == nil)
         #expect(center.stage.flight == nil)
         // 같은 팩·버전은 다시 시연하지 않는다.
-        #expect(SeasonPackDemoThrottle(defaults: center.defaults).hasShownFirstDemo(SeasonPackRef(id: "christmas", version: 1)))
+        let version = try #require(center.active?.version)
+        #expect(SeasonPackDemoThrottle(defaults: center.defaults).hasShownFirstDemo(SeasonPackRef(id: "christmas", version: version)))
     }
 
     @Test func tapAnywhereStopsOnlyThatRound() async throws {
@@ -264,14 +265,15 @@ struct CenterTests {
         #expect(center.houseState()?.blink == SeasonPackHouseState.Blink.none)
     }
 
-    @Test func deleteAllWipesPacksMemosAndDemoRecords() async {
+    @Test func deleteAllWipesPacksMemosAndDemoRecords() async throws {
         let (center, _) = await make(at: Fixture.date(2026, 12, 25, 21))
+        let version = try #require(center.active?.version)
         let root = center.store!.root
         try? center.memoStore?.save("hi", packID: "christmas", itemID: "note", maxLength: 10, readOnlyAfter: nil)
         center.deleteAll()
         #expect(!FileManager.default.fileExists(atPath: root.path))
         #expect(center.active == nil)
-        #expect(!SeasonPackDemoThrottle(defaults: center.defaults).hasShownFirstDemo(SeasonPackRef(id: "christmas", version: 1)))
+        #expect(!SeasonPackDemoThrottle(defaults: center.defaults).hasShownFirstDemo(SeasonPackRef(id: "christmas", version: version)))
     }
 }
 

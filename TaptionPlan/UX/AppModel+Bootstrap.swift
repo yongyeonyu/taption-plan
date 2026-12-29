@@ -297,6 +297,10 @@ extension AppModel {
         guard !isBootstrapped, !hasPreparedStartupSettings,
               allowsRepositoryLoadAttempt() else { return }
         if let startupSettingsTask { await startupSettingsTask.value; return }
+        // 기록까지 준비됐으면 빈 이력으로 지도와 위젯을 먼저 갱신하지 않는다.
+        // 실제 반영 전 변경 시각 검사는 startupRecordsSnapshot에서 그대로 수행한다.
+        if let ahead = startupReadAhead, ahead.generation == dataDeletionGeneration,
+           ahead.hasFinishedRecords { return }
         let generation = dataDeletionGeneration
         let task = Task { @MainActor [weak self] in
             guard let self else { return }

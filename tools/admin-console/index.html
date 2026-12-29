@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="admin-token" content="__TOKEN__">
-<title>BOKKI 운영</title>
+<title>BOKKI Plan 운영</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/usage-view.js" defer></script>
 <script src="/credits-view.js" defer></script>
@@ -12,23 +12,38 @@
 </head>
 <body>
 <header>
-  <h1>BOKKI 운영 <span id="mode" class="chip" hidden>연습 모드 · 올리지 않음</span></h1>
-  <nav>
-    <button data-tab="notices" class="tab on">공지</button>
-    <button data-tab="tripPacks" class="tab">도시 팩</button>
-    <button data-tab="packs" class="tab">시즌 팩</button>
-    <button data-tab="keys" class="tab">API 키</button>
-    <button data-tab="credits" class="tab">크레딧·사용량</button>
-    <button data-tab="usage" class="tab">API 사용량</button>
-    <button data-tab="status" class="tab">현황</button>
-    <button data-tab="ai" class="tab">AI 현황 · 학습</button>
-    <button data-tab="settings" class="tab">설정</button>
-    <button data-tab="reset" class="tab">초기화</button>
-  </nav>
+  <div class="mast">
+    <h1>
+      <svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M4 14 16 4l12 10v13H4z"/>
+        <path fill="none" stroke="var(--card)" stroke-width="3" d="M13 27v-9h6v9"/>
+        <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" d="M2 15 16 3l14 12"/>
+      </svg>
+      BOKKI Plan
+    </h1>
+    <nav aria-label="운영 메뉴">
+      <button data-tab="packs" class="tab">이벤트팩</button>
+      <button data-tab="tripPacks" class="tab">도시팩</button>
+      <button data-tab="notices" class="tab">공지</button>
+      <details id="moreTabs">
+        <summary>더보기</summary>
+        <div>
+          <button data-tab="keys" class="tab">API 키</button>
+          <button data-tab="credits" class="tab">크레딧·사용량</button>
+          <button data-tab="usage" class="tab">API 사용량</button>
+          <button data-tab="status" class="tab">현황</button>
+          <button data-tab="ai" class="tab">AI 현황 · 학습</button>
+          <button data-tab="settings" class="tab">설정</button>
+          <button data-tab="reset" class="tab">초기화</button>
+        </div>
+      </details>
+    </nav>
+    <span id="mode">연결 확인 중</span>
+  </div>
 </header>
 
 <main>
-  <section id="notices" class="panel">
+  <section id="notices" class="panel" hidden>
     <div class="row between">
       <h2>지금 올라간 공지 <span id="noticeVersion" class="muted"></span></h2>
       <button id="reloadNotices">새로 읽기</button>
@@ -71,26 +86,34 @@
 
   <section id="tripPacks" class="panel" hidden>
     <div class="row between">
-      <h2>여행 도시 팩</h2>
-      <button id="buildCities">이 맥의 도시 팩 검사</button>
+      <h2>도시팩</h2>
+      <button id="reloadCities">새로 읽기</button>
     </div>
-    <p class="muted">여행 시드 폴더에서 전체 도시를 묶습니다. 수정한 도시는 버전을 올리세요. 검색 서비스 색인은 별도 작업입니다.</p>
-    <div id="cityList" class="cards"></div>
-    <pre id="cityResult" class="out" role="status">검사 후 게시할 도시와 버전을 확인하세요.</pre>
-    <button id="publishCities" class="primary" hidden>도시 팩 게시</button>
+    <p class="muted" id="cityHint">선택한 도시만 검사하고 배포합니다.</p>
+    <div id="cityOptions">
+      <div class="row between">
+        <label class="check"><input type="checkbox" id="allCities"> 전체 선택</label>
+        <button id="buildCities" disabled>선택 검사</button>
+      </div>
+      <div id="cityList" class="pack-list"></div>
+    </div>
+    <div id="cityResult" role="status" class="out" hidden></div>
+    <button id="publishCities" class="primary" hidden>배포</button>
   </section>
 
   <section id="packs" class="panel" hidden>
     <div class="row between">
-      <h2>서버 카탈로그</h2>
+      <h2>이벤트팩</h2>
       <button id="reloadPacks">새로 읽기</button>
     </div>
-    <div id="catalogList" class="cards"></div>
-
-    <h2>이 맥의 팩 폴더</h2>
-    <div id="localList" class="cards"></div>
-    <pre id="packOut" class="out" hidden></pre>
-    <div class="row"><button id="publishPack" class="primary" hidden>업그레이드 배포</button></div>
+    <p id="packHint" class="muted"></p>
+    <div id="packOut" class="out" role="status" hidden></div>
+    <details id="previewData" hidden>
+      <summary>배포 후 목록 보기</summary>
+      <pre class="out"></pre>
+    </details>
+    <button id="publishPack" class="primary" hidden>배포</button>
+    <div id="packList" class="pack-list"></div>
   </section>
 
   <section id="reset" class="panel" hidden>
@@ -294,10 +317,10 @@
     <div id="secretCommands" class="col"></div>
   </section>
 
-  <section class="panel">
-    <div class="row between"><h2>기록</h2><span id="busy" class="muted"></span></div>
+  <details id="history">
+    <summary>작업 기록 <span id="busy" class="muted"></span></summary>
     <pre id="log" class="out log"></pre>
-  </section>
+  </details>
 </main>
 
 <dialog id="confirm">

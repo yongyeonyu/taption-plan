@@ -535,6 +535,7 @@ struct MapHomeView: View {
     /// 수묵 테마 핀 도장: 보고 있는 날 머문 등록 장소 키(INK1108A01).
     @State var placeStampMemo = MapHomeMemo<MapHomePlaceStampKey, Set<String>>()
     @State var isPlaceBookPresented = false
+    @State var pendingPlaceBookPin: MapHomePlaceBookPin?
     @State var isPassportPresented = false
     @State var ledgerSummaryExpanded = false
     @State var memoLedgerFilter = LedgerMemoFilter.today

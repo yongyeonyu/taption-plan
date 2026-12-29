@@ -354,7 +354,7 @@ extension MapHomeView {
                 .onDisappear { pastedTripText = nil }
                 .planScreen(.travel)
         }
-        .fullScreenCover(isPresented: $isPlaceBookPresented) {
+        .fullScreenCover(isPresented: $isPlaceBookPresented, onDismiss: focusPendingPlaceBookPin) {
             MapHomePlaceBookSheet(
                 source: model.placeBookVisitSource,
                 language: language,

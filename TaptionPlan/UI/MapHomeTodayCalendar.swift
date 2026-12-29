@@ -272,7 +272,7 @@ struct MapHomeCalendarConnectSheet: View {
                 Spacer()
                 Button(language.text("닫기", "Close")) { dismiss() }
             }
-            Text(language.text("일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.", "Events are read for the map and activity detection and stay on this device."))
+            Text(language.text("일정을 지도에 표시하고 활동 판정에 씁니다. Google에 연결하면 요청할 때만 기본 캘린더에 새 일정을 추가합니다.", "Plan uses events for the map and activity detection. When you connect Google, Plan adds new events to your primary calendar only when you ask."))
                 .font(.tp(13, .medium))
                 .foregroundStyle(Color.tpSecondary)
             connectButton(

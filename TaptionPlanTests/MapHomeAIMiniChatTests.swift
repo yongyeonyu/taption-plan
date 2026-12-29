@@ -298,3 +298,15 @@ extension MapHomeAIMiniChatTests {
         XCTAssertTrue(MapHomeAIMiniChatStore.resolve([reply], handOffs: resolved.remaining, language: .korean).messages.isEmpty)
     }
 }
+
+extension MapHomeAIMiniChatTests {
+    func testActivityAnswersStopServerContextEvenAfterReopening() throws {
+        typealias Line = MapHomeAIMiniChat.Line
+        var lines = [Line(role: .user, text: "오늘 몇 시간 잤어"),
+                     Line(role: .assistant, text: "오늘 수면 기록", endsLocalLookup: true)]
+        let restored = try JSONDecoder().decode([Line].self, from: JSONEncoder().encode(lines))
+        XCTAssertTrue(Line.serverTurns(restored).isEmpty)
+        lines.append(Line(role: .user, text: "다른 질문"))
+        XCTAssertEqual(Line.serverTurns(lines).map(\.text), ["다른 질문"])
+    }
+}

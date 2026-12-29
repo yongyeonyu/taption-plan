@@ -16,7 +16,7 @@ struct MapHomePlaceBookEntry: Identifiable, Equatable {
     var visitDates: [Date] = []
 
     var firstVisit: Date? { visitDates.first ?? storedFirstVisit }
-    /// 지도에 표시할 자리. 해외 도시는 직항 공항마다 하나씩이다.
+    /// 지도에 표시할 자리. 해외 도시는 시내와 직항 공항을 모두 포함한다.
     var pins: [MapHomePlaceBookPin] = []
     /// 공항·해외 도시는 여권 입국 도장을 찍는다.
     var usesPassportStamp = false
@@ -221,11 +221,26 @@ enum MapHomePlaceBookVisitPolicy {
 }
 
 /// 도감에서 지도로 넘기는 한 자리.
-struct MapHomePlaceBookPin: Equatable, Hashable {
+struct MapHomePlaceBookPin: Equatable {
+    enum Rule { case stay, drive, passport }
     let title: String
-    let subtitle: String
-    let latitude: Double
-    let longitude: Double
+    let site: MapHomeLandmarkSite
+    let rule: Rule
+
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: site.latitude, longitude: site.longitude)
+    }
+
+    func guidance(_ language: MapHomeLanguage) -> String {
+        switch rule {
+        case .drive:
+            language.text("표시된 구역을 지난 경로가 기록되면 도장이 찍혀요.", "Record a route through the marked area to earn the stamp.")
+        case .passport:
+            language.text("구역 안에서 20분 이상 머물고 50m 이상 걸은 기록이 필요해요.", "Stay in the area for at least 20 minutes and record a walk of at least 50 m.")
+        case .stay:
+            language.text("표시된 구역에 머문 기록이 있어야 도장이 찍혀요.", "Record a stay in the marked area to earn the stamp.")
+        }
+    }
 }
 
 /// 국내 도감 명소 한 곳. 자료는 `scripts/place-book/build.py`가 만든다.
@@ -272,16 +287,15 @@ struct MapHomeKoreaPlace: Identifiable, Equatable, Sendable {
 
     func pins(language: MapHomeLanguage) -> [MapHomePlaceBookPin] {
         let title = language.runtimeText(name, englishName)
-        guard !airports.isEmpty else {
-            return [MapHomePlaceBookPin(title: title, subtitle: "", latitude: latitude, longitude: longitude)]
-        }
-        return airports.map { airport in
+        let rule: MapHomePlaceBookPin.Rule = usesPassportStamp ? .passport : theme == "drive" ? .drive : .stay
+        let main = MapHomePlaceBookPin(title: title, site: site, rule: rule)
+        return [main] + airports.map { airport in
             let airportName = language.runtimeText(airport.name, airport.englishName)
             return MapHomePlaceBookPin(
                 title: airportName.isEmpty
                     ? language.runtimeText("\(title) 공항", "\(title) Airport")
                     : language.runtimeText("\(title) \(airportName) 공항", "\(title) \(airportName) Airport"),
-                subtitle: "", latitude: airport.latitude, longitude: airport.longitude
+                site: airport.site, rule: rule
             )
         }
     }
@@ -448,7 +462,6 @@ struct MapHomePlaceBookSheet: View {
 
     @State private var state: MapHomePlaceBookState?
     @State private var menu = MapHomePlaceBookMenu()
-    @State private var airportChoice: MapHomePlaceBookEntry?
     /// 카드 줄 사이에 지도를 펼친 명소.
     @State private var expandedID: String?
     @Environment(\.dismiss) private var dismiss
@@ -484,15 +497,6 @@ struct MapHomePlaceBookSheet: View {
         .sheet(isPresented: $isRequestPresented) {
             MapHomePlaceRequestSheet(language: language, currentCoordinate: currentCoordinate)
                 .presentationDetents([.large])
-        }
-        .confirmationDialog(
-            airportChoice?.title ?? "",
-            isPresented: Binding(get: { airportChoice != nil }, set: { if !$0 { airportChoice = nil } }),
-            titleVisibility: .visible
-        ) {
-            ForEach(airportChoice?.pins ?? [], id: \.self) { pin in
-                Button(pin.title) { onSelect(pin) }
-            }
         }
     }
 
@@ -607,6 +611,8 @@ struct MapHomePlaceBookSheet: View {
                             Button { toggle(entry, proxy: proxy) } label: { card(entry) }
                                 .buttonStyle(.plain)
                                 .disabled(entry.pins.isEmpty)
+                                .accessibilityIdentifier("placeBook.map." + entry.id)
+                                .accessibilityHint(mapActionTitle(entry))
                         }
                         ForEach(row.count..<Self.columnCount, id: \.self) { _ in
                             Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
@@ -632,20 +638,14 @@ struct MapHomePlaceBookSheet: View {
         guard opens else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(280))
+            guard expandedID == entry.id else { return }
             withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(Self.mapAnchor(entry.id), anchor: .center) }
         }
     }
 
     private func inlineMap(_ entry: MapHomePlaceBookEntry) -> some View {
         VStack(spacing: 8) {
-            Map(initialPosition: mapPosition(entry)) {
-                ForEach(entry.pins, id: \.self) { pin in
-                    Marker(pin.title, coordinate: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude))
-                        .tint(Color(hex: MapHomeInkWash.sealHex))
-                }
-            }
-            .frame(height: 260)
-            .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+            PlaceBookStampMap(pins: entry.pins, language: language, onSelect: onSelect)
             if !entry.summary.isEmpty {
                 Text(entry.summary)
                     .font(.taptionFixed(size: TaptionType.scaled(TaptionType.body), weight: .regular))
@@ -655,16 +655,6 @@ struct MapHomePlaceBookSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
-            Button {
-                if entry.pins.count > 1 { airportChoice = entry } else if let pin = entry.pins.first { onSelect(pin) }
-            } label: {
-                Text(language.text("큰 지도에서 보기", "Open in full map"))
-                    .font(.taptionFixed(size: TaptionType.scaled(TaptionType.label), weight: .medium))
-                    .foregroundStyle(Color.tpInk)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
-            }
-            .buttonStyle(.plain)
             if isTestMode {
                 toolButton(language.runtimeText("가상 방문 찍기", "Add test visit")) {
                     MapHomePlaceBookTestMode.addVisit(entry.id)
@@ -689,16 +679,12 @@ struct MapHomePlaceBookSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func mapPosition(_ entry: MapHomePlaceBookEntry) -> MapCameraPosition {
-        guard entry.pins.count == 1, let pin = entry.pins.first else { return .automatic }
-        return .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude),
-            latitudinalMeters: 2_500,
-            longitudinalMeters: 2_500
-        ))
+    private func mapActionTitle(_ entry: MapHomePlaceBookEntry) -> String {
+        expandedID == entry.id
+            ? language.text("지도 접기", "Collapse map")
+            : language.text("지도에 표시", "Show on map")
     }
 
-    /// 도장은 한 개만 찍고, 방문 횟수는 알림처럼 오른쪽 위 빨간 원에 적는다(대표 지시).
     private func stampStack(_ entry: MapHomePlaceBookEntry) -> some View {
         ZStack(alignment: .topTrailing) {
             if entry.usesPassportStamp {
@@ -740,6 +726,13 @@ struct MapHomePlaceBookSheet: View {
                 .font(.taptionFixed(size: TaptionType.scaled(TaptionType.caption), weight: .medium))
                 .foregroundStyle(Color.tpSecondary)
                 .lineLimit(1)
+            if !entry.pins.isEmpty {
+                Label(mapActionTitle(entry), systemImage: expandedID == entry.id ? "chevron.up" : "mappin.and.ellipse")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.tpAccent)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity)
@@ -757,5 +750,91 @@ struct MapHomePlaceBookSheet: View {
         .accessibilityLabel(entry.isVisited
             ? language.text("\(entry.title), 도장 찍음", "\(entry.title), stamped")
             : language.text("\(entry.title), 아직 가 보지 않음", "\(entry.title), not visited yet"))
+    }
+}
+
+/// 도감에서 펼친 카드 한 장만 경계와 지도를 만든다.
+private struct PlaceBookStampMap: View {
+    let pins: [MapHomePlaceBookPin]
+    let language: MapHomeLanguage
+    let onSelect: (MapHomePlaceBookPin) -> Void
+    @State private var selection = 0
+
+    var body: some View {
+        if pins.indices.contains(selection) {
+            let pin = pins[selection]
+            if pins.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(pins.indices, id: \.self) { index in
+                            Button { selection = index } label: {
+                                Text(pins[index].title)
+                                    .font(.subheadline.weight(selection == index ? .semibold : .regular))
+                                    .foregroundStyle(selection == index ? Color.tpAccent : Color.tpSecondary)
+                                    .frame(minHeight: 44)
+                                    .overlay(alignment: .bottom) {
+                                        if selection == index { Color.tpAccent.frame(height: 2) }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(selection == index ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+            stampArea(pin)
+                .id(selection)
+                .frame(height: 260)
+                .clipShape(RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(pin.title).font(.headline).foregroundStyle(Color.tpInk)
+                if pin.site.outline == nil {
+                    let meters = Int(pin.site.radiusMeters)
+                    let distance = meters >= 1000 ? "\(meters / 1000) km" : "\(meters) m"
+                    Text(language.text("반경", "Radius") + " " + distance)
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Color.tpAccent)
+                }
+                Text(pin.guidance(language))
+                    .font(.subheadline).foregroundStyle(Color.tpInk)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            Button { onSelect(pin) } label: {
+                Label(language.text("큰 지도에서 보기", "Open in full map"), systemImage: "map")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.tpAccent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Color.tpCard, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("placeBook.openMap")
+        }
+    }
+
+    private func stampArea(_ pin: MapHomePlaceBookPin) -> some View {
+        let color = Color(hex: MapHomeInkWash.sealHex)
+        let polygon = pin.site.mapPolygon
+        let circle = MKCircle(center: pin.coordinate, radius: pin.site.radiusMeters)
+        let bounds = polygon?.boundingMapRect ?? circle.boundingMapRect
+        let visible = bounds.insetBy(dx: -bounds.width * 0.18, dy: -bounds.height * 0.24)
+        return Map(initialPosition: .rect(visible), interactionModes: [.pan, .zoom]) {
+            if let polygon {
+                MapPolygon(polygon).foregroundStyle(color.opacity(0.16)).stroke(color, lineWidth: 2)
+            } else {
+                MapCircle(circle).foregroundStyle(color.opacity(0.16)).stroke(color, lineWidth: 2)
+            }
+            Marker(pin.title, coordinate: pin.coordinate).tint(color)
+        }
+    }
+}
+
+extension MapHomeLandmarkSite {
+    var mapPolygon: MKPolygon? {
+        guard let outline, outline.count >= 6, outline.count.isMultiple(of: 2) else { return nil }
+        let points = stride(from: 0, to: outline.count, by: 2).map {
+            CLLocationCoordinate2D(latitude: outline[$0], longitude: outline[$0 + 1])
+        }
+        return MKPolygon(coordinates: points, count: points.count)
     }
 }

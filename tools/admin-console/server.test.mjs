@@ -15,9 +15,10 @@ process.env.ADMIN_CONSOLE_KEYS = join(dir, "keys", "secrets.local.json");
 process.env.ADMIN_CONSOLE_KEYS_LEGACY = join(dir, "legacy", "keys.json");
 writeFileSync(process.env.ADMIN_CONSOLE_CONFIG, JSON.stringify({ host: "relay.test", bucket: "test-bucket", wranglerConfig: join(dir, "wrangler.local.toml") }));
 
-const { allowedHost, catalogHash, currentApiUsage, currentMerchants, checkSchedule, cleanItem, createConsole, localPacks, mainCheckout, planAnnouncements, planReset, putArgs, resetScopes, resolveResetDir, translateNotice, validateConfig, withSchedule, withoutPack } = await import("./server.mjs");
+const { allowedHost, catalogHash, currentApiUsage, currentMerchants, checkSchedule, cleanItem, createConsole, createPackClient, localPacks, mainCheckout, planAnnouncements, planReset, putArgs, resetScopes, resolveResetDir, translateNotice, validateConfig, withSchedule, withoutPack } = await import("./server.mjs");
 
 const KEYS = await import("./keys.mjs");
+const { runPacks } = await import("./packs.mjs");
 
 const { createRequire } = await import("node:module");
 const UsageView = createRequire(import.meta.url)("./usage-view.js");
@@ -31,7 +32,10 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   const href = String(url);
   if (href === "https://relay.test/public/announcements") return Response.json(remote.announcements);
-  if (href === "https://relay.test/public/assets/packs/season/index.json") return remote.catalog ? Response.json(remote.catalog) : new Response("", { status: 404 });
+  if (href.startsWith("https://relay.test/public/assets/packs/season/index.json")) {
+    assert.ok(new URL(href).searchParams.get("check"));
+    return remote.catalog ? Response.json(remote.catalog) : new Response("", { status: 404 });
+  }
   return realFetch(url);
 };
 
@@ -113,6 +117,12 @@ test("팩 묶기 → 올리기(연습): 파일을 먼저, 카탈로그를 나중
   const before = (await call("GET", "/api/state")).json.logs.length;
   const published = await call("POST", "/api/packs/publish", { body: { buildId: built.json.buildId } });
   assert.equal(published.status, 200, published.text);
+  assert.equal(published.json.dryRun, true);
+  assert.equal(published.json.catalogHash, catalogHash(built.json.catalogAfter));
+  const listed = (await call("GET", "/api/packs")).json;
+  assert.equal(listed.dryRun, true);
+  assert.equal(listed.catalogHash, catalogHash(remote.catalog));
+  assert.notEqual(listed.catalogHash, published.json.catalogHash);
   const lines = (await call("GET", "/api/state")).json.logs.slice(before).filter((l) => l.includes("[연습] npx wrangler"));
   assert.equal(lines.length, 2);
   assert.match(lines[0], /christmas-\d+\.bpack .*immutable/);
@@ -143,6 +153,38 @@ test("설정 검사와 wrangler 인자", () => {
 
 const weekend = { from: "2026-11-21T00:00:00+09:00", to: "2026-11-23T00:00:00+09:00" };
 const midweek = { from: "2026-11-25T00:00:00+09:00", to: "2026-11-30T00:00:00+09:00" };
+
+test("한국 날짜는 실제로 있는 날의 00시만 받고 하루·연말·윤일 경계를 지킨다", () => {
+  const midnight = (date) => date + "T00:00:00+09:00";
+  const day = (a, b) => ({ from: midnight(a), to: midnight(b) });
+  assert.deepEqual(checkSchedule([day("2026-12-31", "2027-01-01"), day("2027-01-01", "2027-01-02")]), []);
+  assert.deepEqual(checkSchedule([day("2028-02-29", "2028-03-01")]), []);
+  for (const from of ["2026-11-21T15:00:00+09:00", "2026-11-21T00:00:00Z", midnight("2026-02-29"), midnight("2026-04-31")]) {
+    assert.match(checkSchedule([{ from, to: weekend.to }])[0], /00시/);
+  }
+  assert.match(checkSchedule([{ from: weekend.from, to: weekend.from }])[0], /끝이 시작보다/);
+});
+
+test("미리보기 후 운영 목록이 바뀌면 기간·판 올리기·내리기를 중단한다", async () => {
+  const pack = localPacks().find(p => p.id === "newyear");
+  const original = remote.catalog;
+  try {
+    remote.catalog = { ...original, packs: [] };
+    const baseCatalogHash = catalogHash(remote.catalog);
+    const built = await call("POST", "/api/packs/build", { body: { dir: pack.dir, schedule: [weekend], baseCatalogHash } });
+    assert.equal(built.status, 200);
+    remote.catalog = built.json.catalogAfter;
+    for (const [route, body] of [["publish", { buildId: built.json.buildId }], ["build", { dir: pack.dir }],
+                                  ["schedule", { id: pack.id, schedule: [] }], ["withdraw", { id: pack.id }]]) {
+      const result = await call("POST", "/api/packs/" + route, { body: { ...body, baseCatalogHash } });
+      assert.equal(result.status, 409, route);
+    }
+    const rejected = [{ from: "2026-12-29T15:00:00+09:00", to: "2027-01-03T00:00:00+09:00" }];
+    assert.equal((await call("POST", "/api/packs/schedule", { body: { id: pack.id, schedule: rejected } })).status, 422);
+    remote.catalog = { ...original, packs: [] };
+    assert.equal((await call("POST", "/api/packs/build", { body: { dir: pack.dir, schedule: rejected } })).status, 422);
+  } finally { remote.catalog = original; }
+});
 
 test("운영 기간 검사: 형식·순서·겹침", () => {
   assert.deepEqual(checkSchedule(null), []);
@@ -743,9 +785,9 @@ test("API 사용량: 탭이 보일 때만 60초마다 다시 읽고, 숨거나 �
 
 test("API 사용량 탭: 「API 키」·「크레딧·사용량」 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  const tabs = [...html.matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
+  const tabs = [...html.matchAll(/data-tab="([a-zA-Z]+)"/g)].map((m) => m[1]);
   // CRD1128A01 1-4: 「크레딧·사용량」은 「API 사용량」 바로 앞(설계서 8절).
-  assert.deepEqual(tabs, ["notices", "packs", "keys", "credits", "usage", "status", "ai", "settings", "reset"]);
+  assert.deepEqual(tabs, ["packs", "tripPacks", "notices", "keys", "credits", "usage", "status", "ai", "settings", "reset"]);
   assert.ok(html.indexOf("/credits-view.js") < html.indexOf("/app.js"), "크레딧 그리는 함수도 먼저 읽힌다");
   for (const tab of tabs) assert.match(html, new RegExp(`<section id="${tab}" class="panel"`), tab);
   const section = html.slice(html.indexOf('<section id="usage"'), html.indexOf('<section id="status"'));
@@ -993,4 +1035,109 @@ test("도시 팩은 변조·역행·누락·파일 실패·동시 변경 때 공
   writeFileSync(build.files.at(-2).file, "{}");
   await assert.rejects(publishTripPacks(build, empty, put), /변경/);
   assert.deepEqual(keys, []);
+});
+
+test("도시팩은 실제 폴더 한 곳만 골라 검사하고 모호한 선택과 오래된 목록을 거절한다", async () => {
+  const list = await call("GET", "/api/trip-packs");
+  const { local, catalogHash: baseCatalogHash } = list.json;
+  assert.ok(local.length >= 3 && local.every(p => !p.city.startsWith("_")));
+  const city = local[0].city;
+  const build = body => call("POST", "/api/trip-packs/build", { body });
+  for (const cities of [[], [city, city], ["../" + city], ["_fixture"], city]) {
+    assert.equal((await build({ cities })).status, 422);
+  }
+  assert.equal((await build({ cities: [city], baseCatalogHash: "old" })).status, 409);
+  const selected = await build({ cities: [city], baseCatalogHash });
+  assert.deepEqual(selected.json.packs.map(p => p.city), [city]);
+  assert.equal(selected.json.packs[0].count, local[0].count);
+  assert.equal(selected.json.changes.length, 1);
+});
+
+test("선택 도시와 버전이 같은 운영 항목, Mac에 없는 도시 및 추가 필드는 원본대로 보존한다", async () => {
+  const { inspectTripPacks, prepareTripPacks, publishTripPacks, catalogKey } = await import("./trip-packs.mjs");
+  const api = createPackClient({ dryRun: true });
+  const { local } = await api("trip-packs");
+  const cities = local.slice(0, 2).map(p => p.city);
+  const built = await api("trip-packs/build", { cities });
+  const input = inspectTripPacks(join(process.env.ADMIN_CONSOLE_BUILD_ROOT, "trip-" + built.buildId));
+  const [first, second] = built.packs;
+  const other = { ...first, city: "remote", archive: { ...first.archive, key: `packs/trip/remote/${first.version}/items.json` } };
+  const live = { ...input.catalog, extra: true, packs: [{ ...first, keep: true }, other] };
+  const prepared = prepareTripPacks(input, live, cities);
+  assert.deepEqual(prepared.changes, [second]);
+  const keys = [];
+  const upload = file => keys.push(file.key);
+  await assert.rejects(publishTripPacks(prepared, async () => ({ ...live, extra: false }), upload), /목록이 변경/);
+  assert.equal(keys.length, 0);
+  assert.equal(await publishTripPacks(prepared, async () => live, upload), 1);
+  assert.deepEqual(keys, [second.archive.key, `packs/trip/${second.city}/${second.version}/index.json`, catalogKey]);
+  const output = JSON.parse(readFileSync(prepared.files.at(-1).file));
+  assert.equal(output.extra, true);
+  for (const pack of live.packs) assert.deepEqual(output.packs.find(p => p.city === pack.city), pack);
+});
+
+test("팩 명령은 기본 검사만 하고 선택·날짜·기준 목록이 달라진 확인값을 거절한다", async () => {
+  const original = remote.catalog;
+  const client = createPackClient({ dryRun: true });
+  const commits = [];
+  const api = (path, body) => {
+    if (/\/(schedule|publish)$/.test(path)) commits.push(path);
+    return client(path, body);
+  };
+  try {
+    remote.catalog = { ...original, packs: [] };
+    const list = await runPacks(["list"], api);
+    const [one, two] = list.cities.local;
+    const pack = list.events.local.find(p => p.version);
+    const city = ["city", one.id];
+    const event = ["event", pack.id, String(pack.version)];
+    const dates = ["--from", "2026-12-29", "--until", "2027-01-03"];
+    const check = await runPacks(city, api);
+    const preview = await runPacks([...event, ...dates], api);
+    assert.equal(preview.plan.schedule[0].to, "2027-01-03T00:00:00+09:00");
+    await assert.rejects(runPacks(["city", two.id, "--publish", check.approval], api), /확인값/);
+    await assert.rejects(runPacks([...event, "--manifest", "--publish", preview.approval], api), /확인값/);
+    remote.catalog = { ...original, packs: [{ id: "other", version: 1 }] };
+    await assert.rejects(runPacks([...event, ...dates, "--publish", preview.approval], api), /확인값/);
+    assert.deepEqual(commits, []);
+    remote.catalog = { ...original, packs: [] };
+    assert.equal((await runPacks([...city, "--publish", check.approval], api)).status, "연습 완료");
+    assert.equal((await runPacks([...event, ...dates, "--publish", preview.approval], api)).status, "연습 완료");
+    assert.deepEqual(commits, ["trip-packs/publish", "packs/publish"]);
+  } finally { remote.catalog = original; }
+});
+
+test("기간 명령은 운영 버전과 날짜를 검증하고 바뀌지 않은 기간은 보내지 않는다", async () => {
+  const original = remote.catalog;
+  const api = createPackClient({ dryRun: true });
+  const args = ["period", "test", "2"];
+  try {
+    remote.catalog = { ...original, packs: [{ id: "test", version: 2 }] };
+    assert.equal((await runPacks([...args, "--manifest"], api)).status, "변경 없음");
+    const pause = await runPacks([...args, "--pause"], api);
+    assert.deepEqual(pause.plan.schedule, []);
+    assert.equal((await runPacks([...args, "--pause", "--publish", pause.approval], api)).status, "연습 완료");
+    await assert.rejects(runPacks(["period", "test", "1", "--pause"], api), /버전/);
+    for (const invalid of [[], ["--pause", "--pause"], ["--manifest", "--pause"],
+      ["--from", "2026-02-30", "--until", "2026-03-10"], ["--from", "2026-12-29", "--until", "2026-12-29"]]) {
+      await assert.rejects(runPacks([...args, ...invalid], api));
+    }
+  } finally { remote.catalog = original; }
+});
+
+test("팩 명령은 실제 전송 결과와 서버 목록이 일치할 때만 배포됨을 표시한다", async () => {
+  const args = ["period", "demo", "1", "--pause"];
+  const before = { packs: [{ id: "demo", version: 1 }] };
+  const after = withSchedule(before, "demo", []);
+  let current = before;
+  const fake = async path => path === "packs/schedule" ? { catalogHash: catalogHash(after) }
+    : { catalog: current, catalogHash: catalogHash(current) };
+  const { approval } = await runPacks(args, fake);
+  const publish = [...args, "--publish", approval];
+  await assert.rejects(runPacks(publish, fake), /전송 후 서버 목록/);
+  const result = await runPacks(publish, async path => {
+    if (path === "packs/schedule") current = after;
+    return fake(path);
+  });
+  assert.equal(result.status, "배포됨");
 });

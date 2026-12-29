@@ -19020,6 +19020,83 @@
         }
       }
     },
+    "Google 일정을 보고, 요청할 때만 기본 캘린더에 새 일정을 추가합니다.|View Google events. Plan adds new events to your primary calendar only when you ask." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google の予定を表示します。ご依頼時のみメインのカレンダーに予定を追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Google 日程。仅在你要求时，Plan 才会向主日历添加新日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Google 活動。Plan 只會在你要求時將新活動加入主要日曆。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google-Termine ansehen. Plan fügt deinem Hauptkalender nur auf Wunsch neue Termine hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez vos événements Google. Plan ajoute des événements à votre agenda principal uniquement sur demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta gli eventi di Google. Plan aggiunge eventi al calendario principale solo su tua richiesta."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta tus eventos de Google. Plan solo añade eventos a tu calendario principal cuando lo pides."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja eventos do Google. O Plan só adiciona eventos à agenda principal quando você pede."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem sự kiện Google. Plan chỉ thêm sự kiện vào lịch chính khi bạn yêu cầu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat acara Google. Plan hanya menambahkan acara ke kalender utama jika Anda memintanya."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูกิจกรรมของ Google โดย Plan จะเพิ่มกิจกรรมลงในปฏิทินหลักเมื่อคุณขอเท่านั้น"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google इवेंट देखें। Plan आपके कहने पर ही मुख्य कैलेंडर में नए इवेंट जोड़ता है।"
+          }
+        }
+      }
+    },
     "HealthKit 로컬 원본 저장소를 열지 못했습니다.|The local HealthKit source store could not be opened." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -244630,83 +244707,6 @@
         }
       }
     },
-    "구글 로그인으로 Google Calendar를 바로 읽습니다. 캘린더 앱에 넣지 않아도 됩니다.|Sign in to read Google Calendar directly, without adding it to the Calendar app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サインインすると、カレンダーAppに追加せずにGoogleカレンダーを直接読み取ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录后可直接读取 Google 日历，无需将其添加到“日历”App。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入以直接讀取 Google 日曆，無需將其加入「行事曆」App。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich an, um Google Kalender direkt zu lesen, ohne ihn zur Kalender-App hinzuzufügen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez-vous pour lire Google Agenda directement, sans l'ajouter à l'app Calendrier."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi per leggere direttamente Google Calendar, senza aggiungerlo all'app Calendario."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión para leer Google Calendar directamente, sin añadirlo a la app Calendario."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faça login para ler o Google Agenda diretamente, sem adicioná-lo ao app Calendário."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đăng nhập để đọc Lịch Google trực tiếp mà không cần thêm vào ứng dụng Lịch."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masuk untuk membaca Google Kalender langsung, tanpa menambahkannya ke app Kalender."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลงชื่อเข้าใช้เพื่ออ่าน Google ปฏิทินโดยตรง โดยไม่ต้องเพิ่มลงในแอปปฏิทิน"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google कैलेंडर को कैलेंडर ऐप में जोड़े बिना सीधे पढ़ने के लिए साइन इन करें।"
-          }
-        }
-      }
-    },
     "구글 연결|Connect Google" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -246628,6 +246628,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "प्रकार"
+          }
+        }
+      }
+    },
+    "구역 안에서 20분 이상 머물고 50m 이상 걸은 기록이 필요해요.|Stay in the area for at least 20 minutes and record a walk of at least 50 m." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エリア内に20分以上滞在し、50 m以上歩いた記録が必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需在区域内停留至少20分钟，并记录至少50米的步行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需在區域內停留至少20分鐘，並記錄至少50公尺的步行。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibe mindestens 20 Minuten im Gebiet und zeichne einen Fußweg von mindestens 50 m auf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restez au moins 20 minutes dans la zone et enregistrez au moins 50 m de marche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta nella zona per almeno 20 minuti e registra una camminata di almeno 50 m."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quédate al menos 20 minutos en la zona y registra una caminata de al menos 50 m."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fique na área por pelo menos 20 minutos e registre uma caminhada de pelo menos 50 m."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở trong vùng ít nhất 20 phút và ghi lại quãng đường đi bộ ít nhất 50 m."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berada di area ini setidaknya 20 menit dan rekam jalan kaki minimal 50 m."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อยู่ในบริเวณนี้อย่างน้อย 20 นาทีและบันทึกการเดินอย่างน้อย 50 เมตร"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्षेत्र में कम से कम 20 मिनट रुकें और कम से कम 50 मीटर की पैदल दूरी रिकॉर्ड करें।"
           }
         }
       }
@@ -407408,156 +407485,156 @@
         }
       }
     },
-    "일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.|Events are read for the map and activity detection and stay on this device." : {
+    "일정을 지도에 표시하고 활동 판정에 씁니다. Google에 연결하면 요청할 때만 기본 캘린더에 새 일정을 추가합니다.|Plan uses events for the map and activity detection. When you connect Google, Plan adds new events to your primary calendar only when you ask." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "イベントは地図とアクティビティ検出のために読み取られ、このデバイスにとどまります。"
+            "value" : "予定を地図に表示し、行動の判定に使います。Google に接続すると、ご依頼時のみメインのカレンダーに予定を追加します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读取事件仅用于地图和活动检测，并保留在此设备上。"
+            "value" : "Plan 使用日程在地图上显示信息并识别活动。连接 Google 后，仅在你要求时才会向主日历添加新日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "事件會用於地圖和活動偵測，並保留在這部裝置上。"
+            "value" : "Plan 會將行程顯示在地圖上並用於辨識活動。連結 Google 後，只會在你要求時將新活動加入主要日曆。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termine werden für Karte und Aktivitätserkennung gelesen und bleiben auf diesem Gerät."
+            "value" : "Plan nutzt Termine für die Karte und die Aktivitätserkennung. Ist Google verbunden, fügt Plan deinem Hauptkalender nur auf Wunsch neue Termine hinzu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les événements sont lus pour la carte et la détection d'activité et restent sur cet appareil."
+            "value" : "Plan utilise les événements pour la carte et la détection des activités. Une fois Google connecté, Plan ajoute des événements à votre agenda principal uniquement sur demande."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli eventi vengono letti per la mappa e il rilevamento delle attività e restano su questo dispositivo."
+            "value" : "Plan usa gli eventi per la mappa e il rilevamento delle attività. Se colleghi Google, Plan aggiunge eventi al calendario principale solo su tua richiesta."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los eventos se leen para el mapa y la detección de actividad, y se quedan en este dispositivo."
+            "value" : "Plan usa los eventos para el mapa y la detección de actividad. Si conectas Google, Plan solo añade eventos a tu calendario principal cuando lo pides."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os eventos são lidos para o mapa e a detecção de atividades e ficam neste dispositivo."
+            "value" : "O Plan usa eventos no mapa e na detecção de atividades. Ao conectar o Google, o Plan só adiciona eventos à agenda principal quando você pede."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sự kiện được đọc cho bản đồ và nhận diện hoạt động, và chỉ nằm trên thiết bị này."
+            "value" : "Plan dùng sự kiện cho bản đồ và nhận diện hoạt động. Sau khi kết nối Google, Plan chỉ thêm sự kiện vào lịch chính khi bạn yêu cầu."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acara dibaca untuk peta dan deteksi aktivitas dan tetap berada di perangkat ini."
+            "value" : "Plan menggunakan acara untuk peta dan deteksi aktivitas. Setelah Google terhubung, Plan hanya menambahkan acara ke kalender utama jika Anda memintanya."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กิจกรรมถูกอ่านเพื่อใช้กับแผนที่และการตรวจจับกิจกรรม และอยู่ในเครื่องนี้เท่านั้น"
+            "value" : "Plan ใช้กิจกรรมสำหรับแผนที่และการตรวจจับกิจกรรม เมื่อเชื่อมต่อ Google แล้ว Plan จะเพิ่มกิจกรรมลงในปฏิทินหลักเมื่อคุณขอเท่านั้น"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इवेंट नक्शे और गतिविधि पहचान के लिए पढ़े जाते हैं और इसी डिवाइस पर रहते हैं।"
+            "value" : "Plan मैप और गतिविधि पहचान के लिए इवेंट का उपयोग करता है। Google कनेक्ट करने पर Plan आपके कहने पर ही मुख्य कैलेंडर में नए इवेंट जोड़ता है।"
           }
         }
       }
     },
-    "일정을 하루 기록과 함께 봅니다. 읽기만 합니다.|See events with your day. Read only." : {
+    "일정을 하루 기록과 함께 봅니다.|See events alongside your daily log." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1日と一緒にイベントを表示します。読み取り専用です。"
+            "value" : "1日の記録と一緒に予定を表示します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将事件与你的一天一起查看。仅供读取。"
+            "value" : "将日程与每日记录一起查看。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將事件與你的一天一起查看。唯讀。"
+            "value" : "一併查看行程和每日記錄。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeige Termine zusammen mit deinem Tag. Nur Lesezugriff."
+            "value" : "Sieh deine Termine neben deinem Tagesprotokoll."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voyez les événements avec votre journée. Lecture seule."
+            "value" : "Consultez vos événements avec votre journal quotidien."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi gli eventi insieme alla tua giornata. Sola lettura."
+            "value" : "Visualizza gli eventi insieme al diario giornaliero."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve los eventos junto con tu día. Solo lectura."
+            "value" : "Consulta los eventos junto a tu registro diario."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veja os eventos junto com o seu dia. Somente leitura."
+            "value" : "Veja os eventos junto com seu registro diário."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xem sự kiện cùng ngày của bạn. Chỉ đọc."
+            "value" : "Xem sự kiện cùng nhật ký hằng ngày."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lihat acara bersama hari Anda. Hanya baca."
+            "value" : "Lihat acara bersama catatan harian Anda."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ดูกิจกรรมพร้อมกับวันของคุณ อ่านอย่างเดียว"
+            "value" : "ดูกิจกรรมพร้อมบันทึกประจำวัน"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपने दिन के साथ इवेंट देखें। सिर्फ़ पढ़ने के लिए।"
+            "value" : "अपने दैनिक रिकॉर्ड के साथ इवेंट देखें।"
           }
         }
       }
@@ -431505,6 +431582,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "मानचित्र पर फ़ोटो"
+          }
+        }
+      }
+    },
+    "지도에 표시|Show on map" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地図に表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在地图上显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在地圖上顯示"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Karte zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur la carte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra su mappa"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver en el mapa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver no mapa"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem bản đồ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat di peta"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงบนแผนที่"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मैप पर दिखाएँ"
           }
         }
       }
@@ -457608,6 +457762,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "डिस्प्ले"
+          }
+        }
+      }
+    },
+    "표시된 구역에 머문 기록이 있어야 도장이 찍혀요.|Record a stay in the marked area to earn the stamp." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示されたエリアに滞在した記録があるとスタンプが押されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录在标记区域内的停留即可获得印章。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在標示區域內留下停留紀錄即可獲得印章。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne einen Aufenthalt im markierten Gebiet auf, um den Stempel zu erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un arrêt enregistré dans la zone indiquée vous donne un tampon."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra una sosta nella zona indicata per ricevere il timbro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra una estancia en la zona marcada para conseguir el sello."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre uma parada na área marcada para ganhar o carimbo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi lại lần dừng chân trong vùng đánh dấu để nhận dấu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catat kunjungan di area yang ditandai untuk mendapatkan stempel."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการแวะพักในพื้นที่ที่ทำเครื่องหมายไว้เพื่อรับตราประทับ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मुहर पाने के लिए चिह्नित क्षेत्र में ठहरने का रिकॉर्ड बनाएँ।"
+          }
+        }
+      }
+    },
+    "표시된 구역을 지난 경로가 기록되면 도장이 찍혀요.|Record a route through the marked area to earn the stamp." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示されたエリアを通過したルートが記録されるとスタンプが押されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录经过标记区域的路线即可获得印章。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄通過標示區域的路線即可獲得印章。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne eine Route durch das markierte Gebiet auf, um den Stempel zu erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un trajet enregistré à travers la zone indiquée vous donne un tampon."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra un percorso attraverso la zona indicata per ricevere il timbro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra una ruta que pase por la zona marcada para conseguir el sello."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre um trajeto pela área marcada para ganhar o carimbo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi lại lộ trình qua vùng đánh dấu để nhận dấu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekam rute yang melewati area yang ditandai untuk mendapatkan stempel."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกเส้นทางที่ผ่านพื้นที่ที่ทำเครื่องหมายไว้เพื่อรับตราประทับ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मुहर पाने के लिए चिह्नित क्षेत्र से गुज़रने वाला रास्ता रिकॉर्ड करें।"
           }
         }
       }

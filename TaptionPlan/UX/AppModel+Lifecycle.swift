@@ -6,6 +6,7 @@ extension AppModel {
         SensorBackgroundWakeNotification.cancel()
         isCommerceLocked = false
         let wasSceneActive = isSceneActive
+        let isInitialActivation = !isBootstrapped
         isSceneActive = true
         isSceneInBackground = false
         if let securityService {
@@ -40,13 +41,21 @@ extension AppModel {
             startSensorAnalysis(immediately: false)
         }
         scheduleWatchHealthRefresh()
-        scheduleForegroundPreparation()
+        scheduleForegroundPreparation(refreshRecords: isInitialActivation)
         if postSaveRefreshRequested { schedulePostSaveRefresh() }
+        // 첫 화면은 잠금·데이터 확인까지 기다린다. 외부 표시와 과거 요약은 나란히 준비한다.
+        if !isInitialActivation { await refreshForegroundRecords() }
+    }
+
+    private func refreshForegroundRecords() async {
+        guard !Task.isCancelled, isSceneActive else { return }
         // 앱으로 돌아오면 곧바로 지금 활동을 다시 확인해 밖의 화면과 맞춘다.
         await publishCurrentActivityIfChanged()
+        guard !Task.isCancelled, isSceneActive else { return }
         // 지나간 날은 한 번 확정해 두고 다시 계산하지 않는다.
         // 확정은 하루치 원본을 읽으므로, 앱을 여는 일과 겹치지 않게 잠시 뒤에 한다.
         await reloadSealedDaysIfNeeded()
+        guard !Task.isCancelled, isSceneActive else { return }
         scheduleDaySealing()
         scheduleClassificationBackfill()
     }
@@ -70,7 +79,7 @@ extension AppModel {
         Task { await repository.handleMemoryPressure() }
     }
 
-    private func scheduleForegroundPreparation() {
+    private func scheduleForegroundPreparation(refreshRecords: Bool) {
         foregroundPreparationTask?.cancel()
         foregroundPreparationGeneration &+= 1
         let generation = foregroundPreparationGeneration
@@ -88,22 +97,29 @@ extension AppModel {
                 return
             }
 
-            await self.refreshPermissions()
-            guard !Task.isCancelled,
-                  self.isSceneActive,
-                  self.foregroundPreparationGeneration == generation else {
-                return
-            }
-            self.updateForegroundLiveLocationTracking()
-
-            await self.applyPendingLocationTrackingRequest()
-            await self.hydrateLatestMapLocationAnchor()
-            self.applyPendingLocationTrackingGuidance()
-            self.airPodsActivityService.start { [weak self] observation in
-                self?.applyAirPodsActivity(observation)
-            }
-            self.scheduleForegroundRefresh()
+            async let services: Void = self.prepareForegroundServices(generation: generation)
+            if refreshRecords { await self.refreshForegroundRecords() }
+            await services
         }
+    }
+
+    private func prepareForegroundServices(generation: Int) async {
+        await refreshPermissions()
+        guard !Task.isCancelled,
+              isSceneActive,
+              foregroundPreparationGeneration == generation else {
+            return
+        }
+        updateForegroundLiveLocationTracking()
+
+        await applyPendingLocationTrackingRequest()
+        await hydrateLatestMapLocationAnchor()
+        guard !Task.isCancelled, isSceneActive, foregroundPreparationGeneration == generation else { return }
+        applyPendingLocationTrackingGuidance()
+        airPodsActivityService.start { [weak self] observation in
+            self?.applyAirPodsActivity(observation)
+        }
+        scheduleForegroundRefresh()
     }
 
     private func applyPendingLocationTrackingRequest() async {

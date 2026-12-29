@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const catalogKey = "packs/trip/index.json";
@@ -8,7 +8,7 @@ const check = (valid, message) => {
   if (!valid) throw Object.assign(new Error(message), { status: 422 });
 };
 
-function entries(catalog) {
+export function tripEntries(catalog) {
   check(catalog?.format === "bokki-trip-packs" && catalog.schema === 1 &&
     Array.isArray(catalog.packs) && catalog.packs.length > 0 && catalog.packs.length <= 200,
     "도시 팩 목록을 확인하세요.");
@@ -38,7 +38,7 @@ export function inspectTripPacks(dir) {
   const raw = read(catalogKey);
   check(raw.length <= 256 * 1024, "목록 크기 제한을 넘었습니다.");
   const catalog = JSON.parse(raw);
-  for (const { city, version, count, nameKo, archive } of entries(catalog).values()) {
+  for (const { city, version, count, nameKo, archive } of tripEntries(catalog).values()) {
     const body = read(archive.key, city);
     check(body.length === archive.bytes && hash(body) === archive.sha256, "장소 파일이 변경되었습니다.");
     const pack = JSON.parse(body);
@@ -52,11 +52,10 @@ export function inspectTripPacks(dir) {
   return { catalog, files };
 }
 
-export async function publishTripPacks(build, readLive, put) {
-  const cities = entries(build.catalog);
-  const live = await readLive();
+function changedCities(catalog, live) {
+  const cities = tripEntries(catalog);
   if (live !== null) {
-    for (const old of entries(live).values()) {
+    for (const old of tripEntries(live).values()) {
       const next = cities.get(old.city);
       check(next && next.version >= old.version, "기존 도시가 빠졌거나 버전이 낮습니다.");
       if (next.version === old.version) {
@@ -66,6 +65,34 @@ export async function publishTripPacks(build, readLive, put) {
       }
     }
   }
+  return cities;
+}
+
+// 선택하지 않은 도시는 운영 항목을 그대로 둔다. 파일 검사와 업로드는 새로 묶은 도시에만 적용한다.
+export function prepareTripPacks(build, live, selected) {
+  const local = tripEntries(build.catalog);
+  check(selected.length === local.size && selected.every(id => local.has(id)), "폴더 이름과 도시 코드가 다릅니다.");
+  const previous = live === null ? new Map() : tripEntries(live);
+  const merged = new Map(previous);
+  for (const [id, pack] of local) merged.set(id, pack);
+  const catalog = { ...(live ?? build.catalog), packs: [...merged.values()].sort((a, b) => a.city.localeCompare(b.city, "en")) };
+  const changed = changedCities(catalog, live);
+  // 같은 판은 서버의 추가 필드까지 보존한다.
+  catalog.packs = catalog.packs.map(p => changed.has(p.city) ? p : previous.get(p.city));
+  const changes = [...changed.values()];
+  const raw = Buffer.from(JSON.stringify(catalog) + "\n");
+  check(raw.length <= 256 * 1024, "목록 크기 제한을 넘었습니다.");
+  const index = build.files.at(-1);
+  check(index.key === catalogKey, "도시 팩 목록 파일을 확인하세요.");
+  writeFileSync(index.file, raw);
+  index.digest = hash(raw);
+  return { ...build, catalog, changes, baseline: JSON.stringify(live) };
+}
+
+export async function publishTripPacks(build, readLive, put) {
+  const live = await readLive();
+  check(build.baseline === undefined || build.baseline === JSON.stringify(live), "서버 목록이 변경되었습니다. 다시 확인하세요.");
+  const cities = changedCities(build.catalog, live);
   if (!cities.size) return 0;
   const files = build.files.filter(f => !f.city || cities.has(f.city));
   function verify(file) {

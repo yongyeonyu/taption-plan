@@ -1,6 +1,6 @@
 # Taption Plan 개인정보처리방침
 
-최종 업데이트: 2026-12-21
+최종 업데이트: 2026-12-29
 
 Taption Plan은 사용자가 허용한 범위에서 하루의 일정, 위치, 이동, 활동, 수면과 메모를 기기 안에서 정리합니다. 광고, 사용자 추적, 데이터 판매를 하지 않습니다.
 
@@ -12,7 +12,7 @@ Taption Plan은 사용자가 허용한 범위에서 하루의 일정, 위치, �
 - 앱 동작 확인에 필요한 오류 상태와 진단 정보
 - Apple이 제공하는 구매 및 복원 상태
 
-Wi-Fi 이름은 지하철 Wi-Fi 등 이동 수단을 추정하는 용도로만 기기에 기록합니다. 음성 메모는 사용자가 녹음을 시작한 때에만 마이크를 사용하며 기기에 저장합니다. AirPods 정보는 오디오 경로 이름과 통화·재생 상태만 사용하며 통화나 음악의 내용은 기록하지 않습니다. 이 정보는 사용자가 아래의 개발자 메일로 직접 보낼 때를 빼고는 기기 밖으로 전송하지 않습니다. 구글 계정을 직접 연결하면 화면에서 연 날짜의 일정을 Google에서 읽어 기기에 저장하고, 일정 제목은 활동 판정에 씁니다. 제목 분류는 기기 안의 단어 규칙과 사용자가 고른 값으로 처리하며, 연결을 해제하면 저장한 구글 일정을 지웁니다. Apple Watch 앱은 사용자가 시작한 걷기·달리기·자전거 운동을 Apple 건강 앱에 저장할 수 있으며, iPhone 앱은 건강 데이터를 읽기만 합니다.
+Wi-Fi 이름은 지하철 Wi-Fi 등 이동 수단을 추정하는 용도로만 기기에 기록합니다. 음성 메모는 사용자가 녹음을 시작한 때에만 마이크를 사용하며 기기에 저장합니다. AirPods 정보는 오디오 경로 이름과 통화·재생 상태만 사용하며 통화나 음악의 내용은 기록하지 않습니다. 이 정보는 사용자가 아래의 개발자 메일로 직접 보낼 때를 빼고는 기기 밖으로 전송하지 않습니다. 구글 계정을 직접 연결하면 화면에서 연 날짜의 일정을 Google에서 읽어 기기에 저장하고, 일정 제목은 활동 판정에 씁니다. 제목 분류는 기기 안의 단어 규칙과 사용자가 고른 값으로 처리하며, 연결을 해제하면 기기에 저장한 구글 일정을 지웁니다. 사용자가 요청하면 Google 기본 캘린더에 새 일정을 추가합니다. Apple Watch 앱은 사용자가 시작한 걷기·달리기·자전거 운동을 Apple 건강 앱에 저장할 수 있으며, iPhone 앱은 건강 데이터를 읽기만 합니다.
 
 권한은 기능별로 요청하며 설정에서 언제든 끌 수 있습니다. 권한을 거부해도 해당 기능을 제외한 앱 기능은 사용할 수 있습니다.
 
@@ -63,8 +63,9 @@ Taption Plan은 자체 광고·분석 서버를 운영하지 않고(위 진단 �
 
 ## Google 사용자 데이터
 
-사용자가 앱에서 구글 계정을 직접 연결한 경우에만 Google Calendar API의 `https://www.googleapis.com/auth/calendar.readonly` 범위를 요청합니다. 쓰기·삭제 권한은 요청하지 않습니다.
+사용자가 앱에서 구글 계정을 직접 연결할 때 캘린더와 일정 조회 권한(`https://www.googleapis.com/auth/calendar.readonly`)과 모든 캘린더의 일정 조회·수정 권한(`https://www.googleapis.com/auth/calendar.events`)을 함께 요청합니다.
 
+- **일정 추가** 사용자가 요청한 경우에만 제목, 시작·종료 시각, 시간대와 입력한 메모를 Google에 보내 기본 캘린더에 새 일정을 만듭니다. 기존 Google 일정을 수정하거나 삭제하지 않습니다. 연결을 해제해도 Google에 만든 일정은 남습니다.
 - **읽는 정보:** 구글 캘린더에서 표시로 켠 캘린더 목록과, 화면에서 연 날짜의 일정(제목, 시작·종료 시각, 종일 여부, 캘린더 이름).
 - **사용 목적:** 그날 일정을 지도 홈과 일정 목록에 보여 주고, 일정 시간대의 활동(업무, 수업 등)을 판정합니다. 제목 분류는 기기 안의 단어 규칙과 사용자가 고른 값으로만 처리합니다.
 - **전송과 공유:** 구글 일정은 Google 서버와 사용자 기기 사이에서만 오갑니다. 개발자 서버로 보내지 않고, 제3자에게 판매·공유하지 않으며, 광고, 신용 평가, AI·머신러닝 모델 학습에 쓰지 않습니다. 개발자를 포함한 사람이 열람하지 않습니다.
@@ -83,8 +84,9 @@ Taption Plan의 Google API 데이터 사용은 [Google API 서비스 사용자 �
 
 ### Google user data (English)
 
-Taption Plan (BOKKI Plan) requests the read-only Google Calendar scope `https://www.googleapis.com/auth/calendar.readonly` only when the user connects a Google account in the app. It never requests write or delete access.
+When you connect a Google account in Taption Plan (BOKKI Plan), the app requests permission to view calendars and events (`https://www.googleapis.com/auth/calendar.readonly`) and to view and edit events on all your calendars (`https://www.googleapis.com/auth/calendar.events`).
 
+- **Adding events** Only when you ask, Plan sends the title, start and end times, time zone and any notes you enter to Google to create a new event on your primary calendar. Plan does not change or delete existing Google events. Events created on Google Calendar remain there after you disconnect.
 - **Data accessed:** the list of calendars the user has set as visible, and the events (title, start and end time, all-day flag, calendar name) for the day the user opens.
 - **Purpose:** show that day's schedule on the map home and schedule list, and classify the user's activity (for example work or class) during those events. Title classification runs on the device with built-in keyword rules and the user's own choices.
 - **Transfer and sharing:** calendar data moves only between Google's servers and the user's device. It is not sent to any developer server, not sold or shared with third parties, not used for advertising, credit decisions, or training AI/ML models, and not read by any person, including the developer.

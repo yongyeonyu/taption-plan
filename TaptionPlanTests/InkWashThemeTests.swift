@@ -1,4 +1,5 @@
 import CoreLocation
+import MapKit
 import SwiftUI
 import XCTest
 @testable import TaptionPlan
@@ -228,10 +229,44 @@ final class InkWashThemeTests: XCTestCase {
     func testPlaceBookCityIncludesEveryDirectAirport() throws {
         let tokyo = try XCTUnwrap(MapHomeKoreaPlaceBookData.places.first { $0.id == "intl.jp.tokyo" })
         XCTAssertEqual(tokyo.airports.count, 2)
-        XCTAssertEqual(tokyo.pins(language: .korean).count, 2)
+        let pins = tokyo.pins(language: .korean)
+        XCTAssertEqual(pins.map(\.site), [tokyo.site] + tokyo.airports.map(\.site))
+        XCTAssertTrue(pins.allSatisfy { $0.rule == .passport })
+        XCTAssertEqual(Set(pins.map(\.title)).count, 3)
         let narita = try XCTUnwrap(tokyo.airports.first)
         let stay = MapHomeLandmarkSite(latitude: narita.latitude, longitude: narita.longitude, radiusMeters: 3_000)
         XCTAssertTrue(stay.contains(GeoPoint(latitude: narita.latitude + 0.005, longitude: narita.longitude, altitude: 0, horizontalAccuracy: -1, verticalAccuracy: -1)))
+    }
+
+    func testPlaceBookMapUsesActualStampAreas() {
+        for place in MapHomeKoreaPlaceBookData.places {
+            let pins = place.pins(language: .korean)
+            XCTAssertEqual(pins.map(\.site), [place.site] + place.airports.map(\.site), place.id)
+            for pin in pins {
+                XCTAssertFalse(pin.title.isEmpty, place.id)
+                XCTAssertTrue(CLLocationCoordinate2DIsValid(pin.coordinate), place.id)
+                XCTAssertTrue(pin.site.contains(point(pin.coordinate.latitude, pin.coordinate.longitude)), place.id)
+                XCTAssertEqual(pin.rule == .drive, place.theme == "drive", place.id)
+                XCTAssertEqual(pin.rule == .passport, place.usesPassportStamp, place.id)
+                if let outline = pin.site.outline {
+                    XCTAssertEqual(pin.site.mapPolygon?.pointCount, outline.count / 2, place.id)
+                } else {
+                    XCTAssertNil(pin.site.mapPolygon)
+                    XCTAssertGreaterThan(pin.site.radiusMeters, 0)
+                }
+            }
+        }
+    }
+
+    func testPlaceBookMapAvailableBeforeAndAfterFirstVisit() throws {
+        let before = MapHomePlaceBookState.make(visits: [:], language: .korean)
+        let entry = try XCTUnwrap(before.entries.first)
+        XCTAssertFalse(entry.isVisited)
+        XCTAssertFalse(entry.pins.isEmpty)
+        let after = MapHomePlaceBookState.make(visits: [entry.id: [day]], language: .korean)
+        XCTAssertEqual(after.entries.first { $0.id == entry.id }?.pins, entry.pins)
+        XCTAssertEqual(before.stampedCount, 0)
+        XCTAssertEqual(after.stampedCount, 1)
     }
 
     func testPassportStampDateIsEnglishDayMonthYearAndCountryStyled() {

@@ -3097,6 +3097,19 @@
    ]
   },
   {
+   "key": "Google 일정을 보고, 요청할 때만 기본 캘린더에 새 일정을 추가합니다.|View Google events. Plan adds new events to your primary calendar only when you ask.",
+   "ko": "Google 일정을 보고, 요청할 때만 기본 캘린더에 새 일정을 추가합니다.",
+   "en": "View Google events. Plan adds new events to your primary calendar only when you ask.",
+   "files": [
+    "FirstRunTutorialGuides.swift:563",
+    "FirstRunTutorialGuides.swift:563"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
    "key": "HealthKit 로컬 원본 저장소를 열지 못했습니다.|The local HealthKit source store could not be opened.",
    "ko": "HealthKit 로컬 원본 저장소를 열지 못했습니다.",
    "en": "The local HealthKit source store could not be opened.",
@@ -39739,19 +39752,6 @@
    ]
   },
   {
-   "key": "구글 로그인으로 Google Calendar를 바로 읽습니다. 캘린더 앱에 넣지 않아도 됩니다.|Sign in to read Google Calendar directly, without adding it to the Calendar app.",
-   "ko": "구글 로그인으로 Google Calendar를 바로 읽습니다. 캘린더 앱에 넣지 않아도 됩니다.",
-   "en": "Sign in to read Google Calendar directly, without adding it to the Calendar app.",
-   "files": [
-    "FirstRunTutorialGuides.swift:563",
-    "FirstRunTutorialGuides.swift:563"
-   ],
-   "args": [],
-   "targets": [
-    "TaptionPlan"
-   ]
-  },
-  {
    "key": "구글 연결|Connect Google",
    "ko": "구글 연결",
    "en": "Connect Google",
@@ -40048,6 +40048,18 @@
    "en": "Type",
    "files": [
     "LedgerExport.swift:23"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "구역 안에서 20분 이상 머물고 50m 이상 걸은 기록이 필요해요.|Stay in the area for at least 20 minutes and record a walk of at least 50 m.",
+   "ko": "구역 안에서 20분 이상 머물고 50m 이상 걸은 기록이 필요해요.",
+   "en": "Stay in the area for at least 20 minutes and record a walk of at least 50 m.",
+   "files": [
+    "MapHomePlaceBook.swift:239"
    ],
    "args": [],
    "targets": [
@@ -66657,9 +66669,9 @@
    ]
   },
   {
-   "key": "일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.|Events are read for the map and activity detection and stay on this device.",
-   "ko": "일정을 읽어 지도와 활동 판정에 씁니다. 일정은 기기에만 저장합니다.",
-   "en": "Events are read for the map and activity detection and stay on this device.",
+   "key": "일정을 지도에 표시하고 활동 판정에 씁니다. Google에 연결하면 요청할 때만 기본 캘린더에 새 일정을 추가합니다.|Plan uses events for the map and activity detection. When you connect Google, Plan adds new events to your primary calendar only when you ask.",
+   "ko": "일정을 지도에 표시하고 활동 판정에 씁니다. Google에 연결하면 요청할 때만 기본 캘린더에 새 일정을 추가합니다.",
+   "en": "Plan uses events for the map and activity detection. When you connect Google, Plan adds new events to your primary calendar only when you ask.",
    "files": [
     "MapHomeTodayCalendar.swift:275"
    ],
@@ -66669,11 +66681,11 @@
    ]
   },
   {
-   "key": "일정을 하루 기록과 함께 봅니다. 읽기만 합니다.|See events with your day. Read only.",
-   "ko": "일정을 하루 기록과 함께 봅니다. 읽기만 합니다.",
-   "en": "See events with your day. Read only.",
+   "key": "일정을 하루 기록과 함께 봅니다.|See events alongside your daily log.",
+   "ko": "일정을 하루 기록과 함께 봅니다.",
+   "en": "See events alongside your daily log.",
    "files": [
-    "FirstRunTutorialView.swift:876"
+    "FirstRunTutorialView.swift:877"
    ],
    "args": [],
    "targets": [
@@ -70612,6 +70624,18 @@
    "en": "Photos on map",
    "files": [
     "AssistantDataActions.swift:422"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "지도에 표시|Show on map",
+   "ko": "지도에 표시",
+   "en": "Show on map",
+   "files": [
+    "MapHomePlaceBook.swift:685"
    ],
    "args": [],
    "targets": [
@@ -74970,6 +74994,30 @@
    "files": [
     "MapHomeMenuShortcuts.swift:14",
     "MapHomeView+Menu.swift:1032"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "표시된 구역에 머문 기록이 있어야 도장이 찍혀요.|Record a stay in the marked area to earn the stamp.",
+   "ko": "표시된 구역에 머문 기록이 있어야 도장이 찍혀요.",
+   "en": "Record a stay in the marked area to earn the stamp.",
+   "files": [
+    "MapHomePlaceBook.swift:241"
+   ],
+   "args": [],
+   "targets": [
+    "TaptionPlan"
+   ]
+  },
+  {
+   "key": "표시된 구역을 지난 경로가 기록되면 도장이 찍혀요.|Record a route through the marked area to earn the stamp.",
+   "ko": "표시된 구역을 지난 경로가 기록되면 도장이 찍혀요.",
+   "en": "Record a route through the marked area to earn the stamp.",
+   "files": [
+    "MapHomePlaceBook.swift:237"
    ],
    "args": [],
    "targets": [

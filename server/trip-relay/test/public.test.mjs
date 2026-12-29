@@ -161,11 +161,12 @@ test("the fixture follows the documented announcement schema", () => {
   }
 });
 
-test("도시 팩 목록은 5분 캐시하고 버전별 장소는 긴 캐시를 유지한다", async () => {
+test("도시·시즌 팩 목록은 5분, 버전별 파일은 하루 동안 캐시한다", async () => {
   const { env, bucket } = await setup();
-  for (const [file, ttl] of [["index.json", 300], ["sample/1/items.json", 86400]]) {
-    await bucket.put("packs/trip/" + file, "{}");
-    const url = "/public/assets/packs/trip/" + file + "?check=sample";
+  for (const [file, ttl] of [["trip/index.json", 300], ["trip/sample/1/items.json", 86400],
+                             ["season/index.json", 300], ["season/sample/1/sample-1.bpack", 86400]]) {
+    await bucket.put("packs/" + file, "{}");
+    const url = "/public/assets/packs/" + file + "?check=sample";
     const response = await handle(get(url), env);
     assert.equal(response.status, 200);
     const cached = await handle(get(url, { "if-none-match": response.headers.get("etag") }), env);
