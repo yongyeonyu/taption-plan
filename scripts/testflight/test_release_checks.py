@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import plistlib
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -92,19 +93,43 @@ class ProductTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             return products.check_products(self.config, "101", source, "시험")
 
-    def test_archive_and_ipa_verify_all_five_products(self):
+    @patch.object(products.subprocess, "run", return_value=subprocess.CompletedProcess([], 0))
+    def test_archive_and_ipa_verify_all_five_products(self, run):
         with tempfile.TemporaryDirectory() as root:
             archive = Path(root) / "Plan.xcarchive"
             ipa = Path(root) / "Plan.ipa"
             with ZipFile(ipa, "w") as exported:
                 for bundle_id, name in self.paths.items():
-                    info = {"CFBundleIdentifier": bundle_id, "CFBundleVersion": "101"}
+                    info = {"CFBundleIdentifier": bundle_id, "CFBundleVersion": "101",
+                            "CFBundleExecutable": "Example"}
                     path = archive / "Products" / "Applications" / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
+                    path.with_name("Example").write_bytes(b"example")
+                    exported.writestr("Payload/" + str(Path(name).with_name("Example")), b"example")
                     exported.writestr("Payload/" + name, plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             self.assertTrue(self.check(products.archive_products(archive)))
             self.assertTrue(self.check(products.ipa_products(ipa)))
+            self.assertEqual(run.call_count, 10)
+            self.assertTrue(all(c.args[0][:3] == ["xcrun", "dyld_info", "-validate_only"]
+                                for c in run.call_args_list))
+
+    def test_invalid_watch_slice_stops_upload(self):
+        error = subprocess.CompletedProcess([], 1, "arm64_32: chained fixups", "")
+        with patch.object(products.subprocess, "run", return_value=error):
+            with self.assertRaisesRegex(ValueError, "Watch.app.*arm64_32"):
+                products.validate_binary("Example", "IPA Watch.app")
+
+    def test_framework_is_checked_but_not_counted_as_an_app(self):
+        with tempfile.TemporaryDirectory() as root:
+            ipa = Path(root) / "Plan.ipa"
+            prefix = "Payload/Plan.app/Frameworks/Kit.framework/"
+            with ZipFile(ipa, "w") as exported:
+                exported.writestr(prefix + "Info.plist", plistlib.dumps({"CFBundleExecutable": "Kit"}))
+                exported.writestr(prefix + "Kit", b"example")
+            with patch.object(products, "validate_binary") as validate:
+                self.assertEqual(list(products.ipa_products(ipa)), [])
+                validate.assert_called_once()
 
     def test_missing_duplicate_and_mismatched_ipa_are_rejected(self):
         plist = [{"CFBundleIdentifier": bundle_id, "CFBundleVersion": "101"} for bundle_id in self.paths]
