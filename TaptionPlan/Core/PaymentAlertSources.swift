@@ -39,7 +39,8 @@ enum PaymentAlertSources {
     static func canReviewWithAI(_ name: String) -> Bool { name != smsName && !isMessenger(name) }
 
     static let key = "paymentAlertSources"
-    static let limit = 40
+    static let limit = 256
+    static let sharedLimit = 40
     /// 문자 자동화(「BOKKI 결제」)로 넘어온 글의 출처 이름. 앱 이름이 없는 글은 문자로 본다(SMS1114A01).
     static let smsName = "문자"
 
@@ -80,6 +81,12 @@ enum PaymentAlertSources {
     /// 단축어가 넘긴 앱 이름을 다듬는다: 앞뒤 공백을 떼고 1~40자. 그 밖이면 모르는 앱이다.
     static func name(_ raw: String?) -> String? { AssistantOperations.paymentSourceName(raw) }
 
+    /// 은행 본인 확인 안내는 받은 알림에도 남기지 않는다. 일반 거래의 승인번호는 허용한다.
+    static func isAuthenticationNotice(_ text: String) -> Bool {
+        if text.firstMatch(of: /인증\s*(?:번호|코드|숫자)|보안\s*코드|일회용\s*비밀\s*번호/) != nil { return true }
+        return text.firstMatch(of: /(?i)(?:^|[^a-z])otp(?:$|[^a-z])|(?:verification|security|one[- ]time)\s+(?:code|password|passcode)/) != nil
+    }
+
     /// 단축어 「BOKKI 결제 알림」이 붙인 첫 줄 「[앱: 이름]」을 떼어 낸다. 없으면 앱을 모르는 글이다.
     static func split(_ text: String) -> (source: String?, body: String) {
         let normalized = text.replacingOccurrences(of: "\r", with: "\n")
@@ -94,11 +101,16 @@ enum PaymentAlertSources {
         if let index = list.firstIndex(where: { $0.name == name }) {
             list[index].lastSeen = now
         } else {
-            list.append(Source(name: name, lastSeen: now))
-            if list.count > limit {
-                list.sort { $0.lastSeen < $1.lastSeen }
-                list.removeFirst(list.count - limit)
+            if list.count >= limit {
+                // 직접 고른 설정을 지우면 차단한 알림까지 다시 들어온다.
+                let candidates = list.indices.filter {
+                    let item = list[$0]
+                    return item.name != smsName && item.expense && item.income && item.aiAnalysis == nil
+                }
+                guard let oldest = candidates.min(by: { list[$0].lastSeen < list[$1].lastSeen }) else { return }
+                list.remove(at: oldest)
             }
+            list.append(Source(name: name, lastSeen: now))
         }
         save(list, defaults)
     }

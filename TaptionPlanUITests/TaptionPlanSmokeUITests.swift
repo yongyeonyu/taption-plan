@@ -117,6 +117,120 @@ final class TaptionPlanSmokeUITests: XCTestCase {
     }
 
     @MainActor
+    func testSeasonButtonsOnMapHome() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-seasonPackPreview", "newyear", "-seasonPackDate", "2027-01-01T12:00",
+                               "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        launchMapHome(app)
+        defer { app.terminate() }
+        let search = app.buttons["장소 검색"].firstMatch
+        let icon = app.buttons["새해"].firstMatch
+        let date = app.descendants(matching: .any)["mapHomeDateBadge"].firstMatch
+        XCTAssertTrue(icon.waitForExistence(timeout: 10))
+        XCTAssertTrue(search.isHittable && icon.isHittable && date.isHittable)
+        XCTAssertGreaterThanOrEqual(icon.frame.minX, search.frame.maxX)
+        XCTAssertLessThanOrEqual(icon.frame.maxX, date.frame.minX)
+        XCTAssertEqual(icon.frame.midX - search.frame.midX, date.frame.midX - icon.frame.midX, accuracy: 1)
+        XCTAssertEqual(icon.frame.midY, search.frame.midY, accuracy: 1)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "새해")).count, 1)
+        attachScreenshot("newyear-home")
+        icon.tap()
+        XCTAssertTrue(app.staticTexts["2027년 나의 목표"].waitForExistence(timeout: 5))
+        app.buttons["닫기"].firstMatch.tap()
+        XCTAssertTrue(icon.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSeollalOneRevisionAndNextYearLetter() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        let series = UUID().uuidString
+        func open(_ date: String, label: String) {
+            app.launchArguments = ["-seasonLocalPreview", "-seasonMapEdge", "-seasonPackDate", date + "T12:00",
+                                   "-seasonTestSeries", series, "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+            app.launchWithoutPrompts()
+            let icon = app.buttons[label].firstMatch
+            XCTAssertTrue(icon.waitForExistence(timeout: 12))
+            icon.tap()
+            XCTAssertTrue(app.buttons["닫기"].firstMatch.waitForExistence(timeout: 6))
+        }
+        func enter(_ text: String, index: Int) {
+            let field = app.descendants(matching: .any)["seasonGoal\(index)"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 4))
+            field.tap()
+            field.typeText(text)
+            let save = app.buttons["seasonGoalSave"]
+            if !save.isHittable { app.swipeUp() }
+            save.tap()
+        }
+        defer { app.terminate() }
+        open("2027-01-03", label: "새해")
+        enter("Walk", index: 0)
+        XCTAssertTrue(app.buttons["목표 수정하기"].waitForExistence(timeout: 4))
+        app.terminate()
+        open("2027-02-09", label: "설날")
+        XCTAssertTrue(app.staticTexts["Walk"].waitForExistence(timeout: 5))
+        app.buttons["목표 수정하기"].tap()
+        enter("Swim", index: 1)
+        XCTAssertTrue(app.buttons["더 생각하기"].waitForExistence(timeout: 5))
+        attachScreenshot("seollal-confirm")
+        app.buttons["더 생각하기"].tap()
+        app.buttons["seasonGoalSave"].tap()
+        app.buttons["이대로 봉인하기"].tap()
+        XCTAssertTrue(app.staticTexts["Swim"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["목표 수정하기"].exists)
+        attachScreenshot("seollal-sealed")
+        app.terminate()
+        open("2027-12-31", label: "새해")
+        XCTAssertTrue(app.staticTexts["2027년의 나에게서 온 편지"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Walk"].exists && app.staticTexts["Swim"].exists)
+        XCTAssertTrue(app.staticTexts["2028년 나의 목표"].exists)
+        attachScreenshot("newyear-letter")
+    }
+
+    @MainActor
+    func testNewYearMapEdgeMenuOpensAndCloses() {
+        let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
+        app.launchArguments = ["-seasonLocalPreview", "-seasonMapEdge", "-seasonPackDate", "2027-01-01T12:00",
+                               "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchWithoutPrompts()
+        defer { app.terminate() }
+        let icon = app.buttons["새해"].firstMatch
+        XCTAssertTrue(icon.waitForExistence(timeout: 15))
+        XCTAssertTrue(icon.isHittable)
+        XCTAssertGreaterThanOrEqual(icon.frame.width, 44)
+        XCTAssertLessThanOrEqual(icon.frame.maxX, app.frame.maxX - 20)
+        let search = app.images["seasonSearch"].firstMatch
+        let date = app.staticTexts["seasonDate"].firstMatch
+        XCTAssertTrue(search.exists && date.exists)
+        XCTAssertEqual(icon.frame.midX - search.frame.midX, date.frame.midX - icon.frame.midX, accuracy: 1)
+        XCTAssertEqual(icon.frame.midY, date.frame.midY, accuracy: 1)
+        XCTAssertLessThan(icon.frame.midY, app.frame.midY)
+        attachScreenshot("newyear-edge")
+        icon.tap()
+        let close = app.buttons["닫기"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["2027년 나의 목표"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["First Light"].exists)
+        let goal = app.descendants(matching: .any)["seasonGoal0"].firstMatch
+        XCTAssertTrue(goal.waitForExistence(timeout: 4))
+        attachScreenshot("newyear-menu")
+        goal.tap()
+        goal.typeText("Walk")
+        let save = app.buttons["seasonGoalSave"]
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        XCTAssertTrue(app.buttons["목표 수정하기"].waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        icon.tap()
+        XCTAssertTrue(app.staticTexts["Walk"].firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot("newyear-saved")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(icon.isHittable)
+    }
+
+    @MainActor
     func testSeasonPackActualArtworkAndAudio() {
         let app = XCUIApplication(bundleIdentifier: "com.taption.plan")
         let cases = [
@@ -2423,6 +2537,22 @@ final class TaptionPlanVisitUITests: XCTestCase {
         let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@ AND label CONTAINS %@",
             "하루 합계", "2시간 1분", "12:00–14:01")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 12))
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        func ask(_ text: String, _ first: String, _ second: String, occurrence: Int = 0) {
+            field.tap()
+            field.typeText(text)
+            XCTAssertEqual(field.value as? String, text)
+            send.tap()
+            let answers = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", first, second))
+            XCTAssertTrue(answers.element(boundBy: occurrence).waitForExistence(timeout: 12), text)
+        }
+        ask("그중 3시간 이상은?", "3시간 이상", "조건에 맞는 기록을 찾지 못했어요")
+        ask("한 번에 2시간 넘게 밥 먹은 날", "한 번에", "12:00–14:01")
+        ask("오늘 몇 시간 잤어", "수면", "조건에 맞는 기록을 찾지 못했어요")
+        ask("그러면 어제 몇 시간 잤어", "4시간", "00:00–04:00")
+        ask("그러면 오늘 몇 시간 잤어", "수면", "조건에 맞는 기록을 찾지 못했어요", occurrence: 1)
+        ask("어제 이동 거리 얼마야", "이동거리", "3.2 km")
+        ask("그럼 시간은", "이동", "30분")
         XCTAssertFalse(app.buttons["적용"].exists)
     }
 

@@ -291,7 +291,9 @@ extension AppModel {
         discardDeferredHistoryLoad()
         guard await cancelPendingWorkForDeletion(at: deletionCutoff) else { return }
         await resetInMemoryStateForDeletion()
+        let wbsDisconnected = await PlanWBSConnection.shared.disconnect()
         var deletionFailures = await deleteStoresForDeletion(includingBackups: includingBackups)
+        if !wbsDisconnected { deletionFailures.append("BOKKI WBS") }
         deletionFailures += clearLocalTracesForDeletion()
         TaptionPlanDiagnosticsLogger.shared.clear()
         // The replacement snapshot is post-deletion state, so release the

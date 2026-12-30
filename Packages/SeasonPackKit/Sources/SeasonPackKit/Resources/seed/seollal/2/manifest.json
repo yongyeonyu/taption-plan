@@ -1,0 +1,425 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "seollal",
+  "version": 2,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "seollal",
+    "kind": "holiday",
+    "announcementId": "seollal-2027",
+    "title": {
+      "ko": "설날",
+      "en": "Seollal"
+    },
+    "windows": [
+      {
+        "year": 2027,
+        "from": {
+          "month": 2,
+          "day": 6
+        },
+        "to": {
+          "month": 2,
+          "day": 9
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "house.day",
+      "path": "day.png",
+      "kind": "image",
+      "bytes": 169040,
+      "sha256": "f9a25970d3f54b6f289223fd614516fb70c7e28a922943bb39152bb3ecafbb39"
+    },
+    {
+      "id": "house.night",
+      "path": "night.png",
+      "kind": "image",
+      "bytes": 169889,
+      "sha256": "96b1808edcc08a2e5b4fc4a426c30ac4fa9f2562f097e1b7eef874eba8911778"
+    },
+    {
+      "id": "gift.blossom",
+      "path": "blossom.png",
+      "kind": "image",
+      "bytes": 6183,
+      "sha256": "1e43539d0327229de66eeb124f337acf0d7a22dd8c8bb79ff91ef460f1111df1"
+    },
+    {
+      "id": "gift.spark",
+      "path": "spark.png",
+      "kind": "image",
+      "bytes": 3373,
+      "sha256": "fb68b3511b6ed5816e2f3c2bab1a93ca03b97fe64722d671f2b66c87bb185a4f"
+    },
+    {
+      "id": "actor.magpie",
+      "path": "magpie.png",
+      "kind": "image",
+      "bytes": 60115,
+      "sha256": "e8a16742401e687f2fdd8b022275c5d814e3b45550cb6bf03a03a863a627ad97"
+    },
+    {
+      "id": "icon.cat",
+      "path": "icon.png",
+      "kind": "image",
+      "bytes": 13757,
+      "sha256": "ef23e08197279a3cb6ce8fe1965800a505bd9a2afed32722b4e1b86d89f859bf"
+    },
+    {
+      "id": "hanbok.white",
+      "path": "hanbok-white.png",
+      "kind": "image",
+      "bytes": 18098,
+      "sha256": "41405240aecedb441d05cd7bf8dcc9215c714e855e92f20ed7389365f8833f57"
+    },
+    {
+      "id": "gat.white",
+      "path": "hat-white.png",
+      "kind": "image",
+      "bytes": 8331,
+      "sha256": "49046b9e5b9e4632f8afc163a3ee775a2f77460d178e6d3be9bf897a35216904"
+    },
+    {
+      "id": "hanbok.calico",
+      "path": "hanbok-calico.png",
+      "kind": "image",
+      "bytes": 19089,
+      "sha256": "04adb0750459078c75970229d2b15fa23e8c35a2ed8f870f25c1e95a9ef91de6"
+    },
+    {
+      "id": "jokduri.calico",
+      "path": "hat-calico.png",
+      "kind": "image",
+      "bytes": 10213,
+      "sha256": "c28694455cc371a938a4a589e61974a87e925c5f0adc31d72302db03ef2eac80"
+    },
+    {
+      "id": "hanbok.mackerel",
+      "path": "hanbok-mackerel.png",
+      "kind": "image",
+      "bytes": 19171,
+      "sha256": "ccb4ae04b482cabdb97ee70ce243099ce9cdcebe973d44693276fdb1c4508895"
+    },
+    {
+      "id": "jokduri.mackerel",
+      "path": "hat-mackerel.png",
+      "kind": "image",
+      "bytes": 10218,
+      "sha256": "37b850081d1cfb846d496a9849244173be79921bc07d7760ce71381806bbdb76"
+    },
+    {
+      "id": "music",
+      "path": "theme.m4a",
+      "kind": "audio",
+      "bytes": 65654,
+      "sha256": "d66cfe89e1e8721123825c4d0f813dcdd842533d82251cd27ace7c35c3f187ae"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "house.day",
+      "lit": "house.night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      },
+      "bulbs": {
+        "groups": 3,
+        "stepMs": 440,
+        "points": [
+          {
+            "x": 0.1836,
+            "y": 0.4238,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.2363,
+            "y": 0.4238,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.2891,
+            "y": 0.4238,
+            "color": "FFA657",
+            "group": 2
+          },
+          {
+            "x": 0.3418,
+            "y": 0.4238,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.3945,
+            "y": 0.4238,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.6055,
+            "y": 0.4238,
+            "color": "FFA657",
+            "group": 2
+          },
+          {
+            "x": 0.6582,
+            "y": 0.4238,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.7109,
+            "y": 0.4238,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.7637,
+            "y": 0.4238,
+            "color": "FFA657",
+            "group": 2
+          },
+          {
+            "x": 0.8164,
+            "y": 0.4238,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.1348,
+            "y": 0.5059,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.8652,
+            "y": 0.5059,
+            "color": "FFA657",
+            "group": 2
+          }
+        ]
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "E34456",
+        "shade": "8B2346",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "bands"
+      },
+      "ribbon": {
+        "base": "209A88",
+        "shade": "12555B",
+        "accent": "FFF4CD",
+        "trim": "FFCD65",
+        "pattern": "dots"
+      }
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "새해 복 많이 받으세요!",
+          "en": "Happy Lunar New Year!"
+        },
+        {
+          "ko": "따끈한 떡국 한 그릇 어때요?",
+          "en": "How about a bowl of rice cake soup?"
+        },
+        {
+          "ko": "까치가 꽃소식을 물고 왔어요 🌸",
+          "en": "The magpie brought a blossom!"
+        },
+        {
+          "ko": "오늘은 내가 윷을 던질 차례!",
+          "en": "My turn to throw the yut sticks!"
+        }
+      ]
+    },
+    "shareCard": {
+      "house": "house.day",
+      "outfit": true
+    },
+    "effects": {
+      "snow": {
+        "count": 16,
+        "minSize": 5,
+        "maxSize": 11,
+        "minSpeed": 11,
+        "maxSpeed": 23
+      }
+    },
+    "accessory": {
+      "wardrobe": {
+        "white": {
+          "body": "hanbok.white",
+          "hat": "gat.white"
+        },
+        "calico": {
+          "body": "hanbok.calico",
+          "hat": "jokduri.calico"
+        },
+        "mackerel": {
+          "body": "hanbok.mackerel",
+          "hat": "jokduri.mackerel"
+        }
+      }
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "seollal.wish",
+      "icon": "icon.cat",
+      "label": {
+        "ko": "설날",
+        "en": "Seollal"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "설날",
+          "en": "Seollal"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "설날",
+              "en": "Seollal"
+            },
+            "items": [
+              {
+                "id": "wish",
+                "kind": "memo",
+                "label": {
+                  "ko": "새해 소망",
+                  "en": "My wish for the year"
+                },
+                "maxLength": 200
+              },
+              {
+                "id": "intro",
+                "kind": "text",
+                "text": {
+                  "ko": "한복을 입은 세 친구와 설을 맞아요. 날아가는 까치를 누르면 꽃이 흩날려요. 밤에는 한옥을 톡 눌러 보세요.",
+                  "en": "Tap the magpie for a shower of blossoms. At night, tap the little hanok for music."
+                }
+              },
+              {
+                "id": "credits",
+                "kind": "credits"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "theme",
+      "asset": "music",
+      "durationMs": 9000,
+      "loop": false,
+      "license": {
+        "title": "Plum Courtyard",
+        "creator": "BOKKI Plan",
+        "license": "Original",
+        "source": "BOKKI Plan"
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "audio": "theme",
+      "cues": [
+        {
+          "atMs": 0,
+          "ko": "새해 복 많이 받으세요!",
+          "en": "Happy Lunar New Year!"
+        },
+        {
+          "atMs": 2800,
+          "ko": "따끈한 떡국 한 그릇 어때요?",
+          "en": "How about a bowl of rice cake soup?"
+        },
+        {
+          "atMs": 5600,
+          "ko": "반가운 얼굴들, 오래 기억해요",
+          "en": "Let’s remember these familiar faces."
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 6
+        },
+        {
+          "kind": "playAudio",
+          "audio": "theme"
+        },
+        {
+          "kind": "lyrics",
+          "audio": "theme"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "ko": "Plum Courtyard · 자체 합성곡",
+      "en": "Plum Courtyard · BOKKI Plan original"
+    }
+  ],
+  "actors": [
+    {
+      "id": "magpie",
+      "image": "actor.magpie",
+      "flight": {
+        "seconds": 9,
+        "start": [
+          -0.2,
+          0.32
+        ],
+        "end": [
+          1.2,
+          0.16
+        ]
+      },
+      "intervalSeconds": [
+        180,
+        300
+      ],
+      "tap": {
+        "burst": {
+          "images": [
+            "gift.blossom",
+            "gift.spark"
+          ],
+          "count": 14
+        }
+      }
+    }
+  ]
+}

@@ -470,7 +470,7 @@ enum AssistantAppStateSync {
                 paymentAlertLink: input.paymentAlertLink, paymentTriggerWords: input.paymentShortcutLink ? BokkiPaymentShortcut.triggerWords : nil,
                 tollVehicle: input.tollVehicle, salaryMode: input.salaryMode,
                 values: input.settingValues.isEmpty ? nil : input.settingValues,
-                paymentSources: input.paymentSources.isEmpty ? nil : input.paymentSources.prefix(PaymentAlertSources.limit).map {
+                paymentSources: input.paymentSources.isEmpty ? nil : input.paymentSources.prefix(PaymentAlertSources.sharedLimit).map {
                     .init(name: mask($0.name, 40), expense: $0.expense, income: $0.income)
                 },
                 skipWords: input.skipWords.isEmpty ? nil : input.skipWords.prefix(PaymentAlertSources.skipWordLimit).map { mask($0, 20) },

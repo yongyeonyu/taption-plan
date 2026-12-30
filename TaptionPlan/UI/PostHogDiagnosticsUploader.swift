@@ -109,10 +109,9 @@ enum PostHogEvents {
             (try? encoder.encode(value)).flatMap { try? JSONSerialization.jsonObject(with: $0, options: [.fragmentsAllowed]) }
         }
         // 날짜 순서대로 펼친 표본에서 최근 상한만 남긴다.
-        var flat: [(day: Int, reading: SensorReading)] = []
-        for (index, export) in exports.enumerated() { for reading in export.readings { flat.append((index, reading)) } }
-        let truncated = flat.count > rawMaxSamples
-        if truncated { flat = Array(flat.suffix(rawMaxSamples)) }
+        var skip = max(0, exports.reduce(0) { $0 + $1.readings.count } - rawMaxSamples)
+        var truncated = skip > 0
+        var encoded = 0
 
         var batches: [(day: Int, samples: [Any], bytes: Int)] = []
         var samples: [Any] = [], bytes = 0, currentDay = -1, totalBytes = 0
@@ -120,20 +119,29 @@ enum PostHogEvents {
             if !samples.isEmpty { batches.append((currentDay, samples, bytes)) }
             samples = []; bytes = 0
         }
-        for item in flat {
-            if item.day != currentDay { flush(); currentDay = item.day }
-            guard let sample = object(item.reading), let data = try? JSONSerialization.data(withJSONObject: sample) else { continue }
-            if !samples.isEmpty, samples.count >= rawBatchSamples || bytes + data.count > rawBatchBytes { flush() }
-            samples.append(sample); bytes += data.count; totalBytes += data.count
+        for (index, export) in exports.enumerated() {
+            let offset = min(skip, export.readings.count)
+            skip -= offset
+            currentDay = index
+            for reading in export.readings.dropFirst(offset) {
+                guard let data = try? encoder.encode(reading), data.count <= rawBatchBytes,
+                      let sample = try? JSONSerialization.jsonObject(with: data) else {
+                    truncated = true
+                    continue
+                }
+                if !samples.isEmpty, samples.count >= rawBatchSamples || bytes + data.count > rawBatchBytes { flush() }
+                samples.append(sample); bytes += data.count; totalBytes += data.count
+                encoded += 1
+            }
+            flush()
         }
-        flush()
 
         let stamp = ISO8601DateFormatter()
         var events: [PostHogEvent] = []
         // 날짜별 요약(이동·방문 장소·활동 기록은 그대로). 이벤트 하나가 1MB를 넘지 않게 날짜마다 따로 만든다.
         for (index, export) in exports.enumerated() {
             var props: [String: Any] = ["source": "sensor_raw", "session_id": session, "day": stamp.string(from: export.day), "days": exports.count,
-                                        "day_complete": export.isComplete, "samples_total": flat.count, "batches_total": batches.count,
+                                        "day_complete": export.isComplete, "samples_total": encoded, "batches_total": batches.count,
                                         "truncated": truncated, "raw_bytes_uncompressed": totalBytes]
             if let travel = object(export.travel) { props["travel"] = travel }
             if let places = export.places.flatMap({ object($0) }) { props["places"] = places }
@@ -147,7 +155,7 @@ enum PostHogEvents {
             let id = "\(session)-raw-\(index)"
             events.append(PostHogEvent(name: "plan_diagnostics_raw_batch", insertID: id, body: body(name: "plan_diagnostics_raw_batch", insertID: id, properties: props, config: config, distinctID: distinctID, now: now)))
         }
-        return Raw(events: events, batches: batches.count, samples: flat.count, truncated: truncated, bytes: totalBytes)
+        return Raw(events: events, batches: batches.count, samples: encoded, truncated: truncated, bytes: totalBytes)
     }
 }
 
@@ -194,15 +202,23 @@ struct PostHogDiagnosticsUploader: Sendable {
         case failure(PostHogSendResult, sent: Int)
     }
 
-    func run(_ job: inout Job, config: PostHogConfig, progress: @Sendable (Int, Int) -> Void = { _, _ in }) async -> Outcome {
+    func run(_ job: inout Job, config: PostHogConfig,
+             permitted: @Sendable () async -> Bool = { true },
+             progress: @Sendable (Int, Int) async -> Void = { _, _ in }) async -> Outcome {
         var sent = 0
-        progress(job.done.count, job.events.count)
+        await progress(job.done.count, job.events.count)
         for event in job.events where !job.done.contains(event.insertID) {
+            guard !Task.isCancelled, await permitted() else {
+                return .failure(.network(AppLanguagePreference.text(korean: "전송 중단 · 다시 시도해 주세요", english: "Upload paused. Please retry.")), sent: sent)
+            }
+            guard !event.body.isEmpty else {
+                return .failure(.network(AppLanguagePreference.text(korean: "전송 자료를 만들지 못했습니다", english: "Could not prepare upload")), sent: sent)
+            }
             let result = await send(event.body, config)
             guard result == .ok else { return .failure(result, sent: sent) }
             job.done.insert(event.insertID)
             sent += 1
-            progress(job.done.count, job.events.count)
+            await progress(job.done.count, job.events.count)
         }
         return .success(sent: sent)
     }

@@ -1,0 +1,370 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "newyear",
+  "version": 4,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "newyear",
+    "kind": "holiday",
+    "announcementId": "newyear-2027",
+    "title": {
+      "ko": "새해",
+      "en": "New Year"
+    },
+    "windows": [
+      {
+        "year": 2026,
+        "from": {
+          "month": 12,
+          "day": 31
+        },
+        "to": {
+          "month": 1,
+          "day": 1
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "house.day",
+      "path": "day.png",
+      "kind": "image",
+      "bytes": 160793,
+      "sha256": "8d78c483e944d8ad8a18fc31911ec3e902f69db7fc81dbe746f99afb532c38ba"
+    },
+    {
+      "id": "house.night",
+      "path": "night.png",
+      "kind": "image",
+      "bytes": 160297,
+      "sha256": "01883a58d6122e7c09aea59346f58b47cfd82a9d20ec100aba17fbb619fb6e5d"
+    },
+    {
+      "id": "gift.blossom",
+      "path": "blossom.png",
+      "kind": "image",
+      "bytes": 6183,
+      "sha256": "1e43539d0327229de66eeb124f337acf0d7a22dd8c8bb79ff91ef460f1111df1"
+    },
+    {
+      "id": "gift.spark",
+      "path": "spark.png",
+      "kind": "image",
+      "bytes": 3373,
+      "sha256": "fb68b3511b6ed5816e2f3c2bab1a93ca03b97fe64722d671f2b66c87bb185a4f"
+    },
+    {
+      "id": "actor.lantern",
+      "path": "lantern.png",
+      "kind": "image",
+      "bytes": 30763,
+      "sha256": "85ff28c5ecf36ebaa78412c2ee62fcf0dda35bab66cbd0fc408faa94d57e95e6"
+    },
+    {
+      "id": "icon.homigot",
+      "path": "icon.png",
+      "kind": "image",
+      "bytes": 26247,
+      "sha256": "6255c2f08476fac1ecf8076c8e92178f02f29b1d4cbec5f9f814590a2ef95e86"
+    },
+    {
+      "id": "hat.sunrise",
+      "path": "sunrise.png",
+      "kind": "image",
+      "bytes": 14853,
+      "sha256": "e6167da84a83794b9f3cc6fe395afabb7e9d8b4beb38d1278804e5b30909652a"
+    },
+    {
+      "id": "sound.bell",
+      "path": "bell.m4a",
+      "kind": "audio",
+      "bytes": 66447,
+      "sha256": "689f225b411175d40cfedd3a3aa21c21cb5d13346ab4acbcbd4b79b26b05761b"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "house.day",
+      "lit": "house.night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      },
+      "bulbs": {
+        "groups": 3,
+        "stepMs": 440,
+        "points": [
+          {
+            "x": 0.4297,
+            "y": 0.4648,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.5703,
+            "y": 0.4648,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.3203,
+            "y": 0.1602,
+            "color": "FFA657",
+            "group": 2
+          },
+          {
+            "x": 0.6387,
+            "y": 0.1758,
+            "color": "FFCD58",
+            "group": 0
+          },
+          {
+            "x": 0.2441,
+            "y": 0.7598,
+            "color": "FFF0CA",
+            "group": 1
+          },
+          {
+            "x": 0.7148,
+            "y": 0.791,
+            "color": "FFA657",
+            "group": 2
+          }
+        ]
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "215889",
+        "shade": "182851",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "bands"
+      },
+      "ribbon": {
+        "base": "209A88",
+        "shade": "12555B",
+        "accent": "FFF4CD",
+        "trim": "FFCD65",
+        "pattern": "dots"
+      }
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "포항 호미곶에 새해가 밝았어요 ☀️",
+          "en": "A new year dawns at Homigot, Pohang!"
+        },
+        {
+          "ko": "올해 꼭 가고 싶은 곳은 어디예요?",
+          "en": "Where would you love to go this year?"
+        },
+        {
+          "ko": "소원등에 마음을 담아 봐요",
+          "en": "Send a wish up with the lantern."
+        },
+        {
+          "ko": "새해 소망 하나 적어 볼까요?",
+          "en": "Shall we write down a wish?"
+        }
+      ]
+    },
+    "shareCard": {
+      "house": "house.day",
+      "outfit": true
+    },
+    "effects": {
+      "snow": {
+        "count": 16,
+        "minSize": 5,
+        "maxSize": 11,
+        "minSpeed": 11,
+        "maxSpeed": 23
+      }
+    },
+    "accessory": {
+      "hat": {
+        "asset": "hat.sunrise",
+        "anchor": "head",
+        "scale": 0.42,
+        "offset": [
+          0.02,
+          -0.1
+        ],
+        "z": 3
+      }
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "newyear.wish",
+      "icon": "icon.homigot",
+      "label": {
+        "ko": "새해",
+        "en": "New Year"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "새해",
+          "en": "New Year"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "새해",
+              "en": "New Year"
+            },
+            "items": [
+              {
+                "id": "wish",
+                "kind": "memo",
+                "label": {
+                  "ko": "새해 소망",
+                  "en": "My wish for the year"
+                },
+                "maxLength": 200
+              },
+              {
+                "id": "intro",
+                "kind": "text",
+                "text": {
+                  "ko": "포항 호미곶 상생의 손 사이로 새해 첫 해가 떠올라요. 밤에 집을 누르면 제야의 종이 울려요. 소원등도 톡 눌러 보세요.",
+                  "en": "The sun rises between the Hands of Harmony at Homigot in Pohang. Tap the house at night to ring the bell. Tap the lantern for stars."
+                }
+              },
+              {
+                "id": "credits",
+                "kind": "credits"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "theme",
+      "asset": "sound.bell",
+      "durationMs": 9000,
+      "loop": false,
+      "license": {
+        "title": "제야의 종",
+        "creator": "BOKKI Plan",
+        "license": "Original synthesis",
+        "source": "BOKKI Plan"
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "audio": "theme",
+      "cues": [
+        {
+          "atMs": 60,
+          "ko": "뎅… 한 해를 보내요",
+          "en": "The old year fades away."
+        },
+        {
+          "atMs": 4050,
+          "ko": "새해 복 많이 받아요!",
+          "en": "Happy New Year!"
+        },
+        {
+          "atMs": 6700,
+          "ko": "올해도 함께해요 ♡",
+          "en": "Another year together ♡"
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 6
+        },
+        {
+          "kind": "playAudio",
+          "audio": "theme"
+        },
+        {
+          "kind": "lyrics",
+          "audio": "theme"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "ko": "제야의 종 · 직접 합성한 효과음",
+      "en": "New Year Bell · Original sound effect"
+    }
+  ],
+  "textSlots": [
+    {
+      "id": "year",
+      "rect": [
+        0.32,
+        0.54,
+        0.36,
+        0.12
+      ],
+      "align": "center",
+      "font": {
+        "size": 12,
+        "weight": "bold",
+        "design": "rounded"
+      },
+      "color": "#FFF4CD",
+      "content": "year",
+      "transition": "roll"
+    }
+  ],
+  "actors": [
+    {
+      "id": "lantern",
+      "image": "actor.lantern",
+      "flight": {
+        "seconds": 12,
+        "start": [
+          0.18,
+          1.2
+        ],
+        "end": [
+          0.74,
+          -0.2
+        ]
+      },
+      "intervalSeconds": [
+        180,
+        300
+      ],
+      "tap": {
+        "burst": {
+          "images": [
+            "gift.blossom",
+            "gift.spark"
+          ],
+          "count": 14
+        }
+      }
+    }
+  ]
+}

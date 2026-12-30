@@ -143,9 +143,27 @@ public struct SeasonPackManifest: Codable, Sendable, Equatable {
             public var snow: Snow?
         }
         public struct Accessory: Codable, Sendable, Equatable {
+            /// 머리와 몸통에 각각 고정하는 한 벌. 미지원 앱은 기존 공통 장식만 사용한다.
+            public struct Garment: Codable, Sendable, Equatable {
+                public var hat: String
+                public var body: String
+                /// 오른쪽을 보는 고양이 옆모습은 right, 생략한 초기 의상은 위쪽이 목이다.
+                public var neckEdge: String?
+            }
+            public var wardrobe: [String: Garment]?
             public var hat: Layer?
             public var scarf: Layer?
             public var ribbon: Layer?
+
+            public func asset(_ slot: String, character: String) -> String? {
+                switch slot {
+                case "hat": wardrobe?[character]?.hat ?? hat?.asset
+                case "body": wardrobe?[character]?.body
+                case "scarf": scarf?.asset
+                case "ribbon": ribbon?.asset
+                default: nil
+                }
+            }
         }
         public struct Bubbles: Codable, Sendable, Equatable {
             public var pool: [SeasonPackText]

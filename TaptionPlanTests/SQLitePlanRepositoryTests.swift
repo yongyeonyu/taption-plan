@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Darwin
 import SQLite3
@@ -6,6 +7,13 @@ import XCTest
 import TaptionPlanCore
 
 final class CloudKitSnapshotAssetTests: XCTestCase {
+    func testOnlyCallerCancelledCloudOperationIsTaskCancellation() {
+        let error = CKError(.operationCancelled)
+        XCTAssertTrue(CloudKitErrorPolicy.isTaskCancellation(error, cancelled: true))
+        XCTAssertFalse(CloudKitErrorPolicy.isTaskCancellation(error, cancelled: false))
+        XCTAssertFalse(CloudKitErrorPolicy.isTaskCancellation(CKError(.networkFailure), cancelled: true))
+    }
+
     func testCloudKitTemporaryAssetUsesFileProtection() throws {
         let url = try CloudKitSnapshotSyncService.writeTemporaryAsset(
             Data(repeating: 0x41, count: 850_001)

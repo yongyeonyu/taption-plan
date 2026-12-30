@@ -5,6 +5,12 @@ import XCTest
 /// BGM1104A02: 재생 영상의 배경 음악. 지도 없이 쓰기 도구에 작은 프레임을 넣어 시험한다.
 @MainActor
 final class MapHomePlaybackMusicTests: XCTestCase {
+    func testRecordingDestinationsNeverReuseTheSameSecond() {
+        let first = MapHomeScreenRecorder.outputURL()
+        XCTAssertNotEqual(first, MapHomeScreenRecorder.outputURL())
+        XCTAssertEqual(first.pathExtension, "mp4")
+    }
+
     private let fps = 10
     private let longestTrackSeconds = 66.0
 

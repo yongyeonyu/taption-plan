@@ -41,6 +41,7 @@ struct AppShellView: View {
     @State private var initialLaunchProgressTarget = 0.0
     @State private var initialLaunchProgressTask: Task<Void, Never>?
     @State private var initialLaunchStartedAt: TimeInterval?
+    @State private var launchEnteredBackground = false
     @State private var lockGeneration = 0
     @State private var automaticBiometricAttemptedGeneration: Int?
     @State private var isBiometricAuthenticationInFlight = false
@@ -310,7 +311,7 @@ struct AppShellView: View {
               model.isBootstrapped, proAccess.grantsAccess else { return }
         mapShellGraceTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, isInitialLaunchOverlayVisible, !hasCompletedInitialMapShellPreparation else { return }
             mapShellGraceElapsed = true
             recordLaunchGate("map_shell_grace")
             dismissInitialLaunchOverlayIfReady()
@@ -383,6 +384,7 @@ struct AppShellView: View {
         guard isInitialLaunchOverlayVisible, initialLaunchReady, !launchProgress.hasDismissedOverlay else { return }
         launchProgress.hasDismissedOverlay = true
         initialLaunchProgressTask?.cancel()
+        mapShellGraceTask?.cancel()
         #if DEBUG || BENCH
         MapHomePerfBench.stage("overlay_dismissed")
         #endif
@@ -394,15 +396,17 @@ struct AppShellView: View {
         // 권한 시트는 스플래시가 걷힌 뒤에 띄운다. 시작 화면 뒤에서 이벤트킷·건강
         // 권한을 읽고 시트를 올리면 메인 스레드를 먼저 잡아 지도 첫 화면이 늦어진다.
         scheduleDeferredPermissionPreparation()
-        // RVQ1208A02: 로딩 화면이 걷힌 때 = 사용자가 실제로 기다린 실행 시간.
+        // 백그라운드 기동이나 사전 실행 시간은 로딩 화면을 기다린 시간에 포함하지 않는다.
         let processMS = PlanAnalytics.sinceProcessStartMS()
-        if let ms = processMS {
-            PlanAnalytics.perf("launch_ready", milliseconds: ms, valueBucket: Self.launchBucket(ms))
-        }
         if let initialLaunchStartedAt {
             // 셸 과제 전의 프로세스 초기화 비용도 실기기 로그에서 구분한다.
             let elapsed = ProcessInfo.processInfo.systemUptime - initialLaunchStartedAt
-            var fields = ["duration_ms": String(Int(elapsed * 1_000))]
+            let ms = Int(elapsed * 1_000)
+            let foreground = !launchEnteredBackground && UIApplication.shared.applicationState != .background
+            if foreground {
+                PlanAnalytics.perf("launch_ready", milliseconds: ms, valueBucket: Self.launchBucket(ms))
+            }
+            var fields = ["duration_ms": String(ms), "foreground": String(foreground)]
             if let processMS { fields["process_ms"] = String(processMS) }
             TaptionDiagnosticsLog.record("initial_launch_ready", fields: fields)
         }
@@ -520,6 +524,7 @@ struct AppShellView: View {
     }
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase == .background && isInitialLaunchOverlayVisible { launchEnteredBackground = true }
         // 시작 순간 화면이 비활성이었으면 튜토리얼 판단을 건너뛰었을 수 있다.
         if phase == .active, !isFirstRunTutorialPending, !isInitialLaunchOverlayVisible,
            proAccess.grantsAccess, FirstRunTutorialStore().defersPermissionPrompts {
@@ -583,6 +588,7 @@ struct AppShellView: View {
         // 언어를 바꾸면 `.id`로 화면을 새로 만들어 `.task`가 다시 돈다. 시작 준비는 실행당 한 번이다(REL1128A01 A9).
         guard initialLaunchStartedAt == nil else { return }
         initialLaunchStartedAt = ProcessInfo.processInfo.systemUptime
+        launchEnteredBackground = UIApplication.shared.applicationState == .background
         TaptionDiagnosticsLog.record("initial_launch_started", fields: TaptionPlanDiagnosticsSession.launchContextFields())
         recordLaunchGate("launch_task_started")
         model.beginStartupReadAhead()

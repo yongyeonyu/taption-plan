@@ -43,6 +43,7 @@ enum LedgerMemoFilter: String, CaseIterable, Identifiable {
 
 /// 할 일 판의 탭 줄(HUX1116A04): 고른 탭만 이름을 쓰고, 나머지는 그림과 개수 점.
 struct LedgerMemoTabs: View {
+    var compactTabs = false
     @Binding var filter: LedgerMemoFilter
     let counts: [LedgerMemoFilter: Int]
     let language: MapHomeLanguage
@@ -54,7 +55,7 @@ struct LedgerMemoTabs: View {
                 let isSelected = tab == filter
                 let badge = LedgerMemoFilter.badgeText(counts[tab])
                 Button { withAnimation(.snappy) { filter = tab } } label: {
-                    LedgerMemoTabLabel(tab: tab, title: title, isSelected: isSelected, badge: badge)
+                    LedgerMemoTabLabel(compact: compactTabs, tab: tab, title: title, isSelected: isSelected, badge: badge)
                         .equatable()
                 }
                 .buttonStyle(.plain)
@@ -71,6 +72,7 @@ struct LedgerMemoTabs: View {
 
 /// 선택과 개수가 그대로인 탭은 전환 중에 다시 만들지 않는다.
 private struct LedgerMemoTabLabel: View, Equatable {
+    let compact: Bool
     let tab: LedgerMemoFilter
     let title: String
     let isSelected: Bool
@@ -88,7 +90,7 @@ private struct LedgerMemoTabLabel: View, Equatable {
         .font(.tp(12, .semibold))
         .foregroundStyle(isSelected ? Color.tpInk : Color.tpSecondary)
         .frame(maxWidth: isSelected ? .infinity : nil, minHeight: 30)
-        .padding(.horizontal, isSelected ? 3 : 4)
+        .padding(.horizontal, compact ? 1 : (isSelected ? 3 : 4))
         .background {
             if isSelected { RoundedRectangle(cornerRadius: 9).fill(Color.tpAccent.opacity(0.09)) }
         }
@@ -145,6 +147,7 @@ struct LedgerSheetHost: View {
 
 /// 메모 목록 맨 위: 거르기와 이 달 지출·오늘 지출, 가계부 열기.
 struct LedgerMemoHeader: View {
+    var compactTabs = false
     @Binding var filter: LedgerMemoFilter
     /// 가계부에 이어진 메모 id. 값이 실제로 바뀔 때만 써서 지도 화면을 다시 그리게 한다.
     @Binding var linkedMemoIDs: Set<UUID>
@@ -161,7 +164,7 @@ struct LedgerMemoHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LedgerMemoTabs(filter: $filter, counts: counts.merging([.inbox: inboxCount]) { _, new in new }, language: language)
+            LedgerMemoTabs(compactTabs: compactTabs, filter: $filter, counts: counts.merging([.inbox: inboxCount]) { _, new in new }, language: language)
             if filter == .today || filter == .movement {
                 VStack(alignment: .leading, spacing: 0) {
                     if filter == .today {

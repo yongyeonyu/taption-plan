@@ -78,6 +78,23 @@ final class PostHogDiagnosticsUploaderTests: XCTestCase {
         XCTAssertEqual(PostHogConfig.from(info: ["POSTHOG_API_KEY": "k"])?.host, "us.i.posthog.com")
     }
 
+    func testPausedUploadLeavesLastBatchForExplicitRetry() async {
+        let sent = SentLog()
+        let uploader = PostHogDiagnosticsUploader { _, _ in
+            await sent.add("sent")
+            return .ok
+        }
+        let events = PostHogEvents.rawEvents(exports(600), session: "pause", config: config, distinctID: "anon", now: day).events
+        var job = PostHogDiagnosticsUploader.Job(session: "pause", events: events)
+        let paused = await uploader.run(&job, config: config, permitted: { await sent.ids.count < 2 })
+        guard case .failure(_, sent: 2) = paused else { return XCTFail("마지막 묶음 전 중단 필요") }
+        XCTAssertEqual(job.done.count, 2)
+        let retry = await uploader.run(&job, config: config)
+        XCTAssertEqual(retry, .success(sent: 1))
+        let count = await sent.ids.count
+        XCTAssertEqual(count, events.count)
+    }
+
     func testFailureKeepsTheReasonVerbatimAndRetrySkipsSentEvents() async {
         let events = PostHogEvents.rawEvents(exports(1_200), session: "s4", config: config, distinctID: "anon", now: day).events
         let sentLog = SentLog()

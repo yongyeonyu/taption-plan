@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// 「데이터 보호 › 포스트호그 로그 업로드」의 상태와 흐름(PHG1120A01). 버튼을 누를 때만, 앱이 전면일 때만 보낸다. 자동·백그라운드 전송 없음.
 @MainActor
@@ -21,6 +22,7 @@ final class PostHogUploadModel {
     @ObservationIgnored private var logJob: PostHogDiagnosticsUploader.Job?
     @ObservationIgnored private var rawJob: PostHogDiagnosticsUploader.Job?
     @ObservationIgnored private var rawSummary = ""
+    @ObservationIgnored private var generation = 0
     /// 동의·익명 ID·마지막 결과를 두는 저장소(TDB1213A06).
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -60,18 +62,31 @@ final class PostHogUploadModel {
         defer { isUploading = false }
         logStatus = AppLanguagePreference.text(korean: "준비 중…", english: "Preparing…")
         do {
+            let current = generation
             let watchLog = await model.watchConnectivityService.requestDiagnosticsLog() ?? WatchLaunchReportStore.read()?.report
-            let builder = try TaptionPlanDiagnosticsLogPackageBuilder.applicationSupport()
-            let package = try builder.makePackageText(summary: model.diagnosticsSummary, iphoneLog: TaptionPlanDiagnosticsLogger.shared.combinedLog(), watchLog: watchLog)
+            guard generation == current else { return }
             let session = UUID().uuidString
-            let events = PostHogEvents.logEvents(summary: model.diagnosticsSummary, logText: package.text, session: session, config: config,
-                                                 distinctID: Self.anonymousID(), now: .now)
-            logJob = PostHogDiagnosticsUploader.Job(session: session, events: events)
-            Self.noteLocalFile(package.fileURL.lastPathComponent)
+            let prepared = try await Self.prepareLog(summary: model.diagnosticsSummary, watchLog: watchLog,
+                                                     session: session, config: config, distinctID: Self.anonymousID())
+            guard generation == current else { return }
+            logJob = PostHogDiagnosticsUploader.Job(session: session, events: prepared.events)
+            Self.noteLocalFile(prepared.filename)
             await run(kind: .log, config: config)
         } catch {
             logStatus = AppLanguagePreference.text(korean: "실패 · \(error.localizedDescription)", english: "Failed · \(error.localizedDescription)")
         }
+    }
+
+    /// 로그 읽기·개인정보 가리기·조각 나누기를 화면 갱신과 분리한다.
+    private nonisolated static func prepareLog(summary: [String: String], watchLog: String?, session: String,
+                                               config: PostHogConfig, distinctID: String) async throws
+        -> (events: [PostHogEvent], filename: String) {
+        let builder = try TaptionPlanDiagnosticsLogPackageBuilder.applicationSupport()
+        let package = try builder.makePackageText(summary: summary,
+            iphoneLog: TaptionPlanDiagnosticsLogger.shared.combinedLog(), watchLog: watchLog)
+        let events = PostHogEvents.logEvents(summary: summary, logText: package.text, session: session,
+                                             config: config, distinctID: distinctID, now: .now)
+        return (events, package.fileURL.lastPathComponent)
     }
 
     func retryLog() async {
@@ -88,10 +103,13 @@ final class PostHogUploadModel {
         isUploading = true; canRetryRaw = false
         defer { isUploading = false }
         rawStatus = AppLanguagePreference.text(korean: "준비 중…", english: "Preparing…")
+        let current = generation
         let exports = await model.todaySensorRawExports()
+        guard generation == current else { return }
         let session = UUID().uuidString
         let distinctID = Self.anonymousID()
         let prepared = await Self.prepareRaw(exports, session: session, config: config, distinctID: distinctID)
+        guard generation == current else { return }
         rawJob = PostHogDiagnosticsUploader.Job(session: session, events: prepared.events)
         rawSummary = prepared.summary
         await run(kind: .raw, config: config)
@@ -106,6 +124,7 @@ final class PostHogUploadModel {
 
     /// 「모든 데이터 삭제」가 부른다: 위치 원본 사본(`RawUploads`)·전송 상태 파일·동의·익명 ID·마지막 결과를 지운다.
     func eraseLocalTraces(defaults: UserDefaults = .standard) {
+        generation &+= 1
         if let directory = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
             .appendingPathComponent("TaptionPlan/Diagnostics", isDirectory: true) {
             TaptionDiagnosticsLog.removeItemIfPresent("posthog_raw_uploads_erase", at: directory.appendingPathComponent("RawUploads", isDirectory: true))
@@ -115,7 +134,7 @@ final class PostHogUploadModel {
             self.defaults.removeObject(forKey: key)
             defaults.removeObject(forKey: key)
         }
-        logJob = nil; rawJob = nil
+        logJob = nil; rawJob = nil; rawSummary = ""
         logStatus = ""; rawStatus = ""; canRetryLog = false; canRetryRaw = false
     }
 
@@ -136,22 +155,25 @@ final class PostHogUploadModel {
         let megabytes = String(format: "%.1f", Double(raw.bytes) / 1_048_576)
         let samples = raw.samples.formatted()
         let summary = raw.truncated
-            ? AppLanguagePreference.text(korean: "배치 \(raw.batches) · 표본 \(samples) · \(megabytes)MB(압축 전) · 최근 20,000개만 전송",
-                                         english: "\(raw.batches) batches · \(samples) samples · \(megabytes)MB (uncompressed) · latest 20,000 only")
+            ? AppLanguagePreference.text(korean: "배치 \(raw.batches) · 표본 \(samples) · \(megabytes)MB(압축 전) · 일부 생략(최대 20,000개)",
+                                         english: "\(raw.batches) batches · \(samples) samples · \(megabytes)MB (uncompressed) · some omitted (max 20,000)")
             : AppLanguagePreference.text(korean: "배치 \(raw.batches) · 표본 \(samples) · \(megabytes)MB(압축 전)",
                                          english: "\(raw.batches) batches · \(samples) samples · \(megabytes)MB (uncompressed)")
         return (raw.events, summary)
     }
 
     private func run(kind: Kind, config: PostHogConfig) async {
-        var job = (kind == .log ? logJob : rawJob) ?? PostHogDiagnosticsUploader.Job(session: "", events: [])
+        guard var job = kind == .log ? logJob : rawJob else { return }
+        let current = generation
         let started = Date.now
-        let outcome = await uploader.run(&job, config: config) { done, total in
-            Task { @MainActor in
-                let text = AppLanguagePreference.text(korean: "전송 중 \(done)/\(total)", english: "Sending \(done)/\(total)")
-                if kind == .log { PostHogUploadModel.shared.logStatus = text } else { PostHogUploadModel.shared.rawStatus = text }
-            }
+        let outcome = await uploader.run(&job, config: config, permitted: { @MainActor in
+            self.generation == current && UIApplication.shared.applicationState == .active
+        }) { @MainActor done, total in
+            guard self.generation == current else { return }
+            let text = AppLanguagePreference.text(korean: "전송 중 \(done)/\(total)", english: "Sending \(done)/\(total)")
+            if kind == .log { self.logStatus = text } else { self.rawStatus = text }
         }
+        guard generation == current else { return }
         if kind == .log { logJob = job } else { rawJob = job }
         let seconds = Date.now.timeIntervalSince(started)
         let text: String
@@ -163,7 +185,7 @@ final class PostHogUploadModel {
                 : AppLanguagePreference.text(korean: "전송됨 · \(rawSummary)", english: "Sent · \(rawSummary)")
             if kind == .log { logJob = nil } else { rawJob = nil }
         case let .failure(result, _):
-            text = PostHogUploadText.failure(result)
+            text = "\(job.done.count)/\(job.events.count) · \(PostHogUploadText.failure(result))"
             let retry = !PostHogUploadText.isPermanent(result)
             if kind == .log { canRetryLog = retry } else { canRetryRaw = retry }
         }

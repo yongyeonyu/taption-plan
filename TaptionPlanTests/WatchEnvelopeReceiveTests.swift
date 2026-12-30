@@ -5,6 +5,29 @@ import XCTest
 
 /// 워치가 보낸 봉투 하나를 받을 때 하는 일(받음 여부, 부른 처리기와 순서, 저장, 마지막 연락 시각)을 고정한다.
 final class WatchEnvelopeReceiveTests: XCTestCase {
+    func testOnlyTransientWatchErrorsPauseTheLiveCopy() throws {
+        var gate = WatchLiveDeliveryGate()
+        XCTAssertNil(gate.ticket(reachable: false, now: 1))
+        let ticket = try XCTUnwrap(gate.ticket(reachable: true, now: 1))
+        XCTAssertFalse(gate.failed(NSError(domain: "test", code: 7007), ticket: ticket, now: 1))
+        XCTAssertFalse(gate.failed(WCError(.payloadTooLarge), ticket: ticket, now: 1))
+        XCTAssertNotNil(gate.ticket(reachable: true, now: 2))
+        XCTAssertTrue(gate.failed(WCError(.notReachable), ticket: ticket, now: 3))
+        XCTAssertNil(gate.ticket(reachable: true, now: 17))
+        XCTAssertNotNil(gate.ticket(reachable: true, now: 18))
+        XCTAssertTrue(gate.failed(WCError(.transferTimedOut), ticket: ticket, now: 19))
+        XCTAssertNil(gate.ticket(reachable: true, now: 20))
+        gate.reset()
+        _ = gate.failed(WCError(.notReachable), ticket: ticket, now: 21)
+        XCTAssertNotNil(gate.ticket(reachable: true, now: 21))
+    }
+
+    func testWatchContextFailureDoesNotIncludeDescription() {
+        let error = NSError(domain: "test", code: 7009, userInfo: [NSLocalizedDescriptionKey: "hidden"])
+        XCTAssertEqual(AppleWatchConnectivityService.contextErrorFields(error, bytes: 123),
+                       ["error_domain": "test", "error_code": "7009", "payload_bytes": "123"])
+    }
+
     private final class Trace: @unchecked Sendable {
         private let lock = NSLock()
         private var values: [String] = []

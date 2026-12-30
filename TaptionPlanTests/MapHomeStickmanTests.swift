@@ -5,10 +5,74 @@ import CoreLocation
 import StoreKit
 import StoreKitTest
 import TaptionPlanCore
+import SeasonPackKit
 @testable import TaptionPlan
 
 @MainActor
 final class MapHomeStickmanTests: XCTestCase {
+    func testSeollalAccessoriesMoveWithEachCat() throws {
+        let pack = try XCTUnwrap(SeasonPackSeed.bundledPacks(appBuild: 442).first { $0.id == "seollal" && $0.version == 2 })
+        try checkWardrobe(pack, neckOnRight: false)
+    }
+
+    func testFiveSideCutSeasonPacks() throws {
+#if targetEnvironment(simulator)
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("seed/season")
+        let packs = SeasonPackSeed.packs(in: folder, appBuild: 442)
+        for (id, version) in [("seollal", 3), ("christmas", 3), ("newyear", 5), ("daeboreum", 1), ("blossom", 1)] {
+            let pack = try XCTUnwrap(packs.first { $0.id == id && $0.version == version }, id)
+            try checkWardrobe(pack, neckOnRight: true)
+        }
+#else
+        throw XCTSkip("Mac에 있는 시즌팩 원본 대조")
+#endif
+    }
+
+    private func checkWardrobe(_ pack: SeasonPack, neckOnRight: Bool) throws {
+        let accessory = try XCTUnwrap(pack.manifest.slots?.accessory)
+        var look = HwarangSeasonLook(hat: true)
+        for cat in HwarangCoat.characters {
+            func image(_ slot: String) throws -> CGImage {
+                let asset = try XCTUnwrap(accessory.asset(slot, character: cat))
+                return try XCTUnwrap(SeasonPackImageCache.shared.image(pack: pack, asset: asset))
+            }
+            let right = accessory.wardrobe?[cat]?.neckEdge == "right"
+            XCTAssertEqual(right, neckOnRight)
+            look.wardrobe[cat] = try .init(hat: image("hat"), body: image("body"), neckOnRight: right)
+        }
+        let scenes: [HwarangScene] = [.walkLoop, .runLoop, .work, .groom, .sleep, .meeting]
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let blank = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in }.cgImage)
+        let sheet = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 600), format: format).image { _ in
+            for (row, name) in HwarangCoat.characters.enumerated() {
+                let coat = HwarangCoat.named(name)
+                XCTAssertEqual(coat.wardrobeID, name)
+                guard let garment = look.wardrobe[name] else { return XCTFail(name) }
+                let hat = UIImage(cgImage: garment.hat)
+                var noBody = look, noHat = look
+                noBody.wardrobe[name] = .init(hat: garment.hat, body: blank, neckOnRight: garment.neckOnRight)
+                noHat.wardrobe[name] = .init(hat: blank, body: garment.body, neckOnRight: garment.neckOnRight)
+                for (column, scene) in scenes.enumerated() {
+                    func render(_ outfit: HwarangSeasonLook) -> UIImage {
+                        HwarangDiagnostics.frame(scene: scene, sec: 0.65, side: 200, small: column < 2, hat: hat,
+                                                coat: coat, seasonLook: outfit, facesLeft: column == 1)
+                    }
+                    let dressed = render(look)
+                    let pixels = dressed.pngData()
+                    XCTAssertNotEqual(pixels, render(noBody).pngData(), "\(pack.id) 의상 \(name) \(scene)")
+                    XCTAssertNotEqual(pixels, render(noHat).pngData(), "머리 장식 \(name) \(scene)")
+                    dressed.draw(at: CGPoint(x: column * 200, y: row * 200))
+                }
+            }
+        }
+        let evidence = XCTAttachment(image: sheet)
+        evidence.name = "\(pack.id)-\(pack.version) 고양이 동작별 의상"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+    }
+
     private var testStart = Date()
 
     /// 모자 SVG를 한 번만 비트맵으로 뽑아 두는 캐시(PRF1213A01).

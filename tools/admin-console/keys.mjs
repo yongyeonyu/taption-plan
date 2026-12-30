@@ -37,6 +37,12 @@ const DATA_GO_KR = "공공데이터포털(data.go.kr) › 마이페이지 › �
  * usage.kind: "unavailable"(확인 불가) | "limit"(우리가 정한 한도만 앎). limit 값은 저장소 코드·README에 적힌 것만.
  */
 export const KEY_CATALOG = [
+  { name: "POSTHOG_PROJECT_ID", kind: "reports", where: "mac", provider: "PostHog", group: "제보·로그", optional: true,
+    feature: "Plan 프로젝트 번호(숫자)", missing: "제보와 로그를 조회할 수 없습니다",
+    usage: { kind: "none", reason: "프로젝트 식별 번호", where: "PostHog › Project settings" }, expiryHint: "프로젝트 변경 시 교체" },
+  { name: "POSTHOG_QUERY_API_KEY", kind: "reports", where: "mac", provider: "PostHog", group: "제보·로그", optional: true,
+    feature: "Plan 프로젝트에만 Query Read 권한을 준 조회 키", missing: "제보와 로그를 조회할 수 없습니다",
+    usage: { kind: "unavailable", reason: "목록과 상세를 열 때만 조회합니다", where: "PostHog › Service accounts" }, expiryHint: "만료 전에 재발급해 교체" },
   { name: "ICN_API_KEY", kind: "external", where: "server", provider: "인천국제공항공사(공공데이터포털)", group: "항공편",
     feature: "항공편 조회 — 인천공항 정기 스케줄과 당일 운항현황(지연·탑승구)", missing: "인천 항공편 조회가 503(flight_key_missing)이 되고 앱은 「직접 입력 + 편명으로 검색」으로 넘어갑니다",
     usage: { kind: "limit", limit: `서버 전체 하루 ${perDay("flights")}회(FLIGHT_DAILY_CALLS 기본값, KAC와 함께 셈) · 공급자 개발계정 일 500회`, reason: TODAY_FROM_SERVER, where: DATA_GO_KR }, usageRef: { counter: "flights" },
@@ -174,7 +180,7 @@ export const KEY_CATALOG = [
     usage: { kind: "unavailable", reason: "요금제가 지원하면 동기화 실행 때 읽습니다", where: "Algolia 대시보드 › Settings › API Keys" }, expiryHint: "Algolia 키 화면에서 확인" },
 ];
 
-export const KIND_LABEL = { external: "서버 외부 API", ai: "서버 AI·검색", internal: "서버 내부 시크릿", app: "iOS 앱 키(서버 시크릿 아님)", custom: "직접 추가" };
+export const KIND_LABEL = { reports: "PostHog 제보·로그", external: "서버 외부 API", ai: "서버 AI·검색", internal: "서버 내부 시크릿", app: "iOS 앱 키(서버 시크릿 아님)", custom: "직접 추가" };
 export const USAGE_LABEL = { limit: "한도", unavailable: "확인 불가(콘솔 안내)", none: "관리 불필요" };
 
 const BY_NAME = new Map(KEY_CATALOG.map((entry) => [entry.name, entry]));
@@ -223,6 +229,8 @@ export function checkValue(name, raw, store) {
   if (typeof raw !== "string") return { error: "값은 글자여야 합니다" };
   const value = entry.multiline ? raw.replace(/\r\n/g, "\n").trim() : raw.trim();
   if (!value) return { error: "값이 비어 있습니다(지우려면 「삭제」)" };
+  if (name === "POSTHOG_PROJECT_ID" && !/^[1-9][0-9]{0,14}$/.test(value)) return { error: "Plan 프로젝트 번호를 숫자로 입력하세요" };
+  if (name === "POSTHOG_QUERY_API_KEY" && (/^phc_/.test(value) || value.length < 16)) return { error: "Query Read 권한이 있는 조회 키를 입력하세요" };
   if (value.length > MAX_VALUE) return { error: `값이 너무 깁니다(${MAX_VALUE}자까지)` };
   if (!entry.multiline && /\s/.test(value)) return { error: "키 값에 공백·줄바꿈이 있습니다. 앞뒤 따옴표나 줄바꿈이 섞였는지 확인하세요" };
   // eslint-disable-next-line no-control-regex
@@ -320,6 +328,10 @@ export function publicView(store, { now = new Date(), xcconfigText = null, serve
       view.apply = { how: "Cloudflare 시크릿 — 자동 배포하지 않음(대표 승인 뒤 터미널에서)",
         commands: [cmd.put, cmd.pipe, ...(entry.alsoApp ? [`${entry.name} = <같은 값>   # TaptionPlan/AppSecrets.local.xcconfig, 다시 빌드`] : [])] };
       view.onServer = serverNames ? serverNames.has(entry.name) : null;
+    } else if (entry.kind === "reports") {
+      view.apply = { how: "저장 후 제보·로그 메뉴를 다시 열면 적용됩니다.", commands: [] };
+      view.onServer = null;
+      view.masked = value ? "••••" : "";
     } else if (entry.where === "mac") {
       view.apply = { how: "이 맥 전용 — 크레딧 동기화에만 사용(서버 시크릿·앱에 올리지 않음)", commands: ["node tools/admin-console/credits-sync.mjs"] };
       view.onServer = null;

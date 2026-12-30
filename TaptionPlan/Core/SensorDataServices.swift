@@ -844,15 +844,19 @@ final class AppleSensorDataService {
         return true
     }
 
-    private func flushPendingReadings(generation: Int) async -> Bool {
+    private func flushPendingReadings(generation: Int, fromTimer: Bool = false) async -> Bool {
         guard inFlightReadings.isEmpty else { return true }
-        pendingFlushTask?.cancel()
-        pendingFlushTask = nil
+        // 타이머가 쓰는 중에도 종료·삭제 경로가 이 작업을 기다릴 수 있어야 한다.
+        if !fromTimer {
+            pendingFlushTask?.cancel()
+            pendingFlushTask = nil
+        }
         let readings = pendingReadings
         guard !readings.isEmpty else { return true }
         inFlightReadings = readings
         inFlightGeneration = generation
         let saved = await persist(readings, generation: generation)
+        if fromTimer { pendingFlushTask = nil }
         if inFlightGeneration == generation {
             if saved {
                 pendingReadings.removeFirst(
@@ -889,8 +893,7 @@ final class AppleSensorDataService {
             guard !Task.isCancelled,
                   let self,
                   self.collectionGeneration == generation else { return }
-            self.pendingFlushTask = nil
-            _ = await self.flushPendingReadings(generation: generation)
+            _ = await self.flushPendingReadings(generation: generation, fromTimer: true)
         }
     }
 
@@ -900,7 +903,11 @@ final class AppleSensorDataService {
     ) async -> Bool {
         guard !readings.isEmpty else { return true }
         do {
-            try await appendReadings(readings)
+            // 수집 중단이 이미 시작한 쓰기까지 취소하지 않도록 한다. 삭제는 이 쓰기를 기다린다.
+            try await Task { @MainActor in
+                guard !self.isDataDeletionActive else { throw CancellationError() }
+                try await self.appendReadings(readings)
+            }.value
             guard !isDataDeletionActive else { return false }
             persistedReadingCount += readings.count
             if let latest = readings.map(\.timestamp).max() {

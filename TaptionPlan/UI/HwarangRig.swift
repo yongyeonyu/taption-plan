@@ -734,14 +734,7 @@ struct HwarangPainter {
             for side: CGFloat in [-1, 1] { c.move(to: P(side * 19, 1)); c.addLine(to: P(side * 25, 5)); c.addLine(to: P(side * 19.5, 6)); c.addLine(to: P(side * 24, 11)); c.addLine(to: P(side * 17, 11)) }
             c.strokePath()
         }
-        if let bow = coat.bow { bow_(bow, lineWidth: lineWidth) }
-        if let hatImage {
-            // 모자를 귀 사이 머리 위에 씌운다. 머리와 함께 기울고 돈다.
-            let w = Self.hatWidth, h = w * Self.hatAspect
-            UIGraphicsPushContext(c)
-            hatImage.draw(in: CGRect(x: lerp(0, 3, t) - w / 2, y: -9.5 - h, width: w, height: h))
-            UIGraphicsPopContext()
-        }
+        drawHeadwear(turn: t, lineWidth: lineWidth)
         c.restoreGState()
     }
 
@@ -873,15 +866,15 @@ struct HwarangPainter {
         }
         if raw.tailPuff > 0.05, let tip = tailLine.last { tailBurstLines(around: tip, radius: 6.2 + Self.tailGrowth(1, raw.tailPuff), progress: raw.tailBurst) }
         if let ribbon, !tailLine.isEmpty { drawTailRibbon(ribbon, tail: tailLine, radius: 6.6 + Self.tailGrowth(0.74, raw.tailPuff), sway: raw.tw, phase: raw.tp, along: raw.legUp >= 0.5 ? 0.88 : 0.74) }
-        // 가슴 털
-        if raw.legUp < 0.5 {
+        // 한복 깃 위로 가슴 털이 비치지 않게 한다.
+        if raw.legUp < 0.5, garment == nil {
             fill(0xFFF4E4); c.beginPath(); c.move(to: P(sh.x - 6, sh.y - 2)); quad(sh.x + 2, sh.y - 6, sh.x + 10, sh.y - 2)
             for q in [P(7, 6), P(4, 3), P(2, 9), P(-1, 3), P(-4, 6)] { c.addLine(to: P(sh.x + q.x, sh.y + q.y)) }
             c.closePath(); c.fillPath()
         }
         if raw.legUp >= 0.5 {
             // 다리를 든 그루밍 자세에서 보이는 엉덩이 표시. 작은 X로 귀엽게 그린다.
-            drawRumpMark(at: P(hip.x - 8, hip.y + 9))
+            if garment == nil { drawRumpMark(at: P(hip.x - 8, hip.y + 9)) }
             fill(0xFFB5C4); c.beginPath(); oval(bn.x + 0.6, bn.y + 0.6, 3.4, 2.8)
             let sp = 1 + raw.spread * 0.28
             for d in [P(-3.8, -2.8), P(-0.2, -4.4), P(3.6, -2.6)] { circle(bn.x + 0.6 + d.x * sp, bn.y + d.y * sp, 1.35 + raw.spread * 0.2) }
@@ -1058,12 +1051,14 @@ struct HwarangPainter {
         c.saveGState()
         if facesLeft { c.translateBy(x: 118, y: 0); c.scaleBy(x: -1, y: 1) }
         // 샤워할 때는 장식을 모두 벗어 옷걸이에 건다.
-        let worn = (hatImage, scarf, ribbon)
-        defer { (hatImage, scarf, ribbon) = worn }
+        let worn = (hatImage, scarf, ribbon, seasonLook)
+        defer { (hatImage, scarf, ribbon, seasonLook) = worn }
         if scene == .shower {
             hangAccessories(hat: hatImage, scarf: scarf, ribbon: ribbon)
             hatImage = nil; scarf = nil; ribbon = nil
+            seasonLook?.wardrobe = [:]
         }
+        if garment != nil { scarf = nil }
         if scarf != nil { prepareScarfMotion(scene, sec: sec, beat: st.beat) }
         if showsBackdrop, scene == .stroll { trees(st.progress) }
         if scene == .wheel { wheel(st.progress) }

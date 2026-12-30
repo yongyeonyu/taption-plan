@@ -56,7 +56,8 @@ struct MiniActivityQuestion: Sendable {
     }()
 
     private static let aliases = [
-        "잠": "수면", "잠자기": "수면", "잤": "수면", "잔": "수면", "잤던": "수면", "자고있": "수면",
+        "잠": "수면", "잠자기": "수면", "잤": "수면", "잔": "수면", "잤던": "수면", "자고있": "수면", "잤는": "수면", "잤었": "수면", "잔거": "수면",
+        "이동했": "이동", "이동한": "이동", "활동중이동": "이동",
         "식사했": "식사", "밥먹": "식사", "밥먹었": "식사", "밥먹은": "식사", "밥": "식사",
         "일": "업무", "근무": "업무", "공부": "수업", "학업": "수업", "운전": "자동차", "차량": "자동차",
         "걸었": "걷기", "걸은": "걷기", "걸었을": "걷기", "걸어다닌": "걷기", "산책": "걷기",
@@ -65,24 +66,19 @@ struct MiniActivityQuestion: Sendable {
         "영화": "공연/영화관람", "영상": "영상보기", "친구만난": "친구만남", "집안일": "집안일"
     ]
 
-    private static func takeLimit(_ s: inout String) -> Limit? {
-        guard let match = s.firstMatch(of: #/(?:(\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)시간(반|\d{1,2}분)?|(\d{1,4})분)(이상|이하|미만으로|미만|초과|이?넘(?:게|긴|는|은|도록)|이내|안되게|보다길게|보다짧게|보다짧은)/#) else { return nil }
-        let names = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"]
-        let hour = String(match.1 ?? "")
-        let minutes = match.2 == "반" ? 30 : Int((match.2 ?? "").dropLast()) ?? 0
-        guard minutes < 60 else { return nil }
-        let hours = Int(hour) ?? names.firstIndex(of: hour) ?? 0
-        let total = hours * 60 + minutes + (Int(match.3 ?? "") ?? 0)
-        s.removeSubrange(match.range)
-        return Limit(seconds: total * 60, comparison: String(match.4))
-    }
-
     /// 날짜와 시각은 별개다. 예를 들어 '지난주 평일 오후'는 날짜마다 오후 구간만 잘라 낸다.
     struct Window: Sendable {
         var weekdays: Set<Int>?
         var hours: Range<Int>?
-        var label = ""
+        private var weekdayLabel = ""
+        private var hourLabel = ""
+        var label: String { [weekdayLabel, hourLabel].filter { !$0.isEmpty }.joined(separator: " ") }
         var restricted: Bool { weekdays != nil || hours != nil }
+
+        mutating func inheritMissingFilters(from prior: Self) {
+            if weekdays == nil { weekdays = prior.weekdays; weekdayLabel = prior.weekdayLabel }
+            if hours == nil { hours = prior.hours; hourLabel = prior.hourLabel }
+        }
 
         static func take(_ text: inout String) -> Self {
             var window = Self()
@@ -91,7 +87,7 @@ struct MiniActivityQuestion: Sendable {
                 if word == "주말" { window.weekdays = [1, 7] }
                 else if word == "평일" { window.weekdays = [2, 3, 4, 5, 6] }
                 else if let index = names.firstIndex(of: word) { window.weekdays = [index + 1] }
-                window.label = word
+                window.weekdayLabel = word
                 remove(word, from: &text)
                 break
             }
@@ -104,7 +100,7 @@ struct MiniActivityQuestion: Sendable {
                 }
                 guard let start = hour(clock.2, clock.1), let end = hour(clock.4, clock.3 ?? clock.1), start < end else { return window }
                 window.hours = start..<end
-                window.label += (window.label.isEmpty ? "" : " ") + "\(start)–\(end)시"
+                window.hourLabel = "\(start)–\(end)시"
                 text.removeSubrange(clock.range)
                 return window
             }
@@ -112,7 +108,7 @@ struct MiniActivityQuestion: Sendable {
                          ("점심", 11..<15), ("저녁", 17..<22), ("밤", 21..<24)]
             for (word, hours) in parts where text.contains(word) {
                 window.hours = hours
-                window.label += (window.label.isEmpty ? "" : " ") + "\(word) \(hours.lowerBound)–\(hours.upperBound)시"
+                window.hourLabel = "\(word) \(hours.lowerBound)–\(hours.upperBound)시"
                 remove(word, from: &text)
                 break
             }
@@ -140,7 +136,7 @@ struct MiniActivityQuestion: Sendable {
     }
     var window = Window()
 
-    private struct Period {
+    struct Period {
         var relative: Query.Relative?
         var from: String?
         var to: String?
@@ -154,7 +150,7 @@ struct MiniActivityQuestion: Sendable {
                 text.removeFirst(pair.0.count)
                 return
             }
-            if let recent = text.prefixMatch(of: #/^(?:최근|지난)([1-9][0-9]{0,2})(일|주)(?:동안|간|에)?/#) {
+            if let recent = text.prefixMatch(of: #/^(?:최근|지난)([1-9][0-9]{0,2})(일|주)(?:동안|간|에는|에|은|는)?/#) {
                 let count = (Int(recent.1) ?? 0) * (recent.2 == "주" ? 7 : 1)
                 guard let start = calendar.date(byAdding: .day, value: 1-count, to: now) else { return nil }
                 if count == 7 { relative = .last7d }
@@ -165,7 +161,13 @@ struct MiniActivityQuestion: Sendable {
             }
             relative = MiniRecordQuestion.takePeriod(&text)
             if relative != nil { return }
-            if text.hasPrefix("그제") || text.hasPrefix("그저께") {
+            if let ago = text.prefixMatch(of: #/^([1-9][0-9]{0,2}|[일이삼사오육칠팔구십백]{1,5})일전/#),
+               let count = SpokenRecordQuestion.integer(ago.1), count <= 999 {
+                guard let date = calendar.date(byAdding: .day, value: -count, to: now) else { return nil }
+                from = Engine.dayText(date, calendar)
+                to = from
+                text.removeFirst(ago.0.count)
+            } else if text.hasPrefix("그제") || text.hasPrefix("그저께") {
                 text.removeFirst(text.hasPrefix("그제") ? 2 : 3)
                 guard let date = calendar.date(byAdding: .day, value: -2, to: now) else { return nil }
                 from = Engine.dayText(date, calendar)
@@ -207,7 +209,7 @@ struct MiniActivityQuestion: Sendable {
     }
 
     private static let questionWords = [
-        "하루에", "하루동안", "한번에", "한끼에", "연속으로", "연속", "하루평균", "평균",
+        "하루합계", "하루에", "하루동안", "한번에", "한끼에", "연속으로", "연속", "하루평균", "평균",
         "가장오래", "제일오래", "가장긴", "가장짧은", "최대인", "최소인", "몇시부터몇시까지",
         "몇시간동안", "몇시간이나", "몇시간정도", "몇시간", "몇시에", "몇시", "몇분동안", "몇분이나", "몇분", "얼마동안", "얼마나",
         "어느날", "언제부터언제까지", "언제", "시간대", "시각", "시간을", "시간이", "시간", "총합", "합계", "총", "동안"
@@ -246,21 +248,22 @@ struct MiniActivityQuestion: Sendable {
             s = front + s
         }
         guard var period = Period(&s, now: now, calendar: calendar) else { return nil }
-        if s.hasPrefix("내가") { s.removeFirst(2) }
-        var window = Window.take(&s)
-        let limit = takeLimit(&s)
-        if window.hours != nil {
-            for suffix in ["를먹은", "을먹은", "먹은", "먹었어", "먹었지"] where s.hasPrefix(suffix) {
-                s = "밥" + s.drop(while: { $0 == "를" || $0 == "을" })
+        if period.specified {
+            for suffix in ["중에서", "중에", "중"] where s.hasPrefix(suffix) {
+                s.removeFirst(suffix.count)
                 break
             }
         }
+        if s.hasPrefix("내가") { s.removeFirst(2) }
+        var window = Window.take(&s)
+        let limit = SpokenRecordQuestion.takeDuration(&s)
         let continuous = ["한번에", "한끼에", "연속"].contains(where: s.contains)
+        let daily = ["하루합계", "하루에", "하루동안", "총합", "합계"].contains(where: s.contains)
         let when = s.contains(#/몇시(?!간)/#) || ["언제", "어느날", "날짜", "시간대", "시각"].contains(where: s.contains)
         let duration = ["몇시간", "몇분", "얼마나", "시간", "얼마동안"].contains(where: s.contains)
         let days = when || s.contains("날") || limit != nil
         guard days || duration || prior != nil else { return nil }
-        if s == "얼마나걸었어" || LiveMovementIntent.parse(text) != nil { return nil }
+        if s == "얼마나걸었어" { return nil }
         let aggregation: Query.Aggregation
         if s.contains("평균") { aggregation = .avg }
         else if s.contains("가장긴") || s.contains("가장오래") || s.contains("제일오래") || s.contains("최대") { aggregation = .max }
@@ -269,15 +272,18 @@ struct MiniActivityQuestion: Sendable {
 
         // 기간과 조건을 먼저 분리하고 남은 말이 한 활동과 정확히 일치할 때만 조회한다.
         for word in questionWords where s.contains(word) { s = s.replacingOccurrences(of: word, with: "") }
-        if let end = s.firstMatch(of: #/(?:알려주세요|보여주세요|알려줄래|보여줄래|좀알려줘|좀보여줘|알려줘|보여줘|찾아줘|확인해줘|조회해줘|확인해봐|있었어|있어|뭐야|얼마야|이었어|이야|였어|인가요|인지|는지|나요|어요|야|지|니|어|냐|더라|줘)$/#) {
+        if let end = s.firstMatch(of: #/(?:알려주세요|보여주세요|알려줄래|보여줄래|좀알려줘|좀보여줘|알려줘|보여줘|찾아줘|확인해줘|조회해줘|확인해봐|있었어|있어|뭐야|얼마야|얼마지|얼마였어|얼마인가요|얼마예요|이었어|이야|였어|인가요|인지|는지|나요|어요|야|지|니|어|냐|더라|줘)$/#) {
             s.removeSubrange(end.range)
         }
         if let ending = s.firstMatch(of: #/(?:날짜|날)(?:들)?(?:은|이|을|에|도|만)?(?:며칠|몇일)?$/#) { s.removeSubrange(ending.range) }
         if limit != nil, s.hasSuffix("인") { s.removeLast() }
+        if s.hasSuffix("잤는지") { s.removeLast(2) }
         if s.hasSuffix("했는지") { s.removeLast(3) }
+        // ‘점심을 언제 먹었어’에서 시간대와 질문어를 걷어낸 뒤 남은 동사만 식사로 읽는다.
+        if window.hours != nil, s.wholeMatch(of: #/[을를]?먹(?:은|었)/#) != nil { s = "식사" }
         let subject: Subject
         let follows = s.isEmpty || ["은", "는", "만", "했", "한"].contains(s)
-        if follows, let prior, days || duration || window.restricted || period.specified || continuous {
+        if follows, let prior, days || duration || window.restricted || period.specified || continuous || daily {
             subject = prior.subject
         } else if let known = resolve(s, custom: named) {
             guard days || duration || text.hasSuffix("은") || text.hasSuffix("는") else { return nil }
@@ -289,7 +295,7 @@ struct MiniActivityQuestion: Sendable {
             period.relative = previous.relative
             period.from = previous.from
             period.to = previous.to
-            if !window.restricted, let prior { window = prior.window }
+            if let prior { window.inheritMissingFilters(from: prior.window) }
         }
         let sleep = subject.category == "sleep"
         let category = sleep || subject.category == "movement" ? nil : subject.category
@@ -299,8 +305,9 @@ struct MiniActivityQuestion: Sendable {
                           from: period.from, to: period.to,
                           relative: period.from == nil ? period.relative ?? (days || window.weekdays != nil ? .all : .today) : nil,
                           keyword: subject.behavior, categoryID: category)
+        let keepSession = !daily && (preserve || (inherits && limit != nil)) && prior?.continuous == true
         let activity = Self(subject: subject, limit: preserve ? prior?.limit : limit,
-                            continuous: continuous || (preserve && prior?.continuous == true), window: window)
+                            continuous: continuous || keepSession, window: window)
         return MiniChatLookup(query: query, activity: activity)
     }
 }
@@ -323,12 +330,17 @@ extension MiniActivityQuestion {
 
     /// 반열린 구간을 합친 뒤 현지 자정에서 나눈다. 한 번에 한 활동은 시작일에 귀속한다.
     private func intervals(_ sources: Engine.Sources, start: Date?, end: Date, now: Date, calendar: Calendar) -> [Date: [TimeSpan]] {
+        // 시작일을 묻는 연속 활동은 날짜 경계에서 먼저 자르면 전날 밤의 뒷부분이 별도 활동으로 바뀐다.
+        let byStartDay = continuous && window.hours == nil
+        let cutoff = byStartDay ? now : end
         var spans: [TimeSpan] = []
         func append(_ span: TimeSpan) {
-            let a = max(start ?? span.start, span.start), b = min(span.end, end)
+            if let start, span.end < start { return }
+            let a = byStartDay ? span.start : max(start ?? span.start, span.start)
+            let b = min(span.end, cutoff)
             if a < b { spans.append(TimeSpan(start: a, end: b)) }
         }
-        for record in sources.actuals where record.startedAt < end && (record.endedAt ?? now) > (start ?? .distantPast) {
+        for record in sources.actuals where record.startedAt < cutoff && (record.endedAt ?? now) >= (start ?? .distantPast) {
             if matches(record) { append(record.span(asOf: now)) }
         }
         for segment in sources.travel where subject.category == "movement" || subject.behavior != nil {
@@ -345,8 +357,10 @@ extension MiniActivityQuestion {
                 span.end = max(span.end, spans[index].end)
                 index += 1
             }
+            if span.start >= end { break }
+            if let start, span.start < start { continue }
             while span.start < span.end, let day = calendar.dateInterval(of: .day, for: span.start) {
-                let stop = continuous && window.hours == nil ? span.end : min(span.end, day.end)
+                let stop = byStartDay ? span.end : min(span.end, day.end)
                 let part = TimeSpan(start: span.start, end: stop)
                 if let clipped = window.clip(part, day: day, calendar: calendar),
                    !continuous || limit?.matches(clipped.duration) != false {
@@ -392,10 +406,18 @@ extension MiniActivityQuestion {
             var spans = groups[day] ?? []
             if continuous { spans = spans.first { $0.duration == seconds }.map { [$0] } ?? [] }
             else if abs(spans.reduce(0) { $0 + $1.duration } - seconds) >= 1 { spans = [] }
+            let dayEnd = calendar.dateInterval(of: .day, for: day)?.end
             let times = spans.prefix(6).map { span in
                 let start = Engine.timeText(span.start, calendar)
-                let stop = calendar.isDate(span.end, inSameDayAs: day) ? Engine.timeText(span.end, calendar)
-                    : (span.end == calendar.dateInterval(of: .day, for: day)?.end ? "24:00" : Engine.dayText(span.end, calendar) + " " + Engine.timeText(span.end, calendar))
+                // 시간표와 같이 종료 분을 올려 표시한다. 합계와 조건 판정에는 원본 초를 쓴다.
+                var end = span.end
+                if let minute = calendar.dateInterval(of: .minute, for: end), minute.start < end {
+                    end = min(minute.end, now)
+                }
+                let stop: String
+                if end == dayEnd { stop = "24:00" }
+                else if calendar.isDate(end, inSameDayAs: day) { stop = Engine.timeText(end, calendar) }
+                else { stop = Engine.dayText(end, calendar) + " " + Engine.timeText(end, calendar) }
                 return start + "–" + stop
             }
             let clock = times.joined(separator: ", ") + (spans.count > times.count ? " …" : "")

@@ -2,6 +2,28 @@ import Foundation
 import TaptionPlanCore
 import WatchConnectivity
 
+/// 배경 경로에 먼저 맡긴 메시지만 적용한다. 재연결 전에 보낸 응답은 새 세션을 막지 않는다.
+struct WatchLiveDeliveryGate {
+    private(set) var generation: UInt = 0
+    private var retryAt: TimeInterval = 0
+
+    func ticket(reachable: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> UInt? {
+        reachable && now >= retryAt ? generation : nil
+    }
+
+    mutating func failed(_ error: Error, ticket: UInt, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard let failure = error as? WCError,
+              failure.code == .notReachable || failure.code == .transferTimedOut else { return false }
+        if ticket == generation { retryAt = now + 15 }
+        return true
+    }
+
+    mutating func reset() {
+        generation &+= 1
+        retryAt = 0
+    }
+}
+
 final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @unchecked Sendable {
     let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
@@ -12,6 +34,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
     private let lastContactDefaultsKey = "TaptionPlan.lastWatchDataAt.v2"
     private let watchAppVersionDefaultsKey = "TaptionPlan.watchAppVersion"
     private let lock = NSLock()
+    private var liveDelivery = WatchLiveDeliveryGate()
     private var lastAutomaticSyncUptime: TimeInterval?
     private var latestPayloadData: Data?
     private var commandHandler: (@Sendable (TaptionWatchCommand) -> Void)?
@@ -113,21 +136,32 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             TaptionWatchEnvelope.ambientAcknowledgementKey: id,
         ]
         session.transferUserInfo(envelope)
-        if session.isReachable {
-            session.sendMessage(envelope, replyHandler: nil, errorHandler: { error in
-                TaptionDiagnosticsLog.record(
-                    "watch_ambient_live_ack_failed",
-                    level: .notice,
-                    fields: ["code": String((error as NSError).code)]
-                )
-            })
-        }
+        sendLiveCopy(envelope, session: session, event: "watch_ambient_live_ack_failed")
     }
 
-    func update(payload: TaptionWatchPayload) throws {
+    @discardableResult
+    private func sendLiveCopy(_ message: [String: Any], session: WCSession, event: String,
+                              requestID: String? = nil) -> Bool {
+        let reachable = session.isReachable
+        guard let ticket = lock.withLock({ liveDelivery.ticket(reachable: reachable) }) else { return false }
+        session.sendMessage(message, replyHandler: nil) { [weak self] error in
+            guard let self else { return }
+            let transient = self.lock.withLock { self.liveDelivery.failed(error, ticket: ticket) }
+            let failure = error as NSError
+            var fields = ["error_code": String(failure.code), "error_domain": failure.domain,
+                          "transport": "sendMessage"]
+            if let requestID { fields["request_id"] = requestID }
+            TaptionDiagnosticsLog.record(event, level: transient ? .notice : .error, fields: fields)
+            if let requestID { self.dataSyncLiveFailureHandler?(requestID) }
+        }
+        return true
+    }
+
+    @discardableResult
+    func update(payload: TaptionWatchPayload) throws -> Bool {
         let data = try encoder.encode(payload)
         storeLatestPayload(data)
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported() else { return false }
         let message: [String: Any] = [TaptionWatchEnvelope.payloadKey: data]
         let session = WCSession.default
         let state = connectionState(for: session)
@@ -135,28 +169,15 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
               state == .noRecentData
                 || state == .background
                 || state == .reachable else {
-            return
+            return false
         }
         try session.updateApplicationContext(message)
         TaptionDiagnosticsLog.record(
-            "watch_payload_delivered",
+            "watch_payload_context_updated",
             fields: ["reachable": String(session.isReachable)]
         )
-        if session.isReachable {
-            session.sendMessage(
-                message,
-                replyHandler: nil,
-                errorHandler: { error in
-                    TaptionDiagnosticsLog.record(
-                        "watch_payload_message_failed",
-                        level: .error,
-                        fields: TaptionDiagnosticError.compactFields(
-                            for: error
-                        )
-                    )
-                }
-            )
-        }
+        sendLiveCopy(message, session: session, event: "watch_payload_message_failed")
+        return true
     }
 
     @discardableResult
@@ -216,6 +237,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         ]
         session.transferUserInfo(envelope)
         let reachable = session.isReachable
+        let sentLive = sendLiveCopy(envelope, session: session, event: "watch_data_sync_message_failed", requestID: requestID)
         logger.record(
             "watch_data_sync_requested",
             fields: [
@@ -224,28 +246,11 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
                 "paired": String(session.isPaired),
                 "reliable_transport": "transferUserInfo",
                 "reachable": String(reachable),
-                "live_transport": reachable ? "sendMessage" : "none",
+                "live_transport": sentLive ? "sendMessage" : "none",
                 "watch_app_installed": String(session.isWatchAppInstalled),
             ]
         )
-        if reachable {
-            session.sendMessage(
-                envelope,
-                replyHandler: nil,
-                errorHandler: { error in
-                    logger.record(
-                        "watch_data_sync_message_failed",
-                        level: .error,
-                        fields: TaptionDiagnosticError.compactFields(
-                            for: error
-                        ).merging([
-                            "request_id": requestID,
-                        ]) { _, new in new }
-                    )
-                    self.dataSyncLiveFailureHandler?(requestID)
-                }
-            )
-        }
+        if !sentLive { dataSyncLiveFailureHandler?(requestID) }
         return true
     }
 
@@ -333,6 +338,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
     func clearLocalState() {
         lock.lock()
         latestPayloadData = nil
+        liveDelivery.reset()
         lastAutomaticSyncUptime = nil
         lock.unlock()
         commandDefaults.removeObject(forKey: commandDefaultsKey)
@@ -434,6 +440,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
         )
         statusHandler?(connectionState(for: session))
         if activationState == .activated {
+            lock.withLock { liveDelivery.reset() }
             publishLatestPayload()
             requestWatchDataSyncIfDue()
         }
@@ -449,6 +456,7 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        if session.isReachable { lock.withLock { liveDelivery.reset() } }
         statusHandler?(connectionState(for: session))
         if session.isReachable {
             publishLatestPayload()
@@ -826,18 +834,24 @@ final class AppleWatchConnectivityService: NSObject, WCSessionDelegate, @uncheck
             return
         }
         let message: [String: Any] = [TaptionWatchEnvelope.payloadKey: data]
-        try? session.updateApplicationContext(message)
-        TaptionDiagnosticsLog.record(
-            "watch_payload_republished",
-            fields: ["reachable": String(session.isReachable)]
-        )
-        if session.isReachable {
-            session.sendMessage(
-                message,
-                replyHandler: nil,
-                errorHandler: nil
+        do {
+            try session.updateApplicationContext(message)
+            TaptionDiagnosticsLog.record(
+                "watch_payload_republished",
+                fields: ["reachable": String(session.isReachable)]
             )
+        } catch {
+            TaptionDiagnosticsLog.record("watch_payload_republish_failed", level: .error,
+                fields: Self.contextErrorFields(error, bytes: data.count))
         }
+        sendLiveCopy(message, session: session, event: "watch_payload_message_failed")
+    }
+
+    static func contextErrorFields(_ error: Error, bytes: Int? = nil) -> [String: String] {
+        let failure = error as NSError
+        var fields = ["error_code": String(failure.code), "error_domain": failure.domain]
+        if let bytes { fields["payload_bytes"] = String(bytes) }
+        return fields
     }
 
     private func storeLatestPayload(_ data: Data) {

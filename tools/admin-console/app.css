@@ -87,6 +87,19 @@ dialog::backdrop { background: rgb(0 0 0 / .35); }
 #packs h2, #tripPacks h2 { margin: 0; font-size: 25px; letter-spacing: -.7px; }
 #packOut, #cityResult { scroll-margin-top: 128px; font: inherit; margin: 12px 0; word-break: keep-all; overflow-wrap: anywhere; }
 #packHint, #cityHint { margin: 5px 0 20px; font-size: 14px; }
+#packProgress, #packOut { scroll-margin-top: 130px; }
+#packList[inert] button, #reloadPacks[inert], #publishPack[inert] { opacity: .45; }
+#packProgress { padding: 0 0 16px; font-size: 14px; }
+#packElapsed { font-variant-numeric: tabular-nums; }
+#packBar { display: flex; gap: 4px; margin: 10px 0 8px; }
+#packBar span { flex: 1; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
+#packBar .done { background: var(--accent); }
+#packBar .running { background: color-mix(in srgb, var(--accent) 25%, var(--line)); }
+#packBar .running::before { content: ""; display: block; width: 45%; height: 100%; border-radius: inherit; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  #packBar .running::before { animation: packSweep 1.6s ease-in-out infinite alternate; }
+  @keyframes packSweep { to { transform: translateX(122%); } }
+}
 #packs .meta, #previewData, .card-body summary { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 #previewData, #publishCities { margin-bottom: 12px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; margin-top: 8px; }
@@ -210,3 +223,33 @@ ul.plain li.soon b { color: var(--warn); }
 details.box { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 12px; }
 details.box > summary { cursor: pointer; font-weight: 600; }
 form.grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 10px 0; }
+
+/* 팩 전환과 제보 목록 */
+#moreTabs hr { border: 0; border-top: 1px solid var(--line); margin: 5px 10px; }
+#packTabs { display: inline-flex; gap: 3px; margin: 12px 0 -4px; padding: 3px; background: var(--line); border-radius: 10px; }
+#packTabs .tab { padding: 7px 17px; border: 0; background: transparent; font-weight: 600; color: var(--muted); }
+#packTabs .tab.on { background: var(--card); color: var(--ink); }
+#reports h2 { font-size: 20px; margin: 12px 0 4px; }
+#reportControls select { width: auto; min-width: 0; }
+#reportStatus { font-size: 13px; }
+.report-setup { border-top: 1px solid var(--line); padding: 36px 0 20px; text-align: center; }
+.report-setup p { margin: 8px auto 20px; color: var(--muted); }
+.report-row { border-top: 1px solid var(--line); }
+.report-row summary { display: grid; grid-template-columns: 118px minmax(0,1fr) auto auto 16px; gap: 16px; align-items: center; padding: 17px 2px; font-size: 14px; overflow-wrap: anywhere; }
+.report-row summary::-webkit-details-marker { display: none; }
+.report-row summary::after { content: "+"; font-size: 18px; text-align: center; }
+.report-row[open] summary::after { content: "−"; }
+.report-row time, .report-row small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.report-row[open] strong, .report-row summary:hover strong { color: var(--accent); }
+.report-body { margin-bottom: 16px; overflow-wrap: anywhere; }
+.report-body dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin: 0; }
+.report-body dt { color: var(--muted); }
+.report-body dd { margin: 0; }
+.report-body pre { max-height: 48vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.report-body pre, .report-body dl { background: var(--bg); color: var(--ink); border-radius: 8px; padding: 14px; font-size: 13px; }
+@media (max-width: 680px) {
+  .report-row summary { grid-template-columns: minmax(0,1fr) auto 16px; gap: 5px 10px; }
+  .report-row summary span { grid-row: 2; word-break: keep-all; }
+  .report-row summary small { grid-row: 2; text-align: right; }
+  .report-row summary::after { grid-column: 3; grid-row: 1 / 3; }
+}

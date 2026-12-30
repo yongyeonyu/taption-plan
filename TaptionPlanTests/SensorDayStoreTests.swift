@@ -769,6 +769,32 @@ final class SensorDayStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testStoppingCollectionFinishesTheInFlightAppendOnce() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let archive = try SensorReadingArchive(fileURL: directory.appendingPathComponent("readings.jsonl"))
+        let stream = SensorStreamProbe()
+        let probe = SensorAppendProbe()
+        let service = AppleSensorDataService(
+            archive: archive, streamFactory: { _ in stream.makeStream() },
+            appendReadings: { readings in
+                _ = probe.recordAttempt()
+                try await Task.sleep(for: .milliseconds(150))
+                try await archive.append(readings)
+            }
+        )
+        let reading = makeReading(.now)
+        service.startCollection()
+        stream.yield(reading)
+        for _ in 0..<300 where probe.attempts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        await service.stopCollectionAndWait()
+        XCTAssertEqual(probe.attempts, 1)
+        XCTAssertNil(service.lastPersistenceErrorDescription)
+        let restored = try await archive.allReadings()
+        XCTAssertEqual(restored.map(\.id), [reading.id])
+    }
+
+    @MainActor
     func testSensorBatchFailureRetriesWithoutDroppingReadings() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("sensor-retry-\(UUID().uuidString)")

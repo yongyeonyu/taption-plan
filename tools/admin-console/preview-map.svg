@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="480" viewBox="0 0 360 480">
+  <defs>
+    <pattern id="blocks" width="106" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+      <rect width="106" height="82" fill="#f3eee1"/>
+      <path d="M0 1H106M1 0V82M59 0V82M0 48H59" fill="none" stroke="#fff" stroke-width="5"/>
+      <path fill="#e6dfd0" d="M9 10H32V20H24V40H9ZM37 10H51V29H37ZM9 55H46V73H9ZM69 10H97V62H85V49H69Z"/>
+    </pattern>
+    <path id="roads" d="M-24 100L172 153L395 83M-15 396L196 321Q221 309 268 344L390 443M109 -30L172 153L176 257Q179 288 196 321L282 516M-18 244L412 201"/>
+    <g id="tree"><path d="M0 0V-7" stroke="#95af83" stroke-width="2"/><circle cy="-8" r="5" fill="#92b586"/></g>
+  </defs>
+  <rect width="360" height="480" fill="url(#blocks)"/>
+  <path d="M-20 295Q56 341 115 291T247 227T400 160" fill="none" stroke="#cae2c1" stroke-width="66"/>
+  <path d="M-20 295Q56 341 115 291T247 227T400 160" fill="none" stroke="#a3d8ec" stroke-width="37"/>
+  <path d="M187 0L193 59L262 116L360 76V0M-5 430L63 403L152 480H-5Z" fill="#d3e5bf"/>
+  <path d="M20 359L53 461M263 53L385 359M-14 380L169 324L295 501" stroke="#fffdf7" stroke-width="7" fill="none"/>
+  <use href="#roads" fill="none" stroke="#d9d2bb" stroke-width="14" stroke-linejoin="round"/>
+  <use href="#roads" fill="none" stroke="#fffefa" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M-30 80L45 259L86 360L245 522" stroke="#eed08e" stroke-width="12" fill="none"/>
+  <path d="M-30 80L45 259L86 360L245 522" stroke="#ffe9bc" stroke-width="8" fill="none"/>
+  <g><use href="#tree" x="247" y="78"/><use href="#tree" x="264" y="88"/><use href="#tree" x="303" y="71"/>
+    <use href="#tree" x="28" y="460"/><use href="#tree" x="40" y="447"/><use href="#tree" x="91" y="462"/></g>
+  <path d="M100 240L145 233L183 332L214 350" fill="none" stroke="#bc6a55" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>
+</svg>

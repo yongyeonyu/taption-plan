@@ -279,6 +279,55 @@ final class PaymentAlertSourcesTests: XCTestCase {
         XCTAssertTrue(PaymentAlertSources.allows("처음 보는 앱", income: true, defaults: defaults))
     }
 
+    func testExpandedShortcutKeepsEverySourceAfterTheFirstForty() {
+        for index in 1...94 {
+            let app = "시험금융\(index)"
+            let notice = PaymentAlertSources.split("[앱: \(app)] 결제 완료 3,000원 예시상점")
+            XCTAssertEqual(notice.source, app)
+            XCTAssertEqual(notice.body, "결제 완료 3,000원 예시상점")
+            PaymentAlertSources.seen(notice.source, defaults: defaults)
+        }
+        let saved = PaymentAlertSources.all(defaults)
+        XCTAssertEqual(saved.map(\.name), (1...94).map { "시험금융\($0)" })
+        XCTAssertFalse(saved.contains(where: \.reviewsWithAI))
+    }
+
+    func testManyFinancialAppsPreserveChosenSettings() throws {
+        typealias Sources = PaymentAlertSources
+        let pinned: [Sources.Source] = [
+            .init(name: Sources.smsName, lastSeen: .distantPast),
+            .init(name: "가상은행", expense: false, lastSeen: .distantPast),
+            .init(name: "가상카드", income: false, lastSeen: .distantPast),
+            .init(name: "예시은행", lastSeen: .distantPast, aiAnalysis: false),
+            .init(name: "예시카드", lastSeen: .distantPast, aiAnalysis: true)
+        ]
+        let other = (pinned.count..<Sources.limit).map {
+            Sources.Source(name: "시험\($0)", lastSeen: Date(timeIntervalSince1970: Double($0)))
+        }
+        defaults.set(try JSONEncoder().encode(pinned + other), forKey: Sources.key)
+        Sources.seen("새은행", defaults: defaults)
+        Sources.seen("새은행", defaults: defaults)
+        let saved = Sources.all(defaults)
+        XCTAssertEqual(Sources.sharedLimit, 40)
+        XCTAssertGreaterThanOrEqual(saved.count, 100)
+        XCTAssertEqual(saved.count, Sources.limit)
+        XCTAssertEqual(Array(saved.prefix(pinned.count)), pinned)
+        XCTAssertFalse(saved.contains { $0.name == other.first?.name })
+        XCTAssertFalse(Sources.allows("가상카드", income: true, defaults: defaults))
+        XCTAssertFalse(Sources.allows("가상은행", income: false, defaults: defaults))
+        XCTAssertEqual(saved.filter { $0.name == "새은행" }.count, 1)
+        XCTAssertFalse(Sources.allowsAIReview("새은행", defaults: defaults))
+    }
+
+    func testFullListOfCustomSettingsIsPreserved() throws {
+        let list = (0..<PaymentAlertSources.limit).map {
+            PaymentAlertSources.Source(name: "시험\($0)", expense: false, lastSeen: .distantPast)
+        }
+        defaults.set(try JSONEncoder().encode(list), forKey: PaymentAlertSources.key)
+        PaymentAlertSources.seen("새은행", defaults: defaults)
+        XCTAssertEqual(PaymentAlertSources.all(defaults), list)
+    }
+
     func testTurnedOffKindIsNotAllowed() {
         PaymentAlertSources.seen("토스", defaults: defaults)
         var source = PaymentAlertSources.all(defaults)[0]

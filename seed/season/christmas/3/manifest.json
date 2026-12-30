@@ -1,0 +1,744 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "christmas",
+  "version": 3,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "christmas",
+    "kind": "holiday",
+    "announcementId": "christmas-2026",
+    "title": {
+      "ko": "크리스마스",
+      "en": "Christmas"
+    },
+    "windows": [
+      {
+        "from": {
+          "month": 12,
+          "day": 19
+        },
+        "to": {
+          "month": 12,
+          "day": 30
+        },
+        "fromTime": "00:00",
+        "toTime": "23:59"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "house.tree",
+      "path": "house-tree.png",
+      "sha256": "37167e5f95d73b58cba000ce34ad1487536dbd0686cec18d1b3c78d9806830c2",
+      "bytes": 124853,
+      "kind": "image"
+    },
+    {
+      "id": "house.tree.lit",
+      "path": "house-tree-lit.png",
+      "sha256": "27a991a3b01217a947c9404719d649745c901977d573e0e36404103b1dd2604c",
+      "bytes": 124038,
+      "kind": "image"
+    },
+    {
+      "id": "house.tree.star",
+      "path": "house-tree-star.png",
+      "sha256": "7a804df1074cbdc3001409cdc225391f81bfc50560e82ac9d7708cca08a2b98a",
+      "bytes": 25321,
+      "kind": "image"
+    },
+    {
+      "id": "icon.bell",
+      "path": "icon-bell.png",
+      "sha256": "fab4b32803970372e795cae83b1cc7d0ed8776791a309af338d11c0336766738",
+      "bytes": 5621,
+      "kind": "image"
+    },
+    {
+      "id": "actor.santa",
+      "path": "actor-santa.png",
+      "sha256": "34f2f200095275e5c73442ebcfb95788efa01cdbc31f081cac8ed335c81b708f",
+      "bytes": 131998,
+      "kind": "image"
+    },
+    {
+      "id": "gift.a",
+      "path": "gift-a.png",
+      "sha256": "f3715a4da4608e6030b7924db7af5c70fdd453cb8157d775fc6755e5e46f1e17",
+      "bytes": 6268,
+      "kind": "image"
+    },
+    {
+      "id": "gift.b",
+      "path": "gift-b.png",
+      "sha256": "d3301fa3a498d6d57b3a4d37cc7b99c4e10bfc64307753f8b15f13cbb6be70f4",
+      "bytes": 6267,
+      "kind": "image"
+    },
+    {
+      "id": "gift.c",
+      "path": "gift-c.png",
+      "sha256": "775cdad6eb60733e139023ecef0831771fec6cb0d7adb4abea8a5babc1182002",
+      "bytes": 6264,
+      "kind": "image"
+    },
+    {
+      "id": "accessory.santaHat",
+      "path": "accessory-santa-hat.png",
+      "sha256": "d53d833d89b8b9f78b6a7663308fcf4afb1c07cb595b83dbf3e574999d2b96a6",
+      "bytes": 67878,
+      "kind": "image"
+    },
+    {
+      "id": "accessory.scarf",
+      "path": "accessory-scarf.png",
+      "sha256": "d2e15e9d546a9e48a982d84e2af9e448e55efdc5f8237630b3690ef25da3531e",
+      "bytes": 30684,
+      "kind": "image"
+    },
+    {
+      "id": "accessory.antlers",
+      "path": "accessory-antlers.png",
+      "sha256": "29d2c7ce000a90977a0b89ea464b6b022f4bc42bb437eb4f5d2008da7db77d3c",
+      "bytes": 33429,
+      "kind": "image"
+    },
+    {
+      "id": "outfit.coat",
+      "path": "outfit-coat.png",
+      "sha256": "55a76aefc804f38c6bee8e322ff03851d8846b8262609057f1cdafaa4e0697dc",
+      "bytes": 48367,
+      "kind": "image"
+    },
+    {
+      "id": "carol.jingle",
+      "path": "audio/jingle-bells.m4a",
+      "sha256": "2bb3f2c758ba66b8d97cd54da409539fdf956f17b0c0a43a71d5646991bfa87c",
+      "bytes": 355355,
+      "kind": "audio"
+    },
+    {
+      "id": "hat.white",
+      "kind": "image",
+      "path": "hat-white.png",
+      "bytes": 11019,
+      "sha256": "82929043269919b94daeb02bf91e14947f2fcc92647b24831b4ef35b4bd3a35a"
+    },
+    {
+      "id": "body.white",
+      "kind": "image",
+      "path": "body-white.png",
+      "bytes": 13992,
+      "sha256": "ed67caac3fd0cbd2d0e10a8b2fabb099fb737ca5f1c147afebb75ccbb8162291"
+    },
+    {
+      "id": "hat.calico",
+      "kind": "image",
+      "path": "hat-calico.png",
+      "bytes": 10995,
+      "sha256": "a1cbea111c13a61b624ab6d11f94e343c907af3213803835aeaaecb37f45444a"
+    },
+    {
+      "id": "body.calico",
+      "kind": "image",
+      "path": "body-calico.png",
+      "bytes": 13971,
+      "sha256": "044e6b9c90a1e671ddc6542aa73d330a68e41f73ab29018508c78cbf42d459a1"
+    },
+    {
+      "id": "hat.mackerel",
+      "kind": "image",
+      "path": "hat-mackerel.png",
+      "bytes": 11078,
+      "sha256": "927d8e1d1bb8ae0572348055fa3eda86aca44b661c883ce544dfce7bf9343b4f"
+    },
+    {
+      "id": "body.mackerel",
+      "kind": "image",
+      "path": "body-mackerel.png",
+      "bytes": 14050,
+      "sha256": "599668b8c269cabfa46e6424b5f4da6822a48c7456677955b5d74cfdbb254309"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "house.tree",
+      "lit": "house.tree.lit",
+      "glow": "house.tree.star",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1400,
+          "fastPeriodMs": 220
+        }
+      },
+      "bulbs": {
+        "points": [
+          {
+            "x": 0.2274,
+            "y": 0.7649,
+            "color": "FFCE5A",
+            "group": 1
+          },
+          {
+            "x": 0.288,
+            "y": 0.775,
+            "color": "6EBEFF",
+            "group": 2
+          },
+          {
+            "x": 0.3486,
+            "y": 0.7834,
+            "color": "82DC8C",
+            "group": 3
+          },
+          {
+            "x": 0.4091,
+            "y": 0.7894,
+            "color": "FFA0D2",
+            "group": 0
+          },
+          {
+            "x": 0.4697,
+            "y": 0.7926,
+            "color": "FF5A50",
+            "group": 1
+          },
+          {
+            "x": 0.5303,
+            "y": 0.7926,
+            "color": "FFCE5A",
+            "group": 2
+          },
+          {
+            "x": 0.5909,
+            "y": 0.7894,
+            "color": "6EBEFF",
+            "group": 3
+          },
+          {
+            "x": 0.6514,
+            "y": 0.7834,
+            "color": "82DC8C",
+            "group": 0
+          },
+          {
+            "x": 0.712,
+            "y": 0.775,
+            "color": "FFA0D2",
+            "group": 1
+          },
+          {
+            "x": 0.7726,
+            "y": 0.7649,
+            "color": "FF5A50",
+            "group": 2
+          },
+          {
+            "x": 0.2746,
+            "y": 0.6019,
+            "color": "6EBEFF",
+            "group": 2
+          },
+          {
+            "x": 0.3247,
+            "y": 0.6131,
+            "color": "82DC8C",
+            "group": 3
+          },
+          {
+            "x": 0.3748,
+            "y": 0.6223,
+            "color": "FFA0D2",
+            "group": 0
+          },
+          {
+            "x": 0.4249,
+            "y": 0.6289,
+            "color": "FF5A50",
+            "group": 1
+          },
+          {
+            "x": 0.475,
+            "y": 0.6324,
+            "color": "FFCE5A",
+            "group": 2
+          },
+          {
+            "x": 0.525,
+            "y": 0.6324,
+            "color": "6EBEFF",
+            "group": 3
+          },
+          {
+            "x": 0.5751,
+            "y": 0.6289,
+            "color": "82DC8C",
+            "group": 0
+          },
+          {
+            "x": 0.6252,
+            "y": 0.6223,
+            "color": "FFA0D2",
+            "group": 1
+          },
+          {
+            "x": 0.6753,
+            "y": 0.6131,
+            "color": "FF5A50",
+            "group": 2
+          },
+          {
+            "x": 0.7254,
+            "y": 0.6019,
+            "color": "FFCE5A",
+            "group": 3
+          },
+          {
+            "x": 0.3244,
+            "y": 0.439,
+            "color": "82DC8C",
+            "group": 3
+          },
+          {
+            "x": 0.3634,
+            "y": 0.4511,
+            "color": "FFA0D2",
+            "group": 0
+          },
+          {
+            "x": 0.4025,
+            "y": 0.4612,
+            "color": "FF5A50",
+            "group": 1
+          },
+          {
+            "x": 0.4415,
+            "y": 0.4684,
+            "color": "FFCE5A",
+            "group": 2
+          },
+          {
+            "x": 0.4805,
+            "y": 0.4722,
+            "color": "6EBEFF",
+            "group": 3
+          },
+          {
+            "x": 0.5195,
+            "y": 0.4722,
+            "color": "82DC8C",
+            "group": 0
+          },
+          {
+            "x": 0.5585,
+            "y": 0.4684,
+            "color": "FFA0D2",
+            "group": 1
+          },
+          {
+            "x": 0.5975,
+            "y": 0.4612,
+            "color": "FF5A50",
+            "group": 2
+          },
+          {
+            "x": 0.6366,
+            "y": 0.4511,
+            "color": "FFCE5A",
+            "group": 3
+          },
+          {
+            "x": 0.6756,
+            "y": 0.439,
+            "color": "6EBEFF",
+            "group": 0
+          },
+          {
+            "x": 0.3716,
+            "y": 0.2838,
+            "color": "82DC8C",
+            "group": 0
+          },
+          {
+            "x": 0.4001,
+            "y": 0.297,
+            "color": "FFA0D2",
+            "group": 1
+          },
+          {
+            "x": 0.4287,
+            "y": 0.3079,
+            "color": "FF5A50",
+            "group": 2
+          },
+          {
+            "x": 0.4572,
+            "y": 0.3157,
+            "color": "FFCE5A",
+            "group": 3
+          },
+          {
+            "x": 0.4857,
+            "y": 0.3198,
+            "color": "6EBEFF",
+            "group": 0
+          },
+          {
+            "x": 0.5143,
+            "y": 0.3198,
+            "color": "82DC8C",
+            "group": 1
+          },
+          {
+            "x": 0.5428,
+            "y": 0.3157,
+            "color": "FFA0D2",
+            "group": 2
+          },
+          {
+            "x": 0.5713,
+            "y": 0.3079,
+            "color": "FF5A50",
+            "group": 3
+          },
+          {
+            "x": 0.5999,
+            "y": 0.297,
+            "color": "FFCE5A",
+            "group": 0
+          },
+          {
+            "x": 0.6284,
+            "y": 0.2838,
+            "color": "6EBEFF",
+            "group": 1
+          }
+        ],
+        "groups": 4,
+        "stepMs": 300
+      }
+    },
+    "accessory": {
+      "hat": {
+        "asset": "accessory.santaHat",
+        "anchor": "head",
+        "scale": 0.42,
+        "offset": [
+          0.02,
+          -0.1
+        ],
+        "z": 3
+      },
+      "wardrobe": {
+        "white": {
+          "hat": "hat.white",
+          "body": "body.white",
+          "neckEdge": "right"
+        },
+        "calico": {
+          "hat": "hat.calico",
+          "body": "body.calico",
+          "neckEdge": "right"
+        },
+        "mackerel": {
+          "hat": "hat.mackerel",
+          "body": "body.mackerel",
+          "neckEdge": "right"
+        }
+      }
+    },
+    "costume": {
+      "redNose": true,
+      "cape": true,
+      "scarf": {
+        "base": "D63A3A",
+        "shade": "9E2230",
+        "accent": "FFF6EC",
+        "trim": "FFF6EC",
+        "pattern": "bands"
+      },
+      "ribbon": {
+        "base": "2F9E58",
+        "shade": "1F7A41",
+        "accent": "FFF6EC",
+        "trim": "D63A3A",
+        "pattern": "dots"
+      }
+    },
+    "effects": {
+      "snow": {
+        "count": 34,
+        "minSize": 7,
+        "maxSize": 17,
+        "minSpeed": 14,
+        "maxSpeed": 30
+      }
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "트리 불 켜 볼까요? 🎄",
+          "en": "Shall we light the tree? 🎄"
+        },
+        {
+          "ko": "메리 크리스마스! 🎄",
+          "en": "Merry Christmas! 🎄"
+        },
+        {
+          "ko": "산타가 지나갔어요!",
+          "en": "Santa just flew by!"
+        },
+        {
+          "ko": "오늘 하루도 수고했어요",
+          "en": "You did great today"
+        },
+        {
+          "ko": "트리가 반짝반짝해요 ✨",
+          "en": "The tree is sparkling ✨"
+        },
+        {
+          "ko": "눈이 오면 좋겠다",
+          "en": "I hope it snows"
+        },
+        {
+          "ko": "따뜻한 코코아 한 잔 어때요?",
+          "en": "How about some hot cocoa?"
+        },
+        {
+          "ko": "선물은 마음이 제일이에요",
+          "en": "The best gift is the thought"
+        },
+        {
+          "ko": "밤하늘에 썰매 소리가 나요",
+          "en": "I hear sleigh bells tonight"
+        },
+        {
+          "ko": "집이 포근해요",
+          "en": "Home feels so cozy"
+        },
+        {
+          "ko": "오늘 하루를 기록해 둘까요?",
+          "en": "Shall we jot down today?"
+        },
+        {
+          "ko": "산타 모자 어울리죠?",
+          "en": "Doesn't the Santa hat suit me?"
+        },
+        {
+          "ko": "눈사람 만들러 갈까요?",
+          "en": "Want to build a snowman?"
+        },
+        {
+          "ko": "연말까지 조금만 더 힘내요",
+          "en": "Just a little more until year's end"
+        }
+      ]
+    },
+    "shareCard": {
+      "house": "house.tree",
+      "outfit": true
+    }
+  },
+  "textSlots": [
+    {
+      "id": "year",
+      "rect": [
+        0.3,
+        0.86,
+        0.4,
+        0.1
+      ],
+      "align": "center",
+      "font": {
+        "size": 11,
+        "weight": "bold",
+        "design": "rounded"
+      },
+      "color": "#C23B3B",
+      "content": "year",
+      "transition": "roll"
+    }
+  ],
+  "menuIcons": [
+    {
+      "id": "christmas.info",
+      "icon": "icon.bell",
+      "label": {
+        "ko": "크리스마스 안내",
+        "en": "Christmas info"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "visibleFrom": "2026-12-19T00:00",
+      "visibleTo": "2026-12-30T23:59",
+      "menu": {
+        "title": {
+          "ko": "크리스마스",
+          "en": "Christmas"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "이벤트 소개",
+              "en": "About this event"
+            },
+            "items": [
+              {
+                "id": "intro",
+                "kind": "text",
+                "text": {
+                  "ko": "12월 19일부터 30일까지 집이 트리로 바뀌어요. 해가 지면 불이 켜지고, 트리를 누르면 캐럴이 나와요.",
+                  "en": "From Dec 19 to 30 your home becomes a tree. It lights up at sunset, and tapping it plays a carol."
+                }
+              }
+            ]
+          },
+          {
+            "title": {
+              "ko": "음원 출처",
+              "en": "Music credits"
+            },
+            "items": [
+              {
+                "id": "credits",
+                "kind": "credits"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "carol",
+      "asset": "carol.jingle",
+      "durationMs": 34600,
+      "loop": false,
+      "license": {
+        "title": "Jingle Bells (music box rendition)",
+        "creator": "BOKKI Plan (synthesized)",
+        "license": "Public-domain melody (J. Pierpont, 1857); original synthesis",
+        "source": "https://en.wikipedia.org/wiki/Jingle_Bells"
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "audio": "carol",
+      "cues": [
+        {
+          "atMs": 400,
+          "ko": "딸랑딸랑, 종이 울려요",
+          "en": "Jingle bells, jingle bells,"
+        },
+        {
+          "atMs": 4400,
+          "ko": "눈길을 신나게 달려요!",
+          "en": "Jingle all the way!"
+        },
+        {
+          "atMs": 8400,
+          "ko": "썰매를 타면 얼마나 신나는지",
+          "en": "Oh, what fun it is to ride"
+        },
+        {
+          "atMs": 12400,
+          "ko": "말 한 마리 썰매를 타고!",
+          "en": "In a one-horse open sleigh!"
+        },
+        {
+          "atMs": 16400,
+          "ko": "딸랑딸랑, 종이 울려요",
+          "en": "Jingle bells, jingle bells,"
+        },
+        {
+          "atMs": 20400,
+          "ko": "눈길을 신나게 달려요!",
+          "en": "Jingle all the way!"
+        },
+        {
+          "atMs": 24400,
+          "ko": "썰매를 타면 얼마나 신나는지",
+          "en": "Oh, what fun it is to ride"
+        },
+        {
+          "atMs": 28400,
+          "ko": "말 한 마리 썰매를 타고!",
+          "en": "In a one-horse open sleigh!"
+        },
+        {
+          "atMs": 32400,
+          "ko": "메리 크리스마스!",
+          "en": "Merry Christmas!"
+        }
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "santa",
+      "image": "actor.santa",
+      "flight": {
+        "seconds": 9,
+        "start": [
+          -0.2,
+          0.3
+        ],
+        "end": [
+          1.2,
+          0.18
+        ]
+      },
+      "intervalSeconds": [
+        180,
+        300
+      ],
+      "tap": {
+        "burst": {
+          "images": [
+            "gift.a",
+            "gift.b",
+            "gift.c"
+          ],
+          "count": 18
+        }
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "id": "tree.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 6
+        },
+        {
+          "kind": "playAudio",
+          "audio": "carol"
+        },
+        {
+          "kind": "lyrics",
+          "audio": "carol"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "ko": "음원: 「Jingle Bells」 오르골 편곡(멜로디 1857, 퍼블릭 도메인) · 앱에서 합성",
+      "en": "Music: Jingle Bells, music-box rendition (melody 1857, public domain), synthesized for the app"
+    }
+  ]
+}

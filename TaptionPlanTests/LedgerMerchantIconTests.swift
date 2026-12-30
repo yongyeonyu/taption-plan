@@ -9,6 +9,17 @@ final class LedgerMerchantIconTests: XCTestCase {
         LedgerMerchantKind.classify(title: title, place: place, category: category, isTransfer: transfer)
     }
 
+    func testKakaoCardApprovalKeepsMoreSpecificMerchantsAndTransfers() {
+        XCTAssertEqual(kind("카카오가상서비스 (카드 모의 승인)"), .kakao)
+        XCTAssertEqual(kind("Kakao Pay"), .kakao)
+        XCTAssertEqual(kind("카카오T 택시 (카드 모의 승인)"), .car)
+        XCTAssertEqual(kind("카카오뱅크"), .bank)
+        XCTAssertEqual(kind("카카오페이", place: "상상커피"), .coffee)
+        XCTAssertNil(kind("카카오닙스 (카드 모의 승인)"))
+        XCTAssertNil(kind("카카오페이", transfer: true))
+        XCTAssertNil(LedgerMerchantKind.classify(title: "모의상회", note: "카카오페이"))
+    }
+
     func testMedicalAndPharmacyAreSeparated() {
         XCTAssertEqual(kind("하늘정형외과의원"), .hospital)
         XCTAssertEqual(kind("바른치과"), .hospital)

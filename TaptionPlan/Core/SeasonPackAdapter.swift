@@ -77,19 +77,30 @@ final class SeasonPackAdapter: SeasonPackHost {
         ))
         SeasonPackCenter.shared.recompute()
         // 센터는 팩을 뒤에서 읽는다. 다 읽기 전에는 켜진 팩이 없어 보여 그림을 지우게 되므로, 읽은 뒤에만 내보낸다(SPL1120A01).
-        Task { @MainActor in
-            await SeasonPackCenter.shared.reload()
-            didLoadPacks = true
+        if case .waiting = presentation.export { return }
+        presentation.export = .waiting(Task { @MainActor in
+            guard !Task.isCancelled else { return }
+            await SeasonPackCenter.shared.loadIfNeeded()
+            guard !Task.isCancelled else { return }
+            presentation.export = .ready
             exportWidgetArt()
-        }
+        })
     }
 
-    @MainActor private static var didLoadPacks = false
+    private enum WidgetExport {
+        case idle, waiting(Task<Void, Never>), ready
+    }
+    @MainActor private final class Presentation {
+        var export: WidgetExport = .idle
+        /// 한 팩의 여섯 그림을 지도와 재생 화면에서 다시 쓴다.
+        var wardrobe: (directory: URL, garments: [String: HwarangSeasonLook.Garment])?
+    }
+    @MainActor private static let presentation = Presentation()
 
     /// 앱 진입·`scenePhase == .active`: 팩 새로고침(30분 쿨다운·ETag·8초·조용한 실패는 패키지가 지킨다).
     @MainActor static func refresh() async {
         await SeasonPackCenter.shared.refresh()
-        if didLoadPacks { exportWidgetArt() }
+        if case .ready = presentation.export { exportWidgetArt() }
     }
 
     /// 잠금화면·다이나믹 아일랜드가 쓸 모자·아이콘을 그룹 공간에 둔다(SPL1120A01). 팩이 꺼져 있으면 지운다.
@@ -133,6 +144,9 @@ final class SeasonPackAdapter: SeasonPackHost {
 
     /// 「모든 데이터 삭제」: 받은 팩·메모·시연 기록을 지운다(센터가 아직 없어도 폴더는 지운다).
     @MainActor static func deleteAll() {
+        presentation.wardrobe = nil
+        if case .waiting(let task) = presentation.export { task.cancel() }
+        presentation.export = .idle
         SeasonPackCenter.shared.deleteAll()
         TaptionDiagnosticsLog.removeItemIfPresent("season_pack_delete_all", at: storeRoot)
     }
@@ -144,9 +158,12 @@ final class SeasonPackAdapter: SeasonPackHost {
         center.accessoryImage("hat").map { UIImage(cgImage: $0, scale: 3, orientation: .up) }
     }
 
-    /// 팩이 주는 복장(빨간 코·귀마개·목도리·리본). 리그가 모든 동작에 같게 그린다. 없으면 nil이라 기존 모습 그대로다.
+    /// 팩이 주는 복장. 없으면 nil이라 기존 모습 그대로다.
     @MainActor static func look(center: SeasonPackCenter = .shared) -> HwarangSeasonLook? {
-        guard let c = center.costume else { return nil }
+        let c = center.costume
+        let pack = center.active
+        if presentation.wardrobe?.directory != pack?.directory { presentation.wardrobe = nil }
+        guard c != nil || pack?.manifest.slots?.accessory?.wardrobe != nil else { return nil }
         func cloth(_ v: SeasonPackManifest.Slots.Costume.Cloth?) -> HwarangClothStyle? {
             guard let v, let base = hex(v.base), let shade = hex(v.shade), let accent = hex(v.accent), let trim = hex(v.trim) else { return nil }
             let pattern: HwarangClothPattern = switch v.pattern {
@@ -161,8 +178,21 @@ final class SeasonPackAdapter: SeasonPackHost {
             }
             return HwarangClothStyle(base: base, shade: shade, accent: accent, trim: trim, pattern: pattern)
         }
-        let look = HwarangSeasonLook(redNose: c.redNose ?? false, cape: c.cape ?? false, scarf: cloth(c.scarf), ribbon: cloth(c.ribbon),
+        var look = HwarangSeasonLook(redNose: c?.redNose ?? false, cape: c?.cape ?? false, scarf: cloth(c?.scarf), ribbon: cloth(c?.ribbon),
                                      hat: center.accessoryImage("hat") != nil)
+        if let cachedWardrobe = presentation.wardrobe {
+            look.wardrobe = cachedWardrobe.garments
+        } else if let pack, pack.manifest.slots?.accessory?.wardrobe != nil {
+            for cat in HwarangCoat.characters {
+                guard let body = center.accessoryImage("body", characterID: cat),
+                      let hat = center.accessoryImage("hat", characterID: cat) else { continue }
+                let garment = pack.manifest.slots?.accessory?.wardrobe?[cat]
+                look.wardrobe[cat] = .init(hat: hat, body: body, neckOnRight: garment?.neckEdge == "right")
+            }
+            if look.wardrobe.count == HwarangCoat.characters.count {
+                presentation.wardrobe = (pack.directory, look.wardrobe)
+            }
+        }
         return look.isEmpty ? nil : look
     }
 
@@ -224,14 +254,13 @@ private final class SeasonPackLocalHost: SeasonPackHost {
 /// 실제 렌더러를 쓰되 시드 팩만 읽고 계정·기록·서버에는 접속하지 않는 시험 화면.
 struct SeasonPackLocalPreview: View {
     @State private var center = SeasonPackCenter()
-    @State private var ready = false
 
     var body: some View {
         let state = center.houseState()
         let lit = state?.isLit == true
         let look = SeasonPackAdapter.look(center: center)
         VStack(spacing: 18) {
-            Text(ready ? (center.active?.id ?? "inactive") : "loading")
+            Text(center.packs.isEmpty ? "loading" : (center.active?.id ?? "inactive"))
                 .accessibilityIdentifier("seasonActive")
             Text(lit ? "night" : "day")
                 .accessibilityIdentifier("seasonLighting")
@@ -250,7 +279,17 @@ struct SeasonPackLocalPreview: View {
                                 .frame(width: 138, height: 138)
                         }
                         .position(x: origin.x, y: origin.y + 132)
-                    SeasonPackOverlay(center: center, homeOrigin: origin)
+                    let edge = ProcessInfo.processInfo.arguments.contains("-seasonMapEdge")
+                    SeasonPackOverlay(center: center, homeOrigin: edge ? nil : origin)
+                    if edge && center.showsSeasonButton {
+                        SeasonPackToolbar(center: center, width: 44) {
+                            Image(systemName: "magnifyingglass").accessibilityIdentifier("seasonSearch")
+                        } date: {
+                            Text("1").frame(height: 40).accessibilityIdentifier("seasonDate")
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(10)
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
@@ -261,14 +300,15 @@ struct SeasonPackLocalPreview: View {
                 .accessibilityIdentifier("seasonAudio")
         }
         .padding(20)
-        .task {
-            let id = UUID().uuidString
+        .onAppear {
+            // configure가 시드 읽기를 시작한다. 같은 팩을 다시 읽으며 준비 표시를 늦추지 않는다.
+            let args = ProcessInfo.processInfo.arguments
+            let series = args.firstIndex(of: "-seasonTestSeries").flatMap { args.dropFirst($0 + 1).first }.flatMap(UUID.init(uuidString:))
+            let id = (series ?? UUID()).uuidString
             center.configure(host: SeasonPackLocalHost(), configuration: .init(
                 storeRoot: FileManager.default.temporaryDirectory.appendingPathComponent(id, isDirectory: true),
                 urlForKey: { _ in nil }, defaultsSuite: "season.preview." + id
             ))
-            await center.reload()
-            ready = true
         }
     }
 }

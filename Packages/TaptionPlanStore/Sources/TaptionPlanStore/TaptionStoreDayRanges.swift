@@ -3,6 +3,16 @@ import SQLite3
 import TaptionPlanCore
 
 extension TaptionStoreV2 {
+    /// 전체 기간 걸음 질문에서 원본 payload를 읽지 않고 첫 표본이 있는 날부터 시작한다.
+    public func firstStepTimestamp(before end: Date) throws -> Date? {
+        let db = try handle()
+        let statement = try prepare(db, "SELECT MIN(ts) FROM readings WHERE ts < ? AND step_count > 0")
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_double(statement, 1, end.timeIntervalSince1970)
+        guard try nextRow(db, statement), sqlite3_column_type(statement, 0) != SQLITE_NULL else { return nil }
+        return Date(timeIntervalSince1970: sqlite3_column_double(statement, 0))
+    }
+
     /// 기록이 있는 현재 현지 날짜마다 첫·마지막 시각 범위. 저장 당시 `day`가 달라도 `ts`로 묶는다.
     /// 저장된 `day`가 지금 달력과 어긋나면 함께 센다. 정확한 행 수는 `dayDrift()`가 센다.
     public func dayRanges() throws -> [ClosedRange<Date>] {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 모든 이벤트 메뉴를 그리는 시트 하나. 제목·항목·입력 방식은 전부 매니페스트에서 오고, 앱은 무슨 이벤트인지 모른다.
+/// 팩 기간과 인사말, 기록을 담는 시즌 편지. 음원 출처는 설정에서 확인한다.
 public struct SeasonPackMenuView: View {
     private let center: SeasonPackCenter
     private let packID: String
@@ -14,13 +14,51 @@ public struct SeasonPackMenuView: View {
         model = SeasonPackMenuModel(menu, language: language)
     }
 
+    @Environment(\.colorScheme) private var scheme
+    @State private var legacyWish: String?
+
+    private var isLetter: Bool { packID == "newyear" || packID == "seollal" }
+
     public var body: some View {
         NavigationStack {
-            List {
-                ForEach(model.sections) { section in
-                    Section(section.title ?? "") {
-                        ForEach(section.items) { item in row(item) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    greeting
+                    if isLetter, let period = center.goalPeriod {
+                        SeasonGoalLetter(center: center, period: period, language: language, showLastYear: packID == "newyear")
+                            .id(period.year)
+                        if let legacyWish {
+                            DisclosureGroup(SeasonPackText.ui("전에 적어 둔 소망", "My earlier wish", language: language)) {
+                                Text(legacyWish).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+                            }
+                        }
                     }
+                    ForEach(model.sections) { section in
+                        let items = section.items.filter { item in
+                            if case .credits = item { return false }
+                            if isLetter && item.id == "wish" { return false }
+                            return packID != "christmas" || item.id != "intro"
+                        }
+                        if !items.isEmpty {
+                            if let heading = section.title, !heading.isEmpty, heading != model.title {
+                                Text(heading).font(.headline).accessibilityAddTraits(.isHeader)
+                            }
+                            ForEach(items) { item in row(item) }
+                        }
+                    }
+                    if packID == "christmas" {
+                        Label(SeasonPackText.ui("해가 지면 트리에 불이 켜져요. 집을 톡 눌러 캐럴을 들어 보세요.", "The tree lights up at sunset. Tap home to hear a carol.", language: language), systemImage: "music.note")
+                            .font(.body).padding().background(.background, in: RoundedRectangle(cornerRadius: 22))
+                    }
+                }
+                .padding(.horizontal, 24).padding(.vertical, 12).frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 1, green: 0.98, blue: 0.94))
+            .onAppear {
+                if isLetter, let wish = center.memoStore?.load(packID: packID, itemID: "wish"), !wish.text.isEmpty {
+                    legacyWish = wish.text
                 }
             }
             .navigationTitle(model.title)
@@ -31,7 +69,61 @@ public struct SeasonPackMenuView: View {
                 ToolbarItem(placement: .confirmationAction) { Button(SeasonPackText.ui("닫기", "Close", language: language)) { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(isLetter ? [.large] : [.medium, .large])
+    }
+
+    private var greeting: some View {
+        VStack(spacing: 10) {
+            if let pack = center.packs.first(where: { $0.id == packID }),
+               let asset = pack.manifest.menuIcons?.first?.icon,
+               let image = SeasonPackImageCache.shared.image(pack: pack, asset: asset) {
+                Image(decorative: image, scale: 3).resizable().scaledToFit().frame(width: 86, height: 86)
+                    .overlay {
+                        if packID == "newyear", let year = center.goalPeriod?.year,
+                           let slot = pack.manifest.textSlots?.first(where: { $0.content == "year" }), slot.rect.count == 4 {
+                            Text(String(year)).font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(Color(seasonHex: slot.color ?? "#FFFFFF"))
+                                .position(x: (slot.rect[0] + slot.rect[2] / 2) * 86, y: (slot.rect[1] + slot.rect[3] / 2) * 86)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "sparkles").font(.title3).foregroundStyle(.orange).offset(x: 10)
+                    }
+                    .accessibilityHidden(true)
+            }
+            Text(message).font(.system(.title3, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            if let intervalText {
+                Text(intervalText).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var message: String {
+        switch packID {
+        case "newyear":
+            SeasonPackText.ui("올해의 나에게, 작은 약속을 보내요", "A little promise to my future self", language: language)
+        case "seollal":
+            SeasonPackText.ui("떡국 한 그릇, 복도 한가득!", "A warm bowl of soup and a year of good luck!", language: language)
+        case "christmas":
+            SeasonPackText.ui("오늘 밤, 트리 아래 선물이 왔어요!", "A gift under the tree tonight!", language: language)
+        default:
+            SeasonPackText.ui("오늘은 조금 특별한 날이에요", "A little surprise for today", language: language)
+        }
+    }
+
+    private var intervalText: String? {
+        guard let now = center.eventDate, let pack = center.packs.first(where: { $0.id == packID }),
+              let span = center.windows.activeInterval(for: pack.manifest, at: now) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language)
+        formatter.calendar = center.calendar
+        formatter.timeZone = center.calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        let start = formatter.string(from: span.start)
+        let end = formatter.string(from: span.end.addingTimeInterval(-1))
+        return SeasonPackText.ui("시즌 기간  {0}", "Season  {0}", language: language, arguments: [start == end ? start : "\(start) – \(end)"])
     }
 
     @ViewBuilder
@@ -45,7 +137,7 @@ public struct SeasonPackMenuView: View {
         case .memo(let id, let label, let maxLength, let readOnlyAfter):
             SeasonPackMemoView(center: center, packID: packID, itemID: id, label: label, maxLength: maxLength, readOnlyAfter: readOnlyAfter, language: language)
         case .credits:
-            SeasonPackCreditsList(packs: center.packs, language: language)
+            EmptyView()
         case .link(_, let label, let url):
             Button(label.isEmpty ? url.absoluteString : label) { openURL(url) }
         case .toggle(let id, let label):

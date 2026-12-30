@@ -204,7 +204,7 @@ extension MapHomeView {
     /// 할 일 목록 패널(TDP1113A01): 확인할 것·일정·메모·지출·AI를 한 판에 모은다. 폭은 280.
     var memoListPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LedgerMemoHeader(filter: $memoLedgerFilter, linkedMemoIDs: $memoLedgerLinkedIDs, language: language, day: model.selectedDate, counts: todoTabCounts,
+            LedgerMemoHeader(compactTabs: todoPanelWidth < 240, filter: $memoLedgerFilter, linkedMemoIDs: $memoLedgerLinkedIDs, language: language, day: model.selectedDate, counts: todoTabCounts,
                              daySummary: memoLedgerFilter == .movement ? daySummaryBandText : nil, onDaySummary: { presentDaySummary(fromCat: false) }, expanded: $ledgerSummaryExpanded)
             switch memoLedgerFilter {
             case .today, .movement:
@@ -300,6 +300,7 @@ extension MapHomeView {
     /// 늘 왼쪽 위에 떠 있는 판의 폭(TDW1114A01): 오른쪽에 단추 한 줄과 날짜 배지가 들어갈 자리를 남긴다. 넓은 화면은 280.
     var todoPanelWidth: CGFloat {
         guard mapViewportSize.width > 0 else { return 280 }
+        if hasSeasonRow && seasonPanelSpace >= 204 { return min(280, seasonPanelSpace) }
         return min(280, max(220, mapViewportSize.width - Layout.horizontalInset - 8 - 44 - 8 - 64))
     }
 

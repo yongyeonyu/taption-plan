@@ -81,6 +81,12 @@ public enum SeasonPackValidation {
         }
         if let accessory = manifest.slots?.accessory {
             refs += [accessory.hat, accessory.scarf, accessory.ribbon].compactMap { $0?.asset }
+            if let wardrobe = accessory.wardrobe {
+                let images = Set(manifest.assets.filter(\.isImage).map(\.id))
+                for garment in wardrobe.values {
+                    if !images.contains(garment.hat) || !images.contains(garment.body) { return "wardrobe image" }
+                }
+            }
         }
         refs += (manifest.slots?.outfit ?? [:]).values.flatMap { $0.map(\.asset) }
         refs += (manifest.slots?.shareCard?.house).map { [$0] } ?? []

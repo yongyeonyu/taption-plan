@@ -15,7 +15,7 @@ public enum SeasonPackIconRegistry {
     public static let spacing: CGFloat = 44
 
     /// 보임 구간 안(없으면 팩이 켜져 있는 동안)이고 메뉴에 보일 항목이 있는 아이콘만, 우선순위 순으로 겹치지 않게 놓는다.
-    /// 구간 밖이면 뷰 자체를 만들지 않으므로 목록에 넣지 않는다. `origin`·`bounds`(화면 좌표)가 있으면 화면 밖으로 나가는 쪽을 위·아래로 접는다.
+    /// 구간 밖이면 뷰 자체를 만들지 않는다. 화면 경계가 주어지면 터치 영역까지 안쪽에 놓는다.
     public static func visibleIcons(
         packs: [SeasonPack], now: Date, language: String, calendar: Calendar = .current,
         origin: CGPoint = .zero, bounds: CGRect? = nil
@@ -45,22 +45,36 @@ public enum SeasonPackIconRegistry {
         return true
     }
 
-    /// 다른 아이콘과 겹치면 44pt씩 아래로 민다. 화면 밖으로 나가면 위로 접는다.
+    /// 가로로 잘리면 기준점의 반대쪽에 놓고, 그 위치에서 다른 아이콘과 겹치면 아래·위 순으로 찾는다.
     static func free(_ start: CGPoint, taken: [CGPoint], origin: CGPoint, bounds: CGRect?) -> CGPoint {
+        var anchor = start
+        let radius = spacing / 2
+        if let bounds {
+            func fit(_ value: CGFloat, low: CGFloat, high: CGFloat) -> CGFloat {
+                guard high - low >= spacing else { return (low + high) / 2 }
+                return min(max(value, low + radius), high - radius)
+            }
+            let x = origin.x + start.x
+            if x < bounds.minX + radius || x > bounds.maxX - radius {
+                anchor.x = fit(origin.x - start.x, low: bounds.minX, high: bounds.maxX) - origin.x
+            }
+            let y = origin.y + start.y
+            if y < bounds.minY + radius || y > bounds.maxY - radius {
+                anchor.y = fit(y, low: bounds.minY, high: bounds.maxY) - origin.y
+            }
+        }
         func collides(_ p: CGPoint) -> Bool {
             taken.contains { abs($0.x - p.x) < spacing && abs($0.y - p.y) < spacing }
         }
-        func inside(_ p: CGPoint) -> Bool {
-            guard let bounds else { return true }
-            return bounds.insetBy(dx: spacing / 2, dy: spacing / 2).contains(CGPoint(x: origin.x + p.x, y: origin.y + p.y))
-        }
+        if !collides(anchor) { return anchor }
         for direction in [CGFloat(1), -1] {
-            var point = start
-            for _ in 0..<12 {
-                if !collides(point) && inside(point) { return point }
+            var point = anchor
+            for _ in 0..<taken.count {
                 point.y += direction * spacing
+                if let bounds, origin.y + point.y < bounds.minY + radius || origin.y + point.y > bounds.maxY - radius { break }
+                if !collides(point) { return point }
             }
         }
-        return start
+        return anchor
     }
 }

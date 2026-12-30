@@ -374,6 +374,7 @@ extension AppModel {
                 selectedCatCoat = CatCoat(catStyle: source.settings.catStyle)
                 needsBootstrapPreparation = true
                 isBootstrapped = true
+                PlanWBSConnection.shared.committed(source.actuals)
                 if hasPreparedStartupSettings && isSceneActive {
                     updateForegroundLiveLocationTracking()
                     scheduleWatchHealthRefresh()
@@ -504,6 +505,7 @@ extension AppModel {
             if attempt == 3 { throw TaptionBackupError.pendingLocalChanges }
         }
         snapshot = prepared
+        PlanWBSConnection.shared.committed(prepared.actuals)
         selectedScale = TimeScale(timelineLevel: prepared.settings.startScale).scheduleEquivalent
         selectedCatCoat = CatCoat(catStyle: prepared.settings.catStyle)
         liveMergeCacheKey = nil

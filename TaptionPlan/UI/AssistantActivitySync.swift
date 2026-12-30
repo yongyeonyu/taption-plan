@@ -212,6 +212,11 @@ enum AssistantActivitySync {
         await AssistantAppStateSync.run(model: model, defaults: defaults, env: env)
     }
 
+    static func uploadBackoff(status: Int, body: Data) -> TimeInterval? {
+        guard status == 429 || (500...599).contains(status) else { return nil }
+        return TripRelay.retryDelay(header: nil, body: body)
+    }
+
     /// 자동 동기화와 직접 승인한 하루에 같은 철회·보관 기간 검사를 적용한다.
     static func postActivity(_ body: Data, days: Int, level: AssistantShareLevel, retentionDays: Int,
                              master: String, env: AssistantRegistration.Environment, defaults: UserDefaults,
@@ -232,8 +237,8 @@ enum AssistantActivitySync {
         }
         guard reply?.status == 201 else {
             record("assistant_activity_upload_failed", status: reply?.status ?? -1, days: days)
-            if let reply, reply.status == 429 || reply.status == 503 {
-                uploadsBlockedUntil = Date.now.addingTimeInterval(TripRelay.retryDelay(header: nil, body: reply.data))
+            if let reply, let delay = uploadBackoff(status: reply.status, body: reply.data) {
+                uploadsBlockedUntil = Date.now.addingTimeInterval(delay)
             }
             return false
         }

@@ -12,19 +12,32 @@ struct ExpenseDateQuestion: Equatable, Sendable {
     var comparison: Comparison
     var relative: AssistantRecordQuery.Relative?
 
-    static func parse(_ text: String) -> Self? {
+    var categoryID: String?
+    var from: String?
+    var to: String?
+
+    static func parse(_ text: String, now: Date = .now, calendar: Calendar = .current) -> Self? {
         var s = AssistantRecordQueryEngine.LocalQuestion.compact(text)
         guard s.count <= 120, s.contains("원") else { return nil }
+        s = SpokenRecordQuestion.normalize(s)
         func take(_ words: [String]) -> String? {
             guard let prefix = words.first(where: s.hasPrefix) else { return nil }
             s.removeFirst(prefix.count)
             return prefix
         }
         _ = take(["나는", "내가", "나", "제가", "저는"])
-        let relative = MiniRecordQuestion.takePeriod(&s)
+        guard let period = MiniActivityQuestion.Period(&s, now: now, calendar: calendar) else { return nil }
         _ = take(["내가", "제가"])
+        func takeCategory() -> String? {
+            guard let pair = MiniLedgerQuestion.categoryNames.first(where: { s.hasPrefix($0.0) }) else { return nil }
+            s.removeFirst(pair.0.count)
+            _ = take(["으로", "로", "에서", "에", "만"])
+            return pair.1.rawValue
+        }
+        let category = takeCategory()
         let individual = take(["개별결제금액", "개별결제", "개별", "건당", "한건에", "한번에", "결제한건"]) != nil
         let daily = take(["하루에", "하루", "일일", "일별"]) != nil
+        let categoryID = category ?? takeCategory()
         let total = take(["총지출액", "총지출", "지출합계", "합계", "총액", "총"]) != nil
         guard !individual || (!daily && !total) else { return nil }
         if individual || total || daily, s.hasPrefix("이"),
@@ -47,15 +60,18 @@ struct ExpenseDateQuestion: Equatable, Sendable {
         guard !exact || comparison == .equal else { return nil }
         _ = take(["을", "를", "인", "이었던", "이던"])
         let trailingDay = take(["하루합계", "하루총지출", "하루", "일일"]) != nil
-        let action = take(["지출을한", "지출했던", "지출한", "결제를한", "결제했던", "결제한", "결제내역", "사용했던", "사용한", "썼던", "썼는지", "썼어", "쓴", "결제", "지출"])
+        let whenFirst = take(["언제"]) != nil
+        let action = take(["지출을한", "지출했던", "지출한", "결제를한", "결제했던", "결제한", "결제내역", "사용했던", "사용한", "썼던", "썼는지", "썼나요", "썼어", "썼지", "결제했어", "결제했지", "지출했어", "쓴", "결제", "지출"])
         let dateWord = take(["날짜", "날", "일자"]) != nil
         if dateWord { _ = take(["에는", "이", "은", "을", "를", "가", "는", "좀"]) }
         _ = take(["좀"])
         let ask = s.wholeMatch(of: #/^(?:언제(?:냐고|냐|지|야|였더라|더라|였지|였어|인가요|예요|인지(?:알려줘|찾아줘)?)?|찾아봐|찾아줘|알려줘|보여줘|있나|있니|있어|있었나|있나요)$/#) != nil
-        guard (dateWord && s.isEmpty) || (ask && (dateWord || action != nil || daily || total || individual || priced)) else { return nil }
+        let inverted = whenFirst && action != nil && (s.isEmpty || s == "알려줘" || s == "찾아줘")
+        guard inverted || (dateWord && s.isEmpty) || (ask && (dateWord || action != nil || daily || total || individual || priced)) else { return nil }
         let isDay = daily || total || trailingDay
         guard !(isDay && (individual || priced)) else { return nil }
         let target: Target = isDay || (!individual && !priced && comparison != .equal) ? .day : .payment
-        return Self(amount: amount, target: target, comparison: comparison, relative: relative)
+        return Self(amount: amount, target: target, comparison: comparison, relative: period.relative,
+                    categoryID: categoryID, from: period.from, to: period.to)
     }
 }

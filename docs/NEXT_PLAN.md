@@ -8,7 +8,7 @@
 BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작성해. 저장소 /Users/u_mo_c/Documents/BOKKI Plan에서 git status --short --branch, git log --oneline -5, AGENTS.md, docs/NEXT_PLAN.md 1~2절, test.md 남은 작업 색인과 실기기 확인 목록부터 확인해. 기존 변경과 자료는 보존해.
 
 [기준 상태 (2026-12-29)]
-- 내부 TestFlight 1.0 (442)는 행동 시간·연속 질문 검색, 겨울 시즌팩 2판, 첫 지도 로딩·장소도감·Google 캘린더 안내 개선을 포함한다. 442의 실기기 설치는 미확인이다. Mac 운영 콘솔의 선택 배포 절차는 tools/admin-console/README.md에 있다.
+- 내부 TestFlight 1.0 (442)는 행동 시간·연속 질문 검색, 겨울 시즌팩 2판, 첫 지도 로딩·장소도감·Google 캘린더 안내 개선을 포함한다. 12월 29~30일 11 Pro에서 442 설치, 기존 시간표, 어제→오늘 및 최근 7일 수면 조건, 두 식사 조건의 구분, 지도 로딩, 새해 2판 적용을 확인했다. 실제 식사 두 조건은 모두 결과가 없었다. QAT1229A01의 로컬 수정본으로 종료 분·아이콘 경계·권한·지도 신호를 실기기에서 다시 확인해야 한다. Mac 운영 콘솔의 선택 배포 절차는 tools/admin-console/README.md에 있다.
 - 12월 27일 08:47 KST 앱 1.0 (436)과 일회성 Pro의 심사가 접수됐다. 승인 후 자동 출시 설정이다. 재제출 전에 Apple 상태와 새 메시지 유무를 먼저 확인한다.
 - 완료: DEV1223A01(조사 교정·날짜 전환/영상 개선·경로 진단), TFB1223A01(431 배포), BYO1223A01·BYO1224A01·BYO1224A02(BOKKI BYOA 정식 위임 연결·쓰기 승인 규칙·깨우기 SQLite 전체 기간 조회·피클 /browser/plan 한국어 안내·Release IPA App Attest production 서명 검증), CIF1224A01(원격 CI 51470619551 5/5 통과), TRV1226A01(여행 UI 단일 스위치 TravelFeature.isEnabled = false 비활성화, 데이터 보존, iOS Debug 빌드·시뮬레이터 204/204 통과), ADM1226A01(맥 운영 콘솔 9개 탭 실검증 및 심볼릭 링크/host 폴백 버그 2건 수정, 74/74 통과).
 - 외장 빌드 볼륨의 실제 마운트·여유 공간과 공용 잠금을 확인한 뒤 빌드한다.
@@ -16,7 +16,7 @@ BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작�
 [우선순위]
 1. 최신 main HEAD 커밋의 원격 GitHub Actions CI 통과 여부를 먼저 확인하고 실패한 작업이 있으면 원인 수정 후 재검증해.
 2. 기기 인계 후 설치된 Plan·BYOA 버전을 확인한 뒤 기존 위임을 유지한 채 합성 질문으로 AI 왕복을 확인한다. 신규 승인·취소·자동 복귀와 권한·기한 변경은 별도 시험 환경에서 확인한다.
-3. iPhone 11 Pro 확인: 431·Plan Check 430·복원 자료 보존. docs/CHAT_QUESTION_AUDIT.md 실장부 질문표, 데이터 보호 닫기·터치·숫자 패드, 12월 21일 지도·경로, 음성 입력 경로 분리(기본 음성 메모 무음 제보), 날짜 전환 100ms·영상 인코딩을 순서대로 확인해.
+3. iPhone 11 Pro의 본앱 442와 별도 Plan Check의 기존 자료를 보존한다. docs/CHAT_QUESTION_AUDIT.md 실장부 질문표, 데이터 보호 닫기·터치·숫자 패드, 12월 21일 지도·경로, 음성 입력 경로 분리(기본 음성 메모 무음 제보), 날짜 전환 100ms·영상 인코딩을 순서대로 확인해.
 4. 맥 운영 콘솔 청구 키 6종(AWS·ElevenLabs·Deepgram·PostHog·Atlas·Algolia)은 대표 필요 시 API 키 탭에 등록해 credits-sync.mjs 자동 수집을 켠다.
 
 별도 지시 없이 파일 삭제, 서버 배포, 새 TestFlight 업로드, 심사 제출은 하지 마. 여행 UI는 대표 지시 전까지 TravelFeature.isEnabled = false를 유지해.
@@ -44,7 +44,7 @@ BOKKI Plan 개발을 이어가 줘. 모든 응답과 문서는 한국어로 작�
 
 1. **작업 환경과 CI**. `git rev-parse HEAD`와 `git rev-parse origin/main`을 대조하고 `gh run list --branch main --commit "$(git rev-parse HEAD)"`로 최신 커밋 CI를 확인한다. `/Volumes/TaptionPlanBuild` 마운트 여부와 빌드·기기 잠금(`/tmp/taptionplan-xcodebuild.lock`)을 먼저 점검한다.
 2. 기기 인계 후 설치된 Plan·BYOA 버전을 확인한 뒤 기존 위임을 유지한 채 합성 질문으로 AI 왕복을 확인한다. 신규 승인·취소·자동 복귀와 권한·기한 변경은 별도 시험 환경에서 확인한다.
-3. **마이크 없이 가능한 11 Pro 확인**. TestFlight 431·Plan Check 430·복원 자료 보존. [실장부 질문표](CHAT_QUESTION_AUDIT.md) 대조, 데이터 보호 닫기·재진입·아래로 쓸기·복원 숫자 패드 직접 터치 확인.
+3. **마이크 없이 가능한 11 Pro 확인**. TestFlight 442와 별도 Plan Check의 복원 자료를 보존한다. [실장부 질문표](CHAT_QUESTION_AUDIT.md) 대조, 데이터 보호 닫기·재진입·아래로 쓸기·복원 숫자 패드 직접 터치 확인.
 4. **지도·방문일·영상·음성**. 12월 21일 430 원본과 복원본 대조, 한글 방문일 검색·날짜 전환·하루 재생/저장/사진 앱 재생, 날씨 알약·미확인 원·카운터 간격 확인. 음성은 [입력 경로별 확인 절차](../DEVELOPMENT.md)로 정상 신호 확보 후 전사와 답변 대조.
 5. **성능 재측정**. 동일 조건으로 날짜 전환 100ms 목표(첫 방문·재방문)와 영상 인코딩 병목 재측정.
 6. **운영 콘솔·나머지 작업**. 필요 시 청구 키 6종을 `tools/admin-console` API 키 탭에 등록해 `credits-sync.mjs` 자동 수집을 켜고, [요청 색인](../test.md) 열린 ID를 순서대로 처리한다. 여행 UI는 대표 재활성화 지시 전까지 `TravelFeature.isEnabled = false`를 유지한다.

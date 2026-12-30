@@ -78,6 +78,8 @@
 		A5B1102A0200000000000013 /* AppModel+Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000012 /* AppModel+Permissions.swift */; };
 		A1000000000000000AA1C002 /* LocationAlwaysUpgradePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000AA1C002 /* LocationAlwaysUpgradePolicy.swift */; };
 		A5B1102A0200000000000011 /* AppModel+Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A0200000000000010 /* AppModel+Persistence.swift */; };
+		84022D28A1BFC80FFA357B2F /* PlanWBSConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3618C144E6326F6D2270212 /* PlanWBSConnection.swift */; };
+		0D7DBAE8F81B60238300E5B7 /* PlanWBSExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42ADDCEFCD6F366134B09D56 /* PlanWBSExchange.swift */; };
 		A10000000000000004DA0001 /* AppModel+EditRollback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000004DA0001 /* AppModel+EditRollback.swift */; };
 		A1E0110A0400000000000001 /* AppModel+SensorRefreshOwnership.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E0110A0400000000000001 /* AppModel+SensorRefreshOwnership.swift */; };
 		A5B1102A020000000000000F /* AppModel+Plans.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B1102A020000000000000E /* AppModel+Plans.swift */; };
@@ -302,6 +304,8 @@
 		A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */; };
 		AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000002 /* MiniChatLookup.swift */; };
 		A71229A01000000000000001 /* MiniActivityQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71229A01000000000000001 /* MiniActivityQuestion.swift */; };
+		A71230A01000000000000001 /* SpokenRecordQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71230A01000000000000001 /* SpokenRecordQuestion.swift */; };
+		A71230A01000000000000002 /* DailyRecordMetric.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71230A01000000000000002 /* DailyRecordMetric.swift */; };
 		AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000001 /* MiniRecordQuestion.swift */; };
 		AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A02000000000000000 /* MiniLedgerQuestion.swift */; };
 		AB1222A06000000000000000 /* MiniSpendingAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */; };
@@ -399,6 +403,7 @@
 		A40000000000000000000006 /* TaptionRouteEngineAdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */; };
 		A40000000000000000000007 /* SQLitePlanRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */; };
 		A40000000000000000000008 /* SensorDayStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000006 /* SensorDayStoreTests.swift */; };
+		459038458EFF7215AFFCA958 /* PlanWBSConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5DA577DEB45179507399E1 /* PlanWBSConnectionTests.swift */; };
 		A40000000000000000000009 /* TaptionActivityEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000002 /* TaptionActivityEngine */; };
 		A4000000000000000000000A /* TaptionRouteEngine in Frameworks */ = {isa = PBXBuildFile; productRef = X40000000000000000000004 /* TaptionRouteEngine */; };
 		A4000000000000000000000B /* TaptionPlanCore in Frameworks */ = {isa = PBXBuildFile; productRef = X30000000000000000000002 /* TaptionPlanCore */; };
@@ -979,6 +984,8 @@
 		F5B1102A0200000000000012 /* AppModel+Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Permissions.swift"; sourceTree = "<group>"; };
 		F1000000000000000AA1C002 /* LocationAlwaysUpgradePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationAlwaysUpgradePolicy.swift; sourceTree = "<group>"; };
 		F5B1102A0200000000000010 /* AppModel+Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Persistence.swift"; sourceTree = "<group>"; };
+		D3618C144E6326F6D2270212 /* PlanWBSConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlanWBSConnection.swift"; sourceTree = "<group>"; };
+		42ADDCEFCD6F366134B09D56 /* PlanWBSExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlanWBSExchange.swift"; sourceTree = "<group>"; };
 		F10000000000000004DA0001 /* AppModel+EditRollback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+EditRollback.swift"; sourceTree = "<group>"; };
 		F1E0110A0400000000000001 /* AppModel+SensorRefreshOwnership.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+SensorRefreshOwnership.swift"; sourceTree = "<group>"; };
 		F5B1102A020000000000000E /* AppModel+Plans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Plans.swift"; sourceTree = "<group>"; };
@@ -1182,6 +1189,8 @@
 		F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRecordQueryEngine.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000002 /* MiniChatLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniChatLookup.swift; sourceTree = "<group>"; };
 		F71229A01000000000000001 /* MiniActivityQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniActivityQuestion.swift; sourceTree = "<group>"; };
+		F71230A01000000000000001 /* SpokenRecordQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenRecordQuestion.swift; sourceTree = "<group>"; };
+		F71230A01000000000000002 /* DailyRecordMetric.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyRecordMetric.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000001 /* MiniRecordQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniRecordQuestion.swift; sourceTree = "<group>"; };
 		FB1222A02000000000000000 /* MiniLedgerQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniLedgerQuestion.swift; sourceTree = "<group>"; };
 		FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSpendingAnalysis.swift; sourceTree = "<group>"; };
@@ -1283,6 +1292,7 @@
 		F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaptionRouteEngineAdapterTests.swift; sourceTree = "<group>"; };
 		F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLitePlanRepositoryTests.swift; sourceTree = "<group>"; };
 		F40000000000000000000006 /* SensorDayStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorDayStoreTests.swift; sourceTree = "<group>"; };
+		2D5DA577DEB45179507399E1 /* PlanWBSConnectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanWBSConnectionTests.swift; sourceTree = "<group>"; };
 		F1000000000000000B1105C1 /* MapHomePlaceFirstPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaceFirstPolicy.swift; sourceTree = "<group>"; };
 		B10801000C1505A100000001 /* MapHomePlaceWalkRadiusSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomePlaceWalkRadiusSplit.swift; sourceTree = "<group>"; };
 		F1000000000000000B1105C2 /* MapHomeMeetingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHomeMeetingPolicy.swift; sourceTree = "<group>"; };
@@ -1987,6 +1997,7 @@
 				F40000000000000000000004 /* TaptionRouteEngineAdapterTests.swift */,
 				F40000000000000000000005 /* SQLitePlanRepositoryTests.swift */,
 				F40000000000000000000006 /* SensorDayStoreTests.swift */,
+				2D5DA577DEB45179507399E1 /* PlanWBSConnectionTests.swift */,
 				5BL1110A010000000000000F /* LedgerTests.swift */,
 				F1MSC1119B01000000000012 /* MisclassificationUploaderTests.swift */,
 				F1ENC1119A01000000000003 /* EnergyCurveTests.swift */,
@@ -2414,6 +2425,8 @@
 				F5B1102A0200000000000012 /* AppModel+Permissions.swift */,
 				F1000000000000000AA1C002 /* LocationAlwaysUpgradePolicy.swift */,
 				F5B1102A0200000000000010 /* AppModel+Persistence.swift */,
+				D3618C144E6326F6D2270212 /* PlanWBSConnection.swift */,
+				42ADDCEFCD6F366134B09D56 /* PlanWBSExchange.swift */,
 				F10000000000000004DA0001 /* AppModel+EditRollback.swift */,
 				F1E0110A0400000000000001 /* AppModel+SensorRefreshOwnership.swift */,
 				F5B1102A020000000000000E /* AppModel+Plans.swift */,
@@ -2480,6 +2493,8 @@
 				F1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift */,
 				FB1222A02000000000000002 /* MiniChatLookup.swift */,
 				F71229A01000000000000001 /* MiniActivityQuestion.swift */,
+				F71230A01000000000000001 /* SpokenRecordQuestion.swift */,
+				F71230A01000000000000002 /* DailyRecordMetric.swift */,
 				FB1222A02000000000000001 /* MiniRecordQuestion.swift */,
 				FB1222A02000000000000000 /* MiniLedgerQuestion.swift */,
 				FB1222A06000000000000000 /* MiniSpendingAnalysis.swift */,
@@ -3109,6 +3124,8 @@
 				A5B1102A0200000000000013 /* AppModel+Permissions.swift in Sources */,
 				A1000000000000000AA1C002 /* LocationAlwaysUpgradePolicy.swift in Sources */,
 				A5B1102A0200000000000011 /* AppModel+Persistence.swift in Sources */,
+				84022D28A1BFC80FFA357B2F /* PlanWBSConnection.swift in Sources */,
+				0D7DBAE8F81B60238300E5B7 /* PlanWBSExchange.swift in Sources */,
 				A10000000000000004DA0001 /* AppModel+EditRollback.swift in Sources */,
 				A1E0110A0400000000000001 /* AppModel+SensorRefreshOwnership.swift in Sources */,
 				A5B1102A020000000000000F /* AppModel+Plans.swift in Sources */,
@@ -3525,6 +3542,8 @@
 				A1RQY1123A01000000000001 /* AssistantRecordQueryEngine.swift in Sources */,
 				AB1222A02000000000000002 /* MiniChatLookup.swift in Sources */,
 				A71229A01000000000000001 /* MiniActivityQuestion.swift in Sources */,
+				A71230A01000000000000001 /* SpokenRecordQuestion.swift in Sources */,
+				A71230A01000000000000002 /* DailyRecordMetric.swift in Sources */,
 				AB1222A02000000000000001 /* MiniRecordQuestion.swift in Sources */,
 				AB1222A02000000000000000 /* MiniLedgerQuestion.swift in Sources */,
 				AB1222A06000000000000000 /* MiniSpendingAnalysis.swift in Sources */,
@@ -3725,6 +3744,7 @@
 				A40000000000000000000006 /* TaptionRouteEngineAdapterTests.swift in Sources */,
 				A40000000000000000000007 /* SQLitePlanRepositoryTests.swift in Sources */,
 				A40000000000000000000008 /* SensorDayStoreTests.swift in Sources */,
+				459038458EFF7215AFFCA958 /* PlanWBSConnectionTests.swift in Sources */,
 				5BL1110A010000000000000A /* LedgerTests.swift in Sources */,
 				A1MSC1119B01000000000012 /* MisclassificationUploaderTests.swift in Sources */,
 				A1ENC1119A01000000000003 /* EnergyCurveTests.swift in Sources */,

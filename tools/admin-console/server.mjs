@@ -12,18 +12,20 @@ import { catalogKey, inspectTripPacks, prepareTripPacks, publishTripPacks, tripE
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { adminCall as aiAdmin, runClaudeRules, runNightly } from "./ai-learning.mjs";
 import { NOTIFIED_FILE, syncCredits } from "./credits-sync.mjs";
-import { KEYS_FILE, KIND_LABEL, LEGACY_KEYS_FILE, checkCustom, migrateLegacy, checkMeta, checkValue, knownKey, parseSecretList, publicView, readStore, storeMode, writeStore } from "./keys.mjs";
+import { readReports } from "./reports.mjs";
+import { appBuildValue, KEYS_FILE, KIND_LABEL, LEGACY_KEYS_FILE, checkCustom, migrateLegacy, checkMeta, checkValue, knownKey, parseSecretList, publicView, readStore, storeMode, writeStore } from "./keys.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(HERE, "../..");
 const ANNOUNCE = await import(pathToFileURL(join(REPO, "server/trip-relay/scripts/announce.mjs")).href);
 const SEED_ROOT = join(REPO, "Packages/SeasonPackKit/Sources/SeasonPackKit/Resources/seed");
+const SEASON_ROOT = join(REPO, "seed/season");
 // 시험은 이 두 경로를 임시 폴더로 바꾼다.
 const BUILD_ROOT = process.env.ADMIN_CONSOLE_BUILD_ROOT ?? join(REPO, "build/admin-console");
 const CONFIG_FILE = process.env.ADMIN_CONSOLE_CONFIG ?? join(HERE, "config.local.json");
@@ -273,6 +275,35 @@ export function planAnnouncements(current, spec) {
 
 const ko = (text) => (text && typeof text === "object" ? text.ko ?? text.en ?? "" : text ?? "");
 
+const cats = ["white", "calico", "mackerel"];
+
+// 미리보기에는 해당 판에서 실제로 선언한 그림만 연결한다.
+export function packPreview(manifest, files) {
+  const { house, accessory, costume, effects, bubbles } = manifest.slots ?? {};
+  const image = layer => {
+    const file = files.get(layer?.asset ?? layer);
+    return file?.kind === "image" ? file.path : null;
+  };
+  const actor = manifest.actors?.[0];
+  const phases = (manifest.preview?.phases ?? []).map(p => ({
+    steps: p.steps, day: image(p.day), night: image(p.night),
+  })).filter(p => p.day && p.night && Number.isSafeInteger(p.steps) && p.steps >= 0);
+  return {
+    phases, wish: manifest.preview?.wish === true, stamp: image(manifest.preview?.stamp),
+    burst: (actor?.tap?.burst?.images ?? []).map(image).filter(Boolean),
+    day: image(house?.base), night: image(house?.lit), glow: image(house?.glow),
+    year: manifest.textSlots?.find(slot => slot.content === "year") ?? null,
+    bulbs: house?.bulbs?.points ?? [], snow: effects?.snow?.count ?? 0,
+    actor: image(actor?.image), flight: actor?.flight, phrase: ko(bubbles?.pool?.[0]),
+    costume,
+    cats: cats.map(id => {
+      const outfit = accessory?.wardrobe?.[id];
+      return { id, hat: image(outfit?.hat ?? accessory?.hat), body: image(outfit?.body), neckOnRight: outfit?.neckEdge === "right",
+        scarf: image(accessory?.scarf), ribbon: image(accessory?.ribbon) };
+    }),
+  };
+}
+
 /** 카드에 보여 줄 팩 내용: 자산 목록, 대표 아이콘, 안내 글, 음원, 가사 줄 수, 슬롯 이름. */
 export function packDetails(manifest) {
   const files = (manifest.assets ?? []).map((a) => ({ id: a.id, path: a.path, kind: a.kind, bytes: a.bytes ?? 0 }));
@@ -282,7 +313,7 @@ export function packDetails(manifest) {
   const intro = (manifest.menuIcons ?? []).flatMap((icon) => (icon.menu?.sections ?? []).flatMap((section) => (section.items ?? [])
     .filter((item) => item.kind === "text").map((item) => ({ title: ko(section.title), text: ko(item.text) }))));
   return {
-    files, cover, intro,
+    files, cover, intro, preview: packPreview(manifest, byId),
     audio: (manifest.audio ?? []).map((a) => ({ id: a.id, asset: byId.get(a.asset)?.path ?? null, seconds: Math.round((a.durationMs ?? 0) / 1000), title: a.license?.title ?? a.id })),
     lyricLines: (manifest.lyrics ?? []).reduce((n, l) => n + (l.cues?.length ?? 0), 0),
     slots: Object.keys(manifest.slots ?? {}), actors: (manifest.actors ?? []).map((a) => a.id),
@@ -293,14 +324,18 @@ export function packDetails(manifest) {
 
 const FILE_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav" };
 
-/** 묶을 수 있는 팩 폴더: seed/<id>/<version>/manifest.json */
-export function localPacks(root = SEED_ROOT) {
+/** 앱 번들과 별도로 둔 시즌 원본도 동일한 검사·묶기 절차를 따른다. */
+export function localPacks(root, requestedDir = null) {
+  if (root === undefined) {
+    return [SEED_ROOT, SEASON_ROOT].flatMap(folder => localPacks(folder, requestedDir));
+  }
   const out = [];
   if (!existsSync(root)) return out;
   for (const id of readdirSync(root).sort()) {
     const idDir = join(root, id);
     if (!statSync(idDir).isDirectory()) continue;
     for (const version of readdirSync(idDir).sort()) {
+      if (requestedDir !== null && relative(REPO, join(idDir, version)) !== requestedDir) continue;
       const file = join(idDir, version, "manifest.json");
       if (!existsSync(file)) continue;
       try {
@@ -437,12 +472,29 @@ export function allowedHost(header, port) {
   return header === `127.0.0.1:${port}` || header === `localhost:${port}`;
 }
 
-const STATIC = { "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/credits-view.js": ["credits-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
+const STATIC = { "/reports-view.js": ["reports-view.js", "text/javascript; charset=utf-8"], "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/usage-view.js": ["usage-view.js", "text/javascript; charset=utf-8"], "/credits-view.js": ["credits-view.js", "text/javascript; charset=utf-8"], "/app.css": ["app.css", "text/css; charset=utf-8"] };
+STATIC["/pack-preview.js"] = ["pack-preview.js", "text/javascript; charset=utf-8"];
+STATIC["/pack-preview.css"] = ["pack-preview.css", "text/css; charset=utf-8"];
+STATIC["/preview-map.svg"] = ["preview-map.svg", "image/svg+xml"];
+for (const cat of cats) {
+  for (const pose of ["Walk", "Run", "Rest"]) {
+    STATIC[`/preview/${cat}-${pose}.png`] = [`../../TaptionPlanWatch/Assets.xcassets/WatchCat-${cat}-${pose}.imageset/cat.png`, "image/png"];
+  }
+}
+for (const name of ["Wallet", "Walk", "Check", "Calendar", "Note", "Inbox", "Buddy", "Sun", "Cloud"]) {
+  STATIC[`/preview/${name}.svg`] = [`../../TaptionPlan/Assets.xcassets/DayIcons/Day${name}.imageset/Day${name}.svg`, "image/svg+xml"];
+}
 export const USAGE_CACHE_MS = 60_000;
 
 function createOperations({ dryRun = false, now = () => new Date(), translator = runClaudeTranslate, learner = runClaudeRules, fetcher = fetch }) {
   const logs = [];
   let busy = null;
+  let packProgress = null;
+  function packStep({ progressId }, stage) {
+    if (typeof progressId === "string" && /^[0-9a-f-]{36}$/i.test(progressId)) {
+      packProgress = { id: progressId, stage };
+    }
+  }
   const log = (line) => { if (!line) return; for (const part of String(line).split("\n")) logs.push(`${now().toLocaleTimeString("ko-KR", { hour12: false })} ${part}`); while (logs.length > 400) logs.shift(); };
   let tripBuild;
   const tripRoot = join(REPO, "seed/trip");
@@ -477,11 +529,11 @@ function createOperations({ dryRun = false, now = () => new Date(), translator =
   async function exclusive(label, work) {
     if (busy) throw Object.assign(new Error(`다른 작업(${busy}) 중입니다`), { status: 409 });
     busy = label;
-    try { return await work(); } finally { busy = null; }
+    try { return await work(); } finally { busy = null; packProgress = null; }
   }
 
   const routes = {
-    "GET /api/state": async () => ({ config: loadConfig(), configErrors: validateConfig(loadConfig()), dryRun, busy, logs: logs.slice(-200) }),
+    "GET /api/state": async () => ({ config: loadConfig(), configErrors: validateConfig(loadConfig()), dryRun, busy, packProgress, logs: logs.slice(-200) }),
     "POST /api/config": async (body) => {
       const next = { host: String(body.host ?? "").trim(), bucket: String(body.bucket ?? "").trim(), wranglerConfig: String(body.wranglerConfig ?? "").trim() };
       const errors = validateConfig(next);
@@ -670,12 +722,15 @@ function createOperations({ dryRun = false, now = () => new Date(), translator =
           catalogHash(JSON.parse(readFileSync(build.index, "utf8"))) !== build.catalogHash) {
         return keyError("검사 뒤 설정이나 파일이 변경됐습니다. 다시 검사하세요.", 409);
       }
+      packStep(body, "file");
       await currentCatalog(config, build.baseCatalogHash);
       // 파일을 먼저, 카탈로그를 나중에: 앱이 아직 없는 파일을 가리키지 않게.
       await upload({ config, dryRun, log }, build.entry.archive.key, build.file, "application/octet-stream", "public, max-age=31536000, immutable");
+      packStep(body, "catalog");
       await currentCatalog(config, build.baseCatalogHash);
       await upload({ config, dryRun, log }, CATALOG_KEY, build.index, "application/json", "public, max-age=300");
       builds.delete(body.buildId);
+      if (!dryRun) packStep(body, "download");
       const check = dryRun ? { skipped: true } : await rangeCheck(config, build.entry.archive.key);
       log(dryRun ? "[연습] 확인 생략" : `이어받기 확인: ${check.ok ? "206 통과" : `실패(${check.status})`}`);
       return { entry: build.entry, check, dryRun, catalogHash: build.catalogHash };
@@ -692,6 +747,7 @@ function createOperations({ dryRun = false, now = () => new Date(), translator =
       mkdirSync(dir, { recursive: true });
       const index = join(dir, "index.json");
       writeFileSync(index, JSON.stringify(next, null, 2) + "\n");
+      packStep(body, "catalog");
       await upload({ config, dryRun, log }, CATALOG_KEY, index, "application/json", "public, max-age=300");
       const spans = next.packs.find((entry) => entry.id === body.id).schedule;
       log(`${body.id} 기간: ${spans === undefined ? "매니페스트 기간 그대로" : spans.length ? spans.map((s) => `${s.from} ~ ${s.to}`).join(", ") : "꺼 둠"}`);
@@ -777,6 +833,13 @@ function createOperations({ dryRun = false, now = () => new Date(), translator =
       log(`초기화를 되돌렸습니다(${name}). 공지 version은 백업 때 값으로 돌아갑니다.`);
       return { restored: ["announcements", "catalog"], dir: name, dryRun };
     }),
+    "GET /api/reports": async (_, url) => {
+      const { keys } = readStore();
+      return readReports(url.searchParams, {
+        project: keys.POSTHOG_PROJECT_ID?.value, key: keys.POSTHOG_QUERY_API_KEY?.value,
+        host: appBuildValue(appSecretsText(), "POSTHOG_HOST"), dryRun, fetcher,
+      });
+    },
     "GET /api/keys": async () => keysView(),
     "POST /api/keys/set": async (body) => {
       const name = String(body.name ?? "");
@@ -872,9 +935,14 @@ function createOperations({ dryRun = false, now = () => new Date(), translator =
 
   async function rangeCheck(config, key) {
     try {
-      const response = await fetch(`https://${config.host}/public/assets/${key}`, { headers: { range: "bytes=0-99" } });
-      await response.arrayBuffer();
-      return { ok: response.status === 206 && /^bytes 0-99\//.test(response.headers.get("content-range") ?? ""), status: response.status };
+      const response = await fetch(`https://${config.host}/public/assets/${key}`, {
+        headers: { range: "bytes=0-99" }, signal: AbortSignal.timeout(15000),
+      });
+      if (response.status !== 206 || !/^bytes 0-99\//.test(response.headers.get("content-range") ?? "")) {
+        await response.body?.cancel();
+        return { ok: false, status: response.status };
+      }
+      return { ok: (await response.arrayBuffer()).byteLength === 100, status: response.status };
     } catch (error) { return { ok: false, status: error.message }; }
   }
 
@@ -905,18 +973,27 @@ export function createConsole({ port, token, ...options }) {
       const html = readFileSync(join(HERE, "index.html"), "utf8").replace("__TOKEN__", token);
       return send(res, 200, html, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     }
-    if (req.method === "GET" && STATIC[url.pathname]) {
+    if (req.method === "GET" && Object.hasOwn(STATIC, url.pathname)) {
       const [file, type] = STATIC[url.pathname];
       return send(res, 200, readFileSync(join(HERE, file)), { "content-type": type, "cache-control": "no-store" });
     }
     if (req.method === "GET" && url.pathname === "/api/pack-file") {
       // <img>·<audio>는 머리글을 못 붙이므로 이 길만 ?t= 토큰도 받는다. 목록에 있는 팩 폴더의 매니페스트 자산만 내준다.
       if (!sameToken(req.headers["x-admin-token"] ?? url.searchParams.get("t"), token)) return send(res, 401, { error: "토큰이 맞지 않습니다" });
-      const pack = localPacks().find((entry) => entry.dir === url.searchParams.get("dir") && !entry.error);
+      const dir = url.searchParams.get("dir");
+      const root = dir?.startsWith("seed/season/") ? SEASON_ROOT : SEED_ROOT;
+      const pack = localPacks(root, dir).find((entry) => entry.dir === dir && !entry.error);
       const file = pack?.files.find((entry) => entry.path === url.searchParams.get("path"));
       if (!file) return send(res, 404, { error: "not_found" });
       const type = FILE_TYPES[file.path.split(".").pop().toLowerCase()] ?? "application/octet-stream";
-      return send(res, 200, readFileSync(join(REPO, pack.dir, file.path)), { "content-type": type, "cache-control": "no-store" });
+      try {
+        const folder = realpathSync(join(REPO, pack.dir));
+        const path = realpathSync(join(folder, file.path));
+        if (folder.startsWith(realpathSync(root) + sep) && path.startsWith(folder + sep) && statSync(path).isFile()) {
+          return send(res, 200, readFileSync(path), { "content-type": type, "cache-control": "no-store" });
+        }
+      } catch { /* 팩 편집 중 사라진 그림은 미리보기에서 누락으로 표시한다. */ }
+      return send(res, 404, { error: "not_found" });
     }
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return send(res, 404, { error: "not_found" });
@@ -957,7 +1034,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   if (moved.migrated) console.log(`옛 키 파일에서 ${moved.migrated}칸을 ${shortHome(KEYS_FILE)}으로 옮겼습니다. 확인 뒤 옛 파일을 지우세요: ${shortHome(moved.legacy)}`);
   const server = createConsole({ port, token, dryRun });
   server.listen(port, "127.0.0.1", () => {
-    const address = `http://127.0.0.1:${port}/?t=${token}` + (process.argv.includes("--packs") ? "#packs" : "");
+    const address = `http://127.0.0.1:${port}/?t=${token}` + (process.argv.includes("--reports") ? "#reports" : process.argv.includes("--packs") ? "#packs" : "");
     console.log(`BOKKI 운영 페이지${dryRun ? " (연습 모드: 올리지 않음)" : ""}\n  ${address}\n  이 맥에서만 열립니다. 끄려면 Ctrl+C.`);
     if (!process.argv.includes("--no-open")) execFile("open", [address], () => {});
   });

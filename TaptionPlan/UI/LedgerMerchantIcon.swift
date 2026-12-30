@@ -4,7 +4,7 @@ import SwiftUI
 /// 병원과 약국, 버스와 지하철, 자동차·주유·주차장, 배, 비행기, 식사와 커피숍을 나눈다.
 /// 나눌 수 없으면 그 통화의 기호(₩ 등)를 보이고, 그 가맹점 이름은 「가맹점 이름 보내기」를 켠 사용자에 한해 서버로 모인다(`LedgerMerchantCollector`).
 enum LedgerMerchantKind: String, CaseIterable, Sendable {
-    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank, repair, laundry, mart
+    case hospital, pharmacy, bus, subway, car, fuel, parking, ship, airplane, meal, coffee, bank, repair, laundry, mart, kakao
 
     var symbol: String {
         switch self {
@@ -24,6 +24,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .repair: "wrench.and.screwdriver.fill"
         case .laundry: "washer.fill"
         case .mart: "cart.fill"
+        case .kakao: "message.fill"
         }
     }
 
@@ -45,6 +46,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .repair: "#0F766E"
         case .laundry: "#14B8A6"
         case .mart: "#C026D3"
+        case .kakao: "#FEE500"
         }
     }
 
@@ -68,6 +70,7 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
         case .repair: language.text("수리", "Repair")
         case .laundry: language.text("세탁소", "Laundry")
         case .mart: language.text("마트", "Mart")
+        case .kakao: language.text("카카오", "Kakao")
         }
     }
 
@@ -142,14 +145,25 @@ enum LedgerMerchantKind: String, CaseIterable, Sendable {
     /// 이름·장소·메모로 종류를 알아본다. 모르면 nil. 이름·장소로 못 정할 때만 메모를 본다(메모는 상황을 적는 곳이라 틀리기 쉽다).
     /// 그래도 모르면 분류가 식사·카페로 정해져 있을 때 그 분류를 따른다.
     static func classify(title: String, place: String? = nil, note: String? = nil, category: LedgerCategory = .other, isTransfer: Bool = false) -> LedgerMerchantKind? {
-        let main = [normalized(title), normalized(place)].compactMap { $0 }
+        let name = normalized(title)
+        let main = [name, normalized(place)].compactMap { $0 }
         if let kind = kind(in: main, isTransfer: isTransfer) { return kind }
+        // 결제 수단으로만 언급된 경우와 택시·은행 등 이미 판정한 업종은 유지한다.
+        if !isTransfer, let name, isKakaoMerchant(name) { return .kakao }
         if let memo = normalized(note), let kind = kind(in: [memo], isTransfer: isTransfer) { return kind }
         switch category {
         case .cafe: return .coffee
         case .food: return .meal
         default: return nil
         }
+    }
+
+    private static func isKakaoMerchant(_ name: String) -> Bool {
+        guard name.hasPrefix("카카오") || name.hasPrefix("kakao") else { return false }
+        if ["카카오", "카카오페이", "카카오톡", "kakao", "kakaopay", "kakaotalk"].contains(name) { return true }
+        guard let marker = name.range(of: "(카드"), name.hasSuffix("승인)") else { return false }
+        let merchant = name[..<marker.lowerBound]
+        return !["닙스", "버터", "초콜릿", "파우더", "원두"].contains { merchant.contains($0) }
     }
 
     static func classify(_ entry: LedgerEntry) -> LedgerMerchantKind? {
@@ -173,14 +187,29 @@ struct LedgerMerchantBadge: View {
     var size: CGFloat = 28
 
     var body: some View {
-        Circle().fill(kind.tint.gradient)
-            .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: kind.symbol)
-                    .font(.system(size: size * 0.48, weight: .semibold))
-                    .foregroundStyle(.white)
+        Group {
+            if kind == .kakao {
+                RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+                    .fill(kind.tint)
+                    .overlay {
+                        Text(verbatim: "kakao")
+                            .font(.system(size: size * 0.32, weight: .bold, design: .rounded))
+                            .tracking(-size * 0.012)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(Color(hex: "#191919"))
+                    }
+            } else {
+                Circle().fill(kind.tint.gradient)
+                    .overlay {
+                        Image(systemName: kind.symbol)
+                            .font(.system(size: size * 0.48, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
             }
-            .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

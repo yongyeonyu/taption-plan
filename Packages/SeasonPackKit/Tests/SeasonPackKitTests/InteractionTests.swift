@@ -132,8 +132,32 @@ struct CenterTests {
         center.calendar = Fixture.calendar
         let host = FakeHost(now: now, language: language, character: character)
         center.configure(host: host, configuration: .init(storeRoot: Fixture.tempDirectory(), urlForKey: { _ in nil }, defaultsSuite: Fixture.suite()))
-        await center.reload()
+        await center.loadIfNeeded()
         return (center, host)
+    }
+
+    @Test func homeAndWidgetShareFirstLoadAndExplicitReloadReadsAgain() async {
+        let (center, host) = await make(at: Fixture.date(2026, 12, 31))
+        await center.loadIfNeeded()
+        #expect(center.active?.id == "newyear")
+        #expect(host.buildNumberReads == 1)
+        await center.reload()
+        #expect(host.buildNumberReads == 2)
+        #expect(center.active?.id == "newyear")
+    }
+
+    @Test func clearingDuringFirstLoadDoesNotRestoreOldPacks() async {
+        let center = SeasonPackCenter()
+        center.calendar = Fixture.calendar
+        let host = FakeHost(now: Fixture.date(2026, 12, 31))
+        center.configure(host: host, configuration: .init(storeRoot: Fixture.tempDirectory(), urlForKey: { _ in nil }, defaultsSuite: Fixture.suite()))
+        center.deleteAll()
+        await Task.yield()
+        #expect(center.packs.isEmpty)
+        #expect(center.active == nil)
+        await center.loadIfNeeded()
+        #expect(host.buildNumberReads == 2)
+        #expect(center.active?.id == "newyear")
     }
 
     @Test func noRenderAtAllBeforeAndAfterThePeriod() async {
@@ -158,6 +182,42 @@ struct CenterTests {
             #expect(center.shareCardHouseImage() != nil)
             #expect(center.bubblePhrases(language: "ko").count == 4)
             #expect(host.presentedAnnouncements == [id + "-2027"])
+        }
+    }
+
+    @Test func festivalCostumesFollowTheRigWithoutStaticOverlays() async throws {
+        let (center, _) = await make(at: Fixture.date(2027, 2, 7, 21))
+        #expect(center.active?.version == 2)
+        for cat in ["white", "calico", "mackerel"] {
+            let hat = cat == "white" ? "gat" : "jokduri"
+            let accessory = try #require(center.active?.manifest.slots?.accessory)
+            #expect(accessory.asset("hat", character: cat) == hat + "." + cat)
+            #expect(accessory.asset("body", character: cat) == "hanbok." + cat)
+            #expect(center.accessoryImage("body", characterID: cat) != nil)
+            #expect(center.accessoryImage("hat", characterID: cat) != nil)
+            #expect(center.characterLayers(characterID: cat, includeHat: false).isEmpty)
+        }
+        center.stage.stopAll()
+    }
+
+    @Test func festivalHouseAndFlyingGiftsWorkAtNight() async throws {
+        for (date, actor, audio) in [(Fixture.date(2027, 1, 1, 21), "lantern", "sound.bell"),
+                                     (Fixture.date(2027, 2, 6, 21), "magpie", "music")] {
+            let (center, _) = await make(at: date)
+            let pack = try #require(center.active)
+            #expect(pack.manifest.audioAssetID("theme") == audio)
+            #expect(center.houseState()?.isLit == true)
+            #expect(pack.manifest.slots?.house?.bulbs?.points.isEmpty == false)
+            let sound = MockSound()
+            center.stage.useSound(sound)
+            center.stage.houseTapped()
+            center.stage.houseTapped()
+            #expect(sound.plays == 1)
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(center.stage.flight?.actor.id == actor)
+            center.stage.actorTapped(at: CGPoint(x: 80, y: 120))
+            #expect(center.stage.burst?.gifts.count == 14)
+            center.stage.stopAll()
         }
     }
 
@@ -258,7 +318,7 @@ struct CenterTests {
         center.motion = SeasonPackMotionPolicy(reduceMotion: true)
         let host = FakeHost(now: Fixture.date(2026, 12, 25, 21))
         center.configure(host: host, configuration: .init(storeRoot: Fixture.tempDirectory(), urlForKey: { _ in nil }, defaultsSuite: Fixture.suite()))
-        await center.reload()
+        await center.loadIfNeeded()
         try await Task.sleep(for: .milliseconds(500))
         #expect(center.active != nil)
         #expect(center.stage.flight == nil)

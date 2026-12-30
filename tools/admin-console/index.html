@@ -6,8 +6,11 @@
 <meta name="admin-token" content="__TOKEN__">
 <title>BOKKI Plan 운영</title>
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/pack-preview.css">
+<script src="/pack-preview.js" defer></script>
 <script src="/usage-view.js" defer></script>
 <script src="/credits-view.js" defer></script>
+<script src="/reports-view.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -22,17 +25,19 @@
       BOKKI Plan
     </h1>
     <nav aria-label="운영 메뉴">
-      <button data-tab="packs" class="tab">이벤트팩</button>
-      <button data-tab="tripPacks" class="tab">도시팩</button>
+      <button id="packTab" class="tab" aria-controls="packTabs">팩 관리</button>
+      <button data-tab="reports" class="tab">제보·로그</button>
       <button data-tab="notices" class="tab">공지</button>
       <details id="moreTabs">
-        <summary>더보기</summary>
+        <summary>관리</summary>
         <div>
-          <button data-tab="keys" class="tab">API 키</button>
-          <button data-tab="credits" class="tab">크레딧·사용량</button>
+          <button data-tab="status" class="tab">가맹점 현황</button>
+          <button data-tab="ai" class="tab">AI 현황·학습</button>
+          <hr>
+          <button data-tab="credits" class="tab">크레딧</button>
           <button data-tab="usage" class="tab">API 사용량</button>
-          <button data-tab="status" class="tab">현황</button>
-          <button data-tab="ai" class="tab">AI 현황 · 학습</button>
+          <hr>
+          <button data-tab="keys" class="tab">API 키</button>
           <button data-tab="settings" class="tab">설정</button>
           <button data-tab="reset" class="tab">초기화</button>
         </div>
@@ -43,6 +48,37 @@
 </header>
 
 <main>
+  <div id="packTabs" role="group" aria-label="팩 종류" hidden>
+    <button data-tab="packs" class="tab">이벤트팩</button>
+    <button data-tab="tripPacks" class="tab">도시팩</button>
+  </div>
+  <section id="reports" class="panel" hidden>
+    <div class="row between">
+      <h2>제보·로그</h2>
+      <div class="row" id="reportControls">
+        <select id="reportKind" aria-label="제보 종류">
+          <option value="manual">사용자 제보</option>
+          <option value="all">전체 종류</option>
+          <option value="log">진단 로그</option>
+          <option value="icon">아이콘 요청</option>
+          <option value="raw">원본 전송 요약</option>
+          <option value="error">자동 오류</option>
+        </select>
+        <select id="reportDays" aria-label="조회 기간">
+          <option value="1">최근 24시간</option>
+          <option value="7" selected>최근 7일</option>
+          <option value="30">최근 30일</option>
+          <option value="90">최근 90일</option>
+        </select>
+        <button id="reloadReports">새로고침</button>
+      </div>
+    </div>
+    <p id="reportStatus" role="status" class="muted"></p>
+    <div id="reportList"></div>
+    <div id="reportPager" class="row end" hidden>
+      <button id="reportPrev">이전</button><span id="reportPage"></span><button id="reportNext">다음</button>
+    </div>
+  </section>
   <section id="notices" class="panel" hidden>
     <div class="row between">
       <h2>지금 올라간 공지 <span id="noticeVersion" class="muted"></span></h2>
@@ -107,6 +143,14 @@
       <button id="reloadPacks">새로 읽기</button>
     </div>
     <p id="packHint" class="muted"></p>
+    <div id="packProgress" hidden>
+      <div class="row between">
+        <strong id="packProgressTitle"></strong>
+        <span id="packElapsed" class="muted" aria-hidden="true"></span>
+      </div>
+      <div id="packBar" role="progressbar" aria-labelledby="packProgressTitle" aria-valuemin="0"></div>
+      <div id="packStep" role="status"></div>
+    </div>
     <div id="packOut" class="out" role="status" hidden></div>
     <details id="previewData" hidden>
       <summary>배포 후 목록 보기</summary>

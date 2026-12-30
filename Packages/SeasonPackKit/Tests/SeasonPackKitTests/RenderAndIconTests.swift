@@ -228,6 +228,34 @@ struct IconRegistryTests {
         #expect(tight.allSatisfy { 120 + $0.offset.y <= 190 - 22 }) // 아래로 넘치면 위로 접는다
     }
 
+    @Test func winterMenuKeepsItsWholeTouchTargetOnScreen() throws {
+        for (id, date) in [("christmas", Fixture.date(2026, 12, 25)),
+                           ("newyear", Fixture.date(2027, 1, 1)), ("seollal", Fixture.date(2027, 2, 7))] {
+            let pack = Fixture.seedPack(id)
+            for size in [CGSize(width: 375, height: 812), CGSize(width: 812, height: 375)] {
+                let bounds = CGRect(origin: .zero, size: size)
+                let origin = CGPoint(x: size.width - 52, y: size.height * 0.42)
+                let icons = SeasonPackIconRegistry.visibleIcons(packs: [pack], now: date, language: "ko",
+                    calendar: Fixture.calendar, origin: origin, bounds: bounds)
+                let icon = try #require(icons.first)
+                let frame = CGRect(x: origin.x + icon.offset.x - 22, y: origin.y + icon.offset.y - 22, width: 44, height: 44)
+                #expect(bounds.contains(frame))
+                #expect(icon.offset == CGPoint(x: -46, y: -30))
+            }
+        }
+    }
+
+    @Test func edgePlacementResolvesCollisionsAfterReflecting() {
+        let bounds = CGRect(x: 10, y: 10, width: 300, height: 180)
+        let origin = CGPoint(x: 50, y: 110)
+        let anchor = CGPoint(x: -46, y: -30)
+        let first = SeasonPackIconRegistry.free(anchor, taken: [], origin: origin, bounds: bounds)
+        let second = SeasonPackIconRegistry.free(anchor, taken: [first], origin: origin, bounds: bounds)
+        #expect(first == CGPoint(x: 46, y: -30))
+        #expect(second == CGPoint(x: 46, y: 14))
+        #expect(SeasonPackIconRegistry.free(anchor, taken: [], origin: origin, bounds: nil) == anchor)
+    }
+
     @Test func iconWithOnlyUnknownKindsIsHiddenAndLinksNeedHttps() {
         let extra: [String: Any] = ["menuIcons": [["id": "odd", "icon": "img.a", "anchor": ["dx": 0, "dy": 0],
                                                   "menu": ["sections": [["items": [["id": "z", "kind": "hologram"]]]]]]]]

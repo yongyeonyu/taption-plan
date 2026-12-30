@@ -31,6 +31,9 @@ public final class SeasonPackCenter {
     /// 시즌 팩 받기 상태(설정 화면이 보여 준다).
     public private(set) var downloadStatus: SeasonPackDownloadStatus = .idle
     public private(set) var active: SeasonPack?
+    private(set) var toolbarIcons: [SeasonPackPlacedIcon] = []
+    private(set) var goalPeriod: SeasonGoalPeriod?
+    public var showsSeasonButton: Bool { !toolbarIcons.isEmpty && !SeasonPackOverlay.hides("icons") }
     /// 마지막 판정에 쓴 이벤트 시각(의심이면 nil).
     public private(set) var eventDate: Date?
     public var motion = SeasonPackMotionPolicy() {
@@ -46,6 +49,7 @@ public final class SeasonPackCenter {
     @ObservationIgnored public private(set) var backgroundEngine: SeasonPackBackgroundEngine?
     @ObservationIgnored private(set) var defaults = SeasonPackDefaults()
     @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var previewID: String?
     @ObservationIgnored private var previewBase: (device: Date, event: Date)?
     @ObservationIgnored private var lastAnnounced: String?
@@ -116,23 +120,40 @@ public final class SeasonPackCenter {
 #endif
         schedules = SeasonPackFetcher.savedSchedules(defaults)
         stage.attach(center: self)
-        Task { await reload() }
+        startLoading()
+    }
+
+    /// 홈과 위젯이 처음 읽는 작업을 함께 기다린다. 이미 읽은 팩은 그대로 쓴다.
+    public func loadIfNeeded() async {
+        if loading == nil, packs.isEmpty { startLoading() }
+        while let loading { await loading.value }
     }
 
     /// 시드와 디스크의 설치본을 읽어 합친다(디스크 읽기는 메인을 막지 않게 다른 큐에서).
     public func reload() async {
+        loading?.cancel()
+        startLoading()
+        while let loading { await loading.value }
+    }
+
+    private func startLoading() {
         guard let store, let host else { return }
         let build = host.buildNumber
-        let loaded: [SeasonPack] = await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                let merged = SeasonPackSeed.merge(installed: store.installedPacks(appBuild: build), seeds: SeasonPackSeed.bundledPacks(appBuild: build))
-                for pack in merged { SeasonPackImageCache.shared.preload(pack: pack) }
-                continuation.resume(returning: merged)
+        loading = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let loaded: [SeasonPack] = await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let merged = SeasonPackSeed.merge(installed: store.installedPacks(appBuild: build), seeds: SeasonPackSeed.bundledPacks(appBuild: build))
+                    for pack in merged { SeasonPackImageCache.shared.preload(pack: pack) }
+                    continuation.resume(returning: merged)
+                }
             }
+            guard let self, !Task.isCancelled else { return }
+            self.loading = nil
+            self.packs = loaded
+            self.versionBook.set(Dictionary(loaded.map { ($0.id, $0.version) }, uniquingKeysWith: max))
+            self.recompute()
         }
-        packs = loaded
-        versionBook.set(Dictionary(loaded.map { ($0.id, $0.version) }, uniquingKeysWith: max))
-        recompute()
     }
 
     /// 앱 진입·`scenePhase == .active`에서 부른다(30분 쿨다운은 받기 쪽이 지킨다).
@@ -161,6 +182,9 @@ public final class SeasonPackCenter {
         eventDate = date
         let changed = chosen?.id != active?.id || chosen?.version != active?.version
         active = chosen
+        goalPeriod = date.map { SeasonGoalPeriod(at: $0, windows: windows, packs: packs) }
+        let icons = makeToolbarIcons()
+        if toolbarIcons != icons { toolbarIcons = icons }
         phraseBook.set(chosen?.manifest.slots?.bubbles?.pool ?? [])
         if publishesPhrases { SeasonPackPhraseBook.shared.set(chosen?.manifest.slots?.bubbles?.pool ?? []) }
         if changed { stage.activePackChanged() }
@@ -189,6 +213,7 @@ public final class SeasonPackCenter {
             }
             return
         }
+        // 기존 타이머가 매일 자정에도 갱신하므로 목표 전용 타이머는 필요 없다.
         guard let next = SeasonPackTriggers.nextTransition(packs: packs.map(\.manifest), after: date, windows: windows) else { return }
         let wait = max(1, next.timeIntervalSince(date))
         timer = Task { [weak self] in
@@ -226,6 +251,25 @@ public final class SeasonPackCenter {
         phraseBook.texts().map { $0.resolve(language: language) }.filter { !$0.isEmpty }
     }
 
+    /// 배포 기간이 먼저 끝나도 1월 3일 밤까지 편지를 쓸 수 있다. 지도 효과는 연장하지 않는다.
+    private func makeToolbarIcons() -> [SeasonPackPlacedIcon] {
+        var icons = placedIcons()
+        guard let eventDate, let goalPeriod, let host else { return icons }
+        let id: String
+        if goalPeriod.writing.start <= eventDate, eventDate < goalPeriod.writing.end {
+            id = "newyear"
+        } else if let holiday = goalPeriod.seollal, holiday.start <= eventDate, eventDate < holiday.end {
+            id = "seollal"
+        } else {
+            return icons
+        }
+        if active?.id != id, let pack = packs.first(where: { $0.id == id }) {
+            let extra = SeasonPackIconRegistry.visibleIcons(packs: [pack], now: eventDate, language: host.languageCode, calendar: calendar)
+            icons += extra.filter { $0.icon.id == id + ".wish" }
+        }
+        return icons
+    }
+
     public func placedIcons(origin: CGPoint = .zero, bounds: CGRect? = nil) -> [SeasonPackPlacedIcon] {
         guard let active, let eventDate, let host else { return [] }
         return SeasonPackIconRegistry.visibleIcons(packs: [active], now: eventDate, language: host.languageCode, calendar: calendar, origin: origin, bounds: bounds)
@@ -260,31 +304,22 @@ public final class SeasonPackCenter {
     public var shareCardUsesOutfit: Bool { active?.manifest.slots?.shareCard?.outfit ?? false }
 
     /// 모자·목도리·리본 칸의 팩 그림(읽어 둔 것, 디스크를 다시 읽지 않는다). 앱의 `HwarangSceneView`가 모자를 이 그림으로 얹는다.
-    public func accessoryImage(_ slot: String) -> CGImage? {
+    public func accessoryImage(_ slot: String, characterID: String? = nil) -> CGImage? {
         guard let active, let accessory = active.manifest.slots?.accessory else { return nil }
-        let layer: SeasonPackManifest.Layer? = switch slot {
-        case "hat": accessory.hat
-        case "scarf": accessory.scarf
-        case "ribbon": accessory.ribbon
-        default: nil
-        }
-        return layer.flatMap { SeasonPackImageCache.shared.image(pack: active, asset: $0.asset) }
+        return accessory.asset(slot, character: characterID ?? host?.characterID ?? "white")
+            .flatMap { SeasonPackImageCache.shared.image(pack: active, asset: $0) }
     }
 
     /// 모자 칸의 팩 그림 바이트(앱의 `HwarangSceneView`가 `hatImage`로 얹는다).
     public func accessoryImageData(_ slot: String) -> Data? {
         guard let active, let accessory = active.manifest.slots?.accessory else { return nil }
-        let layer: SeasonPackManifest.Layer? = switch slot {
-        case "hat": accessory.hat
-        case "scarf": accessory.scarf
-        case "ribbon": accessory.ribbon
-        default: nil
-        }
-        return layer.flatMap { active.assetData($0.asset) }
+        return accessory.asset(slot, character: host?.characterID ?? "white").flatMap { active.assetData($0) }
     }
 
     /// 「모든 데이터 삭제」: 팩·메모·시계·시연 기록을 지운다.
     public func deleteAll() {
+        loading?.cancel()
+        loading = nil
         timer?.cancel()
         stage.stopAll()
         store?.removeAll()
@@ -293,6 +328,8 @@ public final class SeasonPackCenter {
         SeasonPackImageCache.shared.removeAll()
         packs = []
         active = nil
+        goalPeriod = nil
+        toolbarIcons = []
         if let storeRoot { try? FileManager.default.removeItem(at: storeRoot) }
     }
 

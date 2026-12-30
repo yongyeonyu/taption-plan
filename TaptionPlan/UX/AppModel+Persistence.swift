@@ -133,6 +133,9 @@ extension AppModel {
                 return false
             }
             try await repository.save(value, actualEdit: actualEdit)
+            if generation == dataDeletionGeneration, !isDeletingUserData, hasCurrentDataGeneration {
+                PlanWBSConnection.shared.committed(value.actuals)
+            }
             return !requiresCurrentRevision || expectedRevision == nil
                 || expectedRevision == snapshotRevision
         }

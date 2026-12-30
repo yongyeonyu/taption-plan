@@ -3,7 +3,7 @@ import TaptionPlanCore
 
 // AIG1122A01 Step 3: 하단 바 가운데 AI 버튼의 미니 채팅.
 // - 지도를 가리지 않게 낮은 높이(260pt)로 뜨고, 위로 끌면 크게 펼친다. 뒤 지도는 그대로 만질 수 있다.
-// - 열자마자 기기 안 음성 인식(무료)으로 듣고, 말이 1.3초 멈추면 스스로 보낸다. 고유명사는 장소 이름·분류를 힌트로 준다.
+// - 음성 인식과 마이크를 이미 허용한 경우에만 자동으로 듣고, 말이 1.3초 멈추면 보낸다.
 // - 서버 `/ai/command`가 확신하면 바로 반영하고 한 줄로 알린다. 모호하면 [적용]/[수정]/[취소] 칩, 여행 가안은 [일정에 가안 넣기].
 // - 서버를 못 쓰면(쿼터·키 없음·연결 없음·네트워크) 하던 말을 메모로 저장하는 기기 안 길로 내려간다.
 // 메모 아이콘이 사라진 대신 ✏️ 직접 쓰기(메모 편집기)·✏️ 메모로 바로 저장·가계부 칩을 여기에 둔다.
@@ -526,11 +526,11 @@ struct MapHomeAIMiniChat: View {
         if serverReady { _ = await AssistantCommandGateway.fetchQuota(env: .live) }
         connections = await Self.loadConnections()
         if !aiTarget.isEmpty, !connections.contains(where: { $0.id == aiTarget }), !connections.isEmpty { aiTarget = "" }
+        guard !Task.isCancelled else { return }
         if let initialText, !trimmed(initialText).isEmpty {
             input = initialText
             send()
-        } else if !MapHomeDictation.isPermissionDenied {
-            // 기본은 말하기다. 권한이 없으면 글자 입력으로 둔다.
+        } else if input.isEmpty && !inputFocused && MapHomeDictation.canAutoListen() {
             listen()
         } else {
             inputFocused = true
@@ -595,7 +595,7 @@ struct MapHomeAIMiniChat: View {
         let periodReply = visit?.periodReply(to: text)
         if Self.visitPreview && periodReply == nil && AssistantRecordQueryEngine.visitKeyword(text) == nil
             && ExpenseDateQuestion.parse(text) == nil
-            && MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity, custom: model.settings.mapUserActivityCategories, now: .now, calendar: .current) == nil { return }
+            && MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity, previousDaily: prior?.daily, custom: model.settings.mapUserActivityCategories, now: .now, calendar: .current) == nil { return }
         PlanAnalytics.feature(.assistant_command, "send")
         if dictation.isListening { dictation.stop() }
         // 받아쓰기에서 온 말인지는 서버로 가는 길에서만 본다(기기 처리·메모·연결 AI로 가면 잊는다).
@@ -719,12 +719,14 @@ struct MapHomeAIMiniChat: View {
                 if case .related(_, .memo) = localQuestion { needsLedger = false } else { needsLedger = true }
                 let now = Date.now
                 let calendar = Calendar.current
-                guard let sources = await lookupSources(needsLedger: needsLedger, now: now, calendar: calendar) else { return }
+                let ledgerOnly: Bool
+                if case .related = localQuestion { ledgerOnly = false } else { ledgerOnly = true }
+                guard let sources = await lookupSources(needsLedger: needsLedger, ledgerOnly: ledgerOnly, now: now, calendar: calendar) else { return }
                 visit?.remember(request, selected: model.selectedDate, calendar: .current)
                 let stayKeyword = request.duringStay ? visit?.keyword : nil
                 let result = await AssistantRecordQueryEngine.localResult(localQuestion, dates: dates,
                     sources: sources, now: now, calendar: calendar, stayKeyword: stayKeyword)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, model.hasCurrentDataGeneration else { return }
                 recordCards = result
                 if stayKeyword != nil && result.isEmpty {
                     if !needsLedger {
@@ -756,25 +758,29 @@ struct MapHomeAIMiniChat: View {
         }
         let now = Date.now
         let calendar = Calendar.current
-        if let lookup = MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity,
+        if let lookup = MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity, previousDaily: prior?.daily,
                                              custom: model.settings.mapUserActivityCategories, now: now, calendar: calendar) {
             isSending = true
             recordTask = Task { @MainActor in
                 defer { isSending = false; recordTask = nil }
-                guard let sources = await lookupSources(needsLedger: lookup.memoDates != nil || lookup.query.kind == .ledger || lookup.query.kind == .trips,
-                                                        needsActivity: lookup.activity != nil, now: now, calendar: calendar) else { return }
+                guard let sources = await lookupSources(for: lookup, now: now, calendar: calendar) else { return }
                 if let analysis = lookup.analysis {
                     let response = await analysis.answer(sources, now: now, calendar: calendar)
                     if !Task.isCancelled { say(response) }
                     return
                 }
                 let (result, yesterday) = await lookup.search(sources, now: now, calendar: calendar)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, model.hasCurrentDataGeneration else { return }
                 if lookup.canContinue { lastLookup = lookup }
                 recordCards = result
                 let response = lookup.answer(result, yesterday: yesterday, language: language, now: now, calendar: calendar)
                 lines.append(Line(role: .assistant, text: response, visit: visit, endsLocalLookup: lookup.activity != nil ? true : nil))
             }
+            return
+        }
+        if SpokenRecordQuestion.needsMetricChoice(text) {
+            say(language.text("거리, 시간, 걸음 수 중 어떤 기록을 볼까요? ‘오늘 이동 거리’처럼 하나씩 물어보세요.",
+                              "Which record do you want? Ask for distance, time, or steps, one at a time."))
             return
         }
         if let prompt = activityClarification(text) {

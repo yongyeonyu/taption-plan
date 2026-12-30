@@ -3,6 +3,7 @@ import SwiftUI
 
 /// 고양이 캐릭터의 털과 눈. 화랑이(수컷, 흰 털), 춘향이(암컷, 삼색, 호박색 눈), 윤복이(암컷, 갈색 줄무늬, 흰 가슴·양말).
 struct HwarangCoat {
+    var wardrobeID = "white"
     struct Patch { var color: UInt32, x: CGFloat, y: CGFloat, rx: CGFloat, ry: CGFloat }
 
     var fur: UInt32 = 0xFFFFFF
@@ -49,7 +50,7 @@ struct HwarangCoat {
     private static let chunhyang: HwarangCoat = {
         let orange: UInt32 = 0xE8964A, dark: UInt32 = 0x4A403A
         return HwarangCoat(
-            fur: 0xFFF9F0, iris: 0xD98A1F, irisLight: 0xFFCB5E,
+            wardrobeID: "calico", fur: 0xFFF9F0, iris: 0xD98A1F, irisLight: 0xFFCB5E,
             headPatches: [Patch(color: orange, x: -15, y: -13, rx: 12, ry: 10), Patch(color: dark, x: 15, y: -13, rx: 11, ry: 9)],
             bodyPatches: [Patch(color: orange, x: 34, y: 74, rx: 17, ry: 12), Patch(color: dark, x: 58, y: 80, rx: 11, ry: 9), Patch(color: orange, x: 16, y: 98, rx: 12, ry: 9)],
             lashes: true, bow: 0xE5487A, bodyHeight: 0.9, tempo: 0.88, phase: 1.3, headTilt: 0.07
@@ -59,7 +60,7 @@ struct HwarangCoat {
     private static let yunbok: HwarangCoat = {
         let stripe: UInt32 = 0x4C3F33
         return HwarangCoat(
-            fur: 0x9A8873, far: 0x857561, outline: 0x3E3229, iris: 0x8A9A3C, irisLight: 0xCDD272,
+            wardrobeID: "mackerel", fur: 0x9A8873, far: 0x857561, outline: 0x3E3229, iris: 0x8A9A3C, irisLight: 0xCDD272,
             headPatches: [
                 Patch(color: 0xC8A077, x: -9, y: 10, rx: 8, ry: 6), Patch(color: 0xC8A077, x: 9, y: 10, rx: 8, ry: 6),
                 Patch(color: 0xF7F0E4, x: 0, y: 11, rx: 6, ry: 6),
@@ -95,7 +96,7 @@ extension HwarangPainter {
 
     /// 윤복이의 하얀 가슴. 목 아래 몸통 위에 얹고 머리가 윗부분을 덮는다.
     func paintChest(head: CGPoint, shoulder: CGPoint) {
-        guard let chest = coat.chest else { return }
+        guard let chest = coat.chest, garment == nil else { return }
         fill(chest); c.beginPath(); oval(lerp(head.x, shoulder.x, 0.45), lerp(head.y, shoulder.y, 0.7) + 2, 8.5, 10); c.fillPath()
     }
 

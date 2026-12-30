@@ -1,8 +1,17 @@
 import CoreGraphics
 
-/// 시즌 팩이 모든 동작의 화랑이에게 입히는 복장(SEA1119A01). 모자는 그림 파일, 목도리·리본은 천 장식 색이고,
-/// 여기서는 빨간 코만 머리 좌표에 직접 그린다. 세 고양이(화랑이·춘향이·윤복이)에 똑같이 나온다.
+/// 공통 시즌 장식과 고양이별 의상. 그림은 장면 진입 시 한 번 읽고 자세마다 같은 원본을 쓴다.
 struct HwarangSeasonLook: Equatable, Sendable {
+    struct Garment: Equatable, Sendable {
+        let hat: CGImage
+        let body: CGImage
+        var neckOnRight = false
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.hat === rhs.hat && lhs.body === rhs.body && lhs.neckOnRight == rhs.neckOnRight
+        }
+    }
+    var wardrobe: [String: Garment] = [:]
     var redNose = false
     /// 목도리 자리에 망토를 그린다(`scarf` 색을 망토 천 색으로 쓴다).
     var cape = false
@@ -13,7 +22,7 @@ struct HwarangSeasonLook: Equatable, Sendable {
     /// 여행 날의 관광객 선글라스(TRL1204A01). 눈을 감는 자세에도 쓴 채로 둔다(감을 때마다 사라지면 깜빡여 보인다).
     var sunglasses = false
 
-    var isEmpty: Bool { !redNose && !sunglasses && scarf == nil && ribbon == nil }
+    var isEmpty: Bool { wardrobe.isEmpty && !hat && !redNose && !sunglasses && scarf == nil && ribbon == nil }
 }
 
 /// 여행 날의 관광객 차림(TRL1204A01, 대표 지시 2026-12-04): 선글라스와 화려한 목도리·꼬리 리본.
@@ -43,6 +52,28 @@ enum HwarangTouristLook {
 }
 
 extension HwarangPainter {
+    var garment: HwarangSeasonLook.Garment? { seasonLook?.wardrobe[coat.wardrobeID] }
+
+    /// 원본의 목깃을 어깨 쪽에 놓는다. 왼쪽을 볼 때는 고양이 전체의 반전을 그대로 따른다.
+    private func drawSuit(_ suit: HwarangSeasonLook.Garment, center: CGPoint, size: CGSize, angle: CGFloat) {
+        if suit.neckOnRight {
+            drawGarment(suit.body, center: center, size: size, angle: angle)
+        } else {
+            drawGarment(suit.body, center: center, size: CGSize(width: size.height, height: size.width),
+                        angle: angle + .pi / 2)
+        }
+    }
+
+    /// 옷의 중심과 기울기를 몸의 현재 자세에서 얻는다. 고개와 꼬리는 각자 기존 관절을 따른다.
+    func drawGarment(_ image: CGImage, center: CGPoint, size: CGSize, angle: CGFloat = 0) {
+        c.saveGState()
+        c.translateBy(x: center.x, y: center.y)
+        c.rotate(by: angle)
+        c.scaleBy(x: 1, y: -1)
+        c.draw(image, in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
+        c.restoreGState()
+    }
+
     /// 코 자리(`mx`, `my`)에 빨간 코를 얹는다. 작은 크기에서도 보이게 분홍 코보다 크게 그린다.
     func drawRedNose(x: CGFloat, y: CGFloat, lineWidth: CGFloat) {
         fill(0xE5392F); stroke(outline, max(lineWidth * 0.55, 0.9))
@@ -82,6 +113,16 @@ extension HwarangPainter {
 extension HwarangPainter {
     /// 누운 자세: 몸통 모양 안에서 등과 옆구리를 덮는 빨간 망토 천(하얀 털단 포함).
     func paintSeasonCape(clip: () -> Void) {
+        if let garment {
+            c.saveGState()
+            clip()
+            let bounds = c.boundingBoxOfPath
+            c.clip()
+            drawSuit(garment, center: P(bounds.midX, bounds.midY),
+                     size: CGSize(width: bounds.width * 1.14, height: bounds.height * 1.65), angle: 0)
+            c.restoreGState()
+            return
+        }
         guard let look = seasonLook, look.cape, let cloth = look.scarf else { return }
         c.saveGState(); clip(); c.clip()
         fill(cloth.base); c.beginPath(); oval(35, 70, 36, 17); c.fillPath()
@@ -98,6 +139,29 @@ extension HwarangPainter {
 
     /// 서거나 걷거나(upright false) 앉아서 다리를 든(true) 자세: 등뼈선(`spine`: 엉덩이 → 어깨)과 몸 두께(`radius`)로 망토를 얹는다.
     func paintSeasonCape(blobs: [Blob], spine: [CGPoint], radius: (CGFloat) -> CGFloat, upright: Bool) {
+        if let garment, let hip = spine.first, let shoulder = spine.last {
+            let dx = shoulder.x - hip.x, dy = shoulder.y - hip.y
+            let angle = atan2(dy, dx)
+            let width = max(42, min(72, hypot(dx, dy) + radius(0) + radius(1)))
+            let height = min(62, (radius(0) + radius(1)) * 1.76) * coat.bodyHeight
+            let mid = spine[spine.count / 2]
+            if upright {
+                // 다리를 들고 등을 말면 어깨와 엉덩이를 잇는 선은 얼굴 밑으로 숨는다.
+                // 실제 등 굴곡을 중심으로 몸 안에서만 천을 펼친다.
+                c.saveGState()
+                c.beginPath()
+                addBlobs(blobs)
+                c.clip()
+                let back = P(lerp(mid.x, shoulder.x, 0.36), mid.y)
+                drawSuit(garment, center: back, size: CGSize(width: width * 1.2, height: radius(0.5) * 3.5),
+                         angle: angle)
+                c.restoreGState()
+                return
+            }
+            let center = P((mid.x + (hip.x + shoulder.x) / 2) / 2, (mid.y + (hip.y + shoulder.y) / 2) / 2)
+            drawSuit(garment, center: center, size: CGSize(width: width, height: height), angle: angle)
+            return
+        }
         guard let look = seasonLook, look.cape, let cloth = look.scarf, spine.count >= 3 else { return }
         let count = spine.count
         // 등 쪽 법선: 왼쪽·위쪽(고양이는 오른쪽을 본다)을 향하는 수직 방향.

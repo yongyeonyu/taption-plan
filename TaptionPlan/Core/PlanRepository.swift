@@ -463,6 +463,10 @@ enum CloudUnavailableReason: Sendable {
 }
 
 enum CloudKitErrorPolicy {
+    static func isTaskCancellation(_ error: Error, cancelled: Bool = Task.isCancelled) -> Bool {
+        error is CancellationError || (cancelled && (error as? CKError)?.code == .operationCancelled)
+    }
+
     static func isProductionSchemaUnavailable(_ error: Error) -> Bool {
         let message = diagnosticMessage(for: error)
         return message.contains("cannot create new type")
@@ -806,7 +810,10 @@ actor CloudKitSnapshotSyncService {
                 value: stamped
             )
         } catch {
-            if CloudKitErrorPolicy.isProductionSchemaUnavailable(error) {
+            if CloudKitErrorPolicy.isTaskCancellation(error) {
+                TaptionDiagnosticsLog.record("cloud_upload_cancelled", level: .notice)
+                throw CancellationError()
+            } else if CloudKitErrorPolicy.isProductionSchemaUnavailable(error) {
                 schemaUnavailable = true
                 TaptionDiagnosticsLog.record(
                     "cloud_production_schema_unavailable",

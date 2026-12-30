@@ -1,4 +1,6 @@
 import XCTest
+import AVFoundation
+import Speech
 import TaptionAssistantKit
 import TaptionPlanCore
 @testable import TaptionPlan
@@ -6,6 +8,17 @@ import TaptionPlanCore
 /// AIG1122A01 Step 3: 미니 채팅이 `/ai/command`로 보낼 문맥. 장소는 이름만, 오늘 0시부터(RQY1123A01), 시각은 현지 HH:mm. 값은 모두 가짜다.
 @MainActor
 final class MapHomeAIMiniChatTests: XCTestCase {
+    func testAutoListenRequiresPriorAuthorization() {
+        for microphone in [AVAudioApplication.recordPermission.undetermined, .denied, .granted] {
+            for speech in [SFSpeechRecognizerAuthorizationStatus.notDetermined, .denied, .restricted, .authorized] {
+                XCTAssertEqual(
+                    MapHomeDictation.canAutoListen(microphone: microphone, speech: speech),
+                    microphone == .granted && speech == .authorized
+                )
+            }
+        }
+    }
+
     private let seoul = TimeZone(identifier: "Asia/Seoul")!
     private let base = AssistantConverse.Context(today: "2026-11-22", timeZone: "+09:00", language: "ko")
 

@@ -108,6 +108,76 @@ test("팩: 번들 시드 폴더를 찾고, 목록 밖 경로는 묶지 않는다
   assert.equal((await call("POST", "/api/packs/build", { body: { dir: "../../etc" } })).status, 404);
 });
 
+test("앱 번들 밖의 대보름·벚꽃 원본을 미리 보고 운영에 쓰지 않고 묶는다", async () => {
+  const packs = localPacks();
+  const previewClient = createPackClient({ dryRun: true });
+  for (const id of ["daeboreum", "blossom"]) {
+    const pack = packs.find(p => p.id === id && p.version === 1);
+    assert.equal(pack.dir, "seed/season/" + id + "/1");
+    const view = pack.preview;
+    assert.equal(view.stamp, "stamp.png");
+    assert.deepEqual(view.burst, ["spark.png", "petal.png"]);
+    assert.equal(new Set(view.cats.flatMap(c => [c.body, c.hat]).filter(Boolean)).size, 6);
+    if (id === "blossom") {
+      assert.deepEqual(view.phases.map(p => p.steps), [0, 3000, 6000]);
+      assert.equal(new Set(view.phases.flatMap(p => [p.day, p.night])).size, 6);
+      assert.equal(view.actor, "butterfly.png");
+    } else {
+      assert.equal(view.wish, true);
+      assert.equal(view.actor, "lantern.png");
+      assert.equal(pack.audio[0].seconds, 5);
+    }
+    const q = path => "/api/pack-file?dir=" + encodeURIComponent(pack.dir) + "&path=" + encodeURIComponent(path);
+    for (const asset of pack.files) {
+      const response = await call("GET", q(asset.path));
+      assert.equal(response.status, 200, asset.path);
+    }
+    assert.equal((await call("GET", q("../manifest.json"))).status, 404);
+    const result = await previewClient("packs/build", { dir: pack.dir });
+    assert.equal(result.entry.id, id);
+    assert.ok(result.entry.archive.bytes < 2 * 1024 * 1024);
+  }
+});
+
+test("시즌 미리보기는 각 판의 집·날씨 장식·세 캐릭터 의상을 구분한다", async () => {
+  const packs = localPacks();
+  const view = (id, version) => packs.find(p => p.id === id && p.version === version).preview;
+  const lunar = view("seollal", 2);
+  assert.ok(lunar.cats.every(c => !c.neckOnRight));
+  for (const [id, version] of [["christmas", 3], ["newyear", 5], ["seollal", 3], ["daeboreum", 1], ["blossom", 1]]) {
+    const { cats } = view(id, version);
+    assert.equal(new Set(cats.map(c => c.body)).size, 3, id);
+    assert.ok(cats.every(c => c.hat && c.body && c.neckOnRight), id);
+  }
+  assert.equal(lunar.day, "day.png");
+  assert.equal(lunar.night, "night.png");
+  assert.equal(lunar.actor, "magpie.png");
+  assert.equal(lunar.cats.length, 3);
+  for (const cat of lunar.cats) {
+    assert.equal(cat.hat, "hat-" + cat.id + ".png");
+    assert.equal(cat.body, "hanbok-" + cat.id + ".png");
+    for (const pose of ["Walk", "Run", "Rest"]) {
+      const response = await call("GET", "/preview/" + cat.id + "-" + pose + ".png");
+      assert.equal(response.headers["content-type"], "image/png");
+      assert.equal(response.status, 200);
+    }
+  }
+  for (const version of [3, 4]) {
+    const newYear = view("newyear", version);
+    assert.equal(newYear.actor, "lantern.png");
+    assert.equal(newYear.year.content, "year");
+    assert.ok(newYear.cats.every(c => c.hat === "sunrise.png"));
+  }
+  const homigot = view("newyear", 4);
+  assert.equal(homigot.day, "day.png");
+  assert.equal(homigot.night, "night.png");
+  assert.equal(homigot.bulbs.length, 6);
+  assert.match(homigot.phrase, /호미곶/);
+  assert.ok(view("christmas", 2).cats.every(c => c.hat === "accessory-santa-hat.png"));
+  assert.ok(view("seollal", 1).cats.every(c => !c.body && !c.hat));
+  assert.equal((await call("GET", "/preview/white-Unknown.png")).status, 404);
+});
+
 test("팩 묶기 → 올리기(연습): 파일을 먼저, 카탈로그를 나중에", async () => {
   const pack = localPacks().find((p) => p.id === "christmas");
   const built = await call("POST", "/api/packs/build", { body: { dir: pack.dir } });
@@ -128,6 +198,28 @@ test("팩 묶기 → 올리기(연습): 파일을 먼저, 카탈로그를 나중
   assert.match(lines[0], /christmas-\d+\.bpack .*immutable/);
   assert.match(lines[1], /packs\/season\/index\.json/);
   assert.equal((await call("POST", "/api/packs/publish", { body: { buildId: built.json.buildId } })).status, 404);
+});
+
+test("팩 배포 단계는 해당 요청에만 표시하고 목록 변경으로 중단되면 비운다", async () => {
+  const pack = localPacks().find(p => p.id === "seollal");
+  const built = await call("POST", "/api/packs/build", { body: { dir: pack.dir } });
+  assert.equal(built.status, 200, built.text);
+  const progressId = crypto.randomUUID();
+  const original = globalThis.fetch;
+  const stages = [];
+  globalThis.fetch = async (...args) => {
+    stages.push((await call("GET", "/api/state")).json.packProgress);
+    if (stages.length === 2) return Response.json({ ...remote.catalog, changed: true });
+    return original(...args);
+  };
+  try {
+    const result = await call("POST", "/api/packs/publish", { body: { buildId: built.json.buildId, progressId } });
+    assert.equal(result.status, 409);
+    assert.deepEqual(stages, [{ id: progressId, stage: "file" }, { id: progressId, stage: "catalog" }]);
+    assert.equal((await call("GET", "/api/state")).json.packProgress, null);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test("서버에 같은 버전이 있으면 묶지 않는다(version을 올리라고 안내)", async () => {
@@ -355,7 +447,7 @@ test("키 목록: 서버·앱이 쓰는 이름과 외부·AI·내부·앱으로 
   assert.ok(res.json.keys.find((k) => k.name === "PIN_PEPPER").danger);
   assert.match(res.json.keys.find((k) => k.name === "ALGOLIA_SEARCH_KEY").missing, /Secured Key/);
   assert.match(res.json.keys.find((k) => k.name === "ALGOLIA_APP_ID").missing, /로컬 검색으로 폴백/);
-  assert.deepEqual(Object.keys(res.json.kinds), ["external", "ai", "internal", "app", "custom"]);
+  assert.deepEqual(Object.keys(res.json.kinds), ["reports", "external", "ai", "internal", "app", "custom"]);
   // 사용량은 세 가지로만: 한도(코드에 적힌 값) / 확인 불가(콘솔 안내) / 관리 불필요
   const labels = new Set(res.json.keys.map((k) => k.usage.label));
   assert.deepEqual([...labels].sort(), ["관리 불필요", "한도", "확인 불가(콘솔 안내)"].sort());
@@ -783,11 +875,11 @@ test("API 사용량: 탭이 보일 때만 60초마다 다시 읽고, 숨거나 �
   assert.deepEqual([loads, timers.size], [4, 0]);
 });
 
-test("API 사용량 탭: 「API 키」·「크레딧·사용량」 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
+test("API 사용량 탭: 관리 메뉴에서 크레딧 뒤에 있고, 읽기 전용이다(쓰는 단추·POST 길 없음)", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const tabs = [...html.matchAll(/data-tab="([a-zA-Z]+)"/g)].map((m) => m[1]);
   // CRD1128A01 1-4: 「크레딧·사용량」은 「API 사용량」 바로 앞(설계서 8절).
-  assert.deepEqual(tabs, ["packs", "tripPacks", "notices", "keys", "credits", "usage", "status", "ai", "settings", "reset"]);
+  assert.deepEqual(tabs, ["reports", "notices", "status", "ai", "credits", "usage", "keys", "settings", "reset", "packs", "tripPacks"]);
   assert.ok(html.indexOf("/credits-view.js") < html.indexOf("/app.js"), "크레딧 그리는 함수도 먼저 읽힌다");
   for (const tab of tabs) assert.match(html, new RegExp(`<section id="${tab}" class="panel"`), tab);
   const section = html.slice(html.indexOf('<section id="usage"'), html.indexOf('<section id="status"'));

@@ -40,6 +40,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
+		<string>group.com.mojosoft.bokki.planwbs</string>
 		<string>group.com.taption.plan</string>
 	</array>
 </dict>

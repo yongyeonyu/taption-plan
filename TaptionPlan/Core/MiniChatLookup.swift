@@ -7,6 +7,7 @@ struct MiniChatLookup: Sendable {
     typealias Engine = AssistantRecordQueryEngine
     var query: AssistantRecordQuery
     var activity: MiniActivityQuestion?
+    var daily: DailyRecordMetric?
     var threshold: Double?
     var inclusive = false
     var compareYesterday = false
@@ -24,6 +25,7 @@ struct MiniChatLookup: Sendable {
     var canContinue: Bool { analysis == nil && forecast == nil && review == nil && memoDates == nil && threshold == nil && !compareYesterday }
 
     static func parse(_ text: String, previous: AssistantRecordQuery? = nil, previousActivity: MiniActivityQuestion? = nil,
+                      previousDaily: DailyRecordMetric? = nil,
                       custom: [MapUserActivityCategory] = [], now: Date, calendar: Calendar) -> Self? {
         var s = Engine.LocalQuestion.compact(text)
         guard s.count <= 150 else { return nil }
@@ -60,15 +62,26 @@ struct MiniChatLookup: Sendable {
         if let analysis = MiniSpendingAnalysis.parse(s, now: now, calendar: calendar) {
             return Self(query: analysis.query, analysis: analysis)
         }
-        for prefix in ["그러면", "그럼", "그렇다면"] where s.hasPrefix(prefix) { s.removeFirst(prefix.count); break }
+        s = SpokenRecordQuestion.normalize(s)
         if var query = previous {
             var rest = s
-            if let period = MiniRecordQuestion.takePeriod(&rest),
+            if let period = MiniActivityQuestion.Period(&rest, now: now, calendar: calendar), period.specified,
                rest.isEmpty || ["도", "도알려줘", "도보여줘", "알려줘", "어때", "보여줘"].contains(rest) {
-                query.from = nil
-                query.to = nil
-                query.relative = period
-                return Self(query: query, activity: previousActivity)
+                query.from = period.from
+                query.to = period.to
+                query.relative = period.relative
+                return Self(query: query, activity: previousActivity, daily: previousDaily)
+            }
+            if previousDaily?.kind == .distance, previousDaily?.limit == nil, ["시간은", "이동시간은", "시간은얼마야"].contains(s) {
+                query.metric = .minutes
+                query.aggregation = .sum
+                return Self(query: query, activity: .init(subject: .init("이동", category: "movement")))
+            }
+            if previousActivity?.subject.category == "movement", ["거리는", "이동거리는", "거리는얼마야"].contains(s),
+               previousActivity?.window.restricted == false, previousActivity?.limit == nil {
+                query.metric = .distance
+                query.aggregation = .sum
+                return Self(query: query, daily: .init(kind: .distance))
             }
             if query.kind == .ledger && ["커피만", "커피만보면", "식비만", "교통비만"].contains(s), !query.income {
                 query.keyword = s.hasPrefix("커피") ? "커피" : nil
@@ -79,19 +92,33 @@ struct MiniChatLookup: Sendable {
             }
             if ["내역보기", "내역보여줘", "목록보여줘"].contains(s) {
                 query.aggregation = .list
-                return Self(query: query, activity: previousActivity)
+                return Self(query: query, activity: previousActivity, daily: previousDaily)
             }
         }
-        if let ledger = MiniLedgerQuestion.parse(text) {
+        if let daily = DailyRecordMetric.parse(s, now: now, calendar: calendar) { return daily }
+        if let query = SpokenRecordQuestion.records(s, now: now, calendar: calendar) { return Self(query: query) }
+        let punctuation = text.contains("?") || text.contains("？") ? "?" : ""
+        if let ledger = MiniLedgerQuestion.parse(s + punctuation) {
             return Self(query: ledger.query, threshold: ledger.threshold, inclusive: ledger.inclusive, compareYesterday: ledger.compareYesterday)
         }
         if let lookup = MiniActivityQuestion.parse(s, prior: previousActivity, previous: previous, custom: custom,
                                                    now: now, calendar: calendar) { return lookup }
         guard let query = MiniRecordQuestion.parse(s, now: now, calendar: calendar) else { return nil }
+        if query.kind == .activity {
+            switch query.metric {
+            case .steps: return Self(query: query, daily: .init(kind: .steps))
+            case .distance: return Self(query: query, daily: .init(kind: .distance))
+            case .driveDistance: return Self(query: query, daily: .init(kind: .carDistance))
+            case .minutes: return Self(query: query, activity: .init(subject: .init("이동", category: "movement")))
+            case .sleepMinutes: return Self(query: query, activity: .init(subject: .init("수면", category: "sleep")))
+            default: break
+            }
+        }
         return Self(query: query)
     }
 
     @concurrent func search(_ sources: Engine.Sources, now: Date, calendar: Calendar) async -> (AssistantRecordResult, Double?) {
+        if let daily { return (daily.search(query, sources: sources, now: now, calendar: calendar), nil) }
         if let activity { return (activity.search(query, sources: sources, now: now, calendar: calendar), nil) }
         if let memoDates {
             return await (Engine.expenseDates(memoDates, sources: sources, now: now, calendar: calendar, matchingMemos: true), nil)
@@ -123,6 +150,7 @@ struct MiniChatLookup: Sendable {
             let last = Engine.dayText(end.addingTimeInterval(-1), calendar)
             prefix = (first == last ? first : first + " ~ " + last) + " · "
         }
+        if let daily { return daily.answer(result, prefix: prefix, language: language) }
         if let activity { return activity.answer(result, prefix: prefix, language: language) }
         let sentence = Engine.sentence(result, query: query, language: language, calendar: calendar, now: now)
         if let forecast, let average = result.value, average.isFinite,
@@ -167,5 +195,28 @@ struct MiniChatLookup: Sendable {
             return prefix + (yes ? language.text("네, ", "Yes, ") : language.text("아니요, ", "No, ")) + sentence
         }
         return prefix + sentence
+    }
+}
+
+extension MiniChatLookup {
+    /// 요약 테이블은 날짜 정수 양끝을 포함하고, 센서 시각은 다음 자정을 포함하지 않는다.
+    func storedSources(_ store: TaptionStoreV2, now: Date, calendar: Calendar) async throws -> Engine.Sources {
+        let range = Engine.range(query, now: now, calendar: calendar)
+        let end = min(range.end ?? now, now)
+        guard range.start.map({ $0 < end }) ?? true else { return .init() }
+        func day(_ date: Date) -> Int { TaptionReadingRowCodec.dayNumber(for: date, calendar: calendar) }
+        var result = Engine.Sources()
+        if activity?.continuous != true, activity?.window.hours == nil,
+           activity == nil || activity?.subject.category != nil {
+            result.sealedDays = try await store.sealedDays(from: range.start.map(day), through: day(end.addingTimeInterval(-0.001)))
+        }
+        if daily?.kind == .steps {
+            var start = range.start
+            if start == nil { start = try await store.firstStepTimestamp(before: end) }
+            if let start {
+                result.stepMaxima = try await store.calendarStepMaxima(from: start, to: end, calendar: calendar)
+            }
+        }
+        return result
     }
 }

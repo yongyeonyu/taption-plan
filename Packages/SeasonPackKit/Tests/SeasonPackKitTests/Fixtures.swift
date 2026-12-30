@@ -60,7 +60,7 @@ enum Fixture {
 
     /// 시험이 쓰는 사이트 팩(번들 시드)을 이름으로 꺼낸다.
     static func seedPack(_ id: String) -> SeasonPack {
-        SeasonPackSeed.bundledPacks(appBuild: 1000).first { $0.id == id }!
+        SeasonPackSeed.bundledPacks(appBuild: 1000).filter { $0.id == id }.max { $0.version < $1.version }!
     }
 }
 
@@ -87,7 +87,12 @@ final class FakeHost: SeasonPackHost {
     let languageCode: String
     let characterID: String
     var homeCoordinate: (latitude: Double, longitude: Double)? { (0, 0) }
-    var buildNumber: Int? { 1000 }
+    private let buildReads = Mutex(0)
+    var buildNumberReads: Int { buildReads.withLock { $0 } }
+    var buildNumber: Int? {
+        buildReads.withLock { $0 += 1 }
+        return 1000
+    }
     private let presented = Mutex<[String]>([])
     var presentedAnnouncements: [String] { presented.withLock { $0 } }
 

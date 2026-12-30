@@ -12,6 +12,7 @@ import TaptionPlanStore
 enum AssistantRecordQueryEngine {
     struct Sources: Sendable {
         var sealedDays: [TaptionSealedDay] = []
+        var stepMaxima: [Date: Int] = [:]
         var actuals: [ActualRecord] = []
         var travel: [TravelSegment] = []
         var stays: [PlaceStay] = []
@@ -208,7 +209,8 @@ enum AssistantRecordQueryEngine {
         static func parse(_ text: String) -> Self? {
             let t = compact(text).replacingOccurrences(of: "어디에서", with: "어디서")
             if let request = ExpenseDateQuestion.parse(text) {
-                if request.target == .day, request.comparison == .atLeast, request.relative == nil {
+                if request.target == .day, request.comparison == .atLeast, request.relative == nil,
+                   request.from == nil, request.categoryID == nil {
                     return .minimum(request.amount)
                 }
                 return .expenseDates(request)
@@ -281,10 +283,11 @@ enum AssistantRecordQueryEngine {
             data.memos = sources.memos.filter { $0.occurredAt <= now && dates.contains(dayText($0.occurredAt, calendar)) }
             return run(.init(kind: .memos), sources: data, now: now, calendar: calendar)
         }
-        let span = range(Query(kind: .ledger, relative: request.relative), now: now, calendar: calendar)
+        let span = range(Query(kind: .ledger, from: request.from, to: request.to, relative: request.relative), now: now, calendar: calendar)
         let entries = sources.ledger.filter { entry in
             entry.canceledAt == nil && entry.transfer == nil &&
-                entry.occurredAt <= now && contains(span, entry.occurredAt)
+                entry.occurredAt <= now && contains(span, entry.occurredAt) &&
+                (request.categoryID == nil || request.categoryID == entry.category.rawValue)
         }
         let shares = request.target == .day && entries.contains(where: { $0.tripID != nil })
             ? personalShares(sources.ledgerTrips, sources.ledger) : [:]

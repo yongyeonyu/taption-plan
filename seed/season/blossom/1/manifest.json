@@ -1,0 +1,369 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "blossom",
+  "version": 1,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "blossom",
+    "kind": "holiday",
+    "title": {
+      "ko": "벚꽃",
+      "en": "Cherry Blossoms"
+    },
+    "windows": [
+      {
+        "year": 2027,
+        "from": {
+          "month": 3,
+          "day": 20
+        },
+        "to": {
+          "month": 4,
+          "day": 18
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "day",
+      "path": "day.png",
+      "kind": "image",
+      "bytes": 134893,
+      "sha256": "70cb36146171628cf82af05996d7d7a06ffb93d899833c894cf0160cba923e48"
+    },
+    {
+      "id": "bud-day",
+      "path": "bud-day.png",
+      "kind": "image",
+      "bytes": 91656,
+      "sha256": "a5f2f4717f0d45b89930fc70ee66044d59a7549e15dbdd9fe3acadab37ebe3d6"
+    },
+    {
+      "id": "bloom-day",
+      "path": "bloom-day.png",
+      "kind": "image",
+      "bytes": 93258,
+      "sha256": "4e1a834a56b8250f294466700158322c74bbfa9c96a84d6175e30176079685fb"
+    },
+    {
+      "id": "night",
+      "path": "night.png",
+      "kind": "image",
+      "bytes": 134029,
+      "sha256": "7ca0b7292714d356dc6326f941614e7b0afc9abb9cd6008badeb80f0d669e309"
+    },
+    {
+      "id": "bud-night",
+      "path": "bud-night.png",
+      "kind": "image",
+      "bytes": 91311,
+      "sha256": "5fd4b01658f0a7014a7d8bed389ca59db55f69e2f239c373b77babbf5c275926"
+    },
+    {
+      "id": "bloom-night",
+      "path": "bloom-night.png",
+      "kind": "image",
+      "bytes": 92710,
+      "sha256": "e61eb58f6de779d5d7545831170923cd8dc39bc30c275d49d17643f9746cd071"
+    },
+    {
+      "id": "icon",
+      "path": "icon.png",
+      "kind": "image",
+      "bytes": 20911,
+      "sha256": "cff3723499860019da5cdc525416bd4992c256ca1104630bcd4af09c47d55f98"
+    },
+    {
+      "id": "stamp",
+      "path": "stamp.png",
+      "kind": "image",
+      "bytes": 25058,
+      "sha256": "40fd626aaba2a39658139301e11bd4c9e729b459fbeae0982c0318db474cdb81"
+    },
+    {
+      "id": "hat-white",
+      "path": "hat-white.png",
+      "kind": "image",
+      "bytes": 9831,
+      "sha256": "ed3447c09898ced1bff133559b38df4c5173e34b9998648ad19abcb48a915a94"
+    },
+    {
+      "id": "body-white",
+      "path": "body-white.png",
+      "kind": "image",
+      "bytes": 16611,
+      "sha256": "463e7f0fdeb273b5ba987d856c3af0667ca417097a37dcaa21fd9938000d74f0"
+    },
+    {
+      "id": "hat-calico",
+      "path": "hat-calico.png",
+      "kind": "image",
+      "bytes": 15819,
+      "sha256": "738715a4586fe5c51f1f54b99b797532f09d0b90c2459a9135946ae46bb85273"
+    },
+    {
+      "id": "body-calico",
+      "path": "body-calico.png",
+      "kind": "image",
+      "bytes": 14355,
+      "sha256": "c36c559e82507d64dce75dbd938dd9d69af93d538c461cf2f8e86fb443549846"
+    },
+    {
+      "id": "hat-mackerel",
+      "path": "hat-mackerel.png",
+      "kind": "image",
+      "bytes": 13299,
+      "sha256": "be3ed5e11ff9a2fa923d140c2b6b614fd3cdb525bdc758db150532be04853ef5"
+    },
+    {
+      "id": "body-mackerel",
+      "path": "body-mackerel.png",
+      "kind": "image",
+      "bytes": 14419,
+      "sha256": "4f9aabb1bb009a8b8e20d3bccc2e979917bd3e0be77b63c6f15cfe43576924d2"
+    },
+    {
+      "id": "butterfly",
+      "path": "butterfly.png",
+      "kind": "image",
+      "bytes": 20379,
+      "sha256": "81c5b9b98283a496f57025f267081eaf0d57b7ec91092d4336ec3484715141c4"
+    },
+    {
+      "id": "spark",
+      "path": "spark.png",
+      "kind": "image",
+      "bytes": 2859,
+      "sha256": "f4f439d87cbc4940125667f92b36077b617fd2dc124385e41df80c08855943f2"
+    },
+    {
+      "id": "petal",
+      "path": "petal.png",
+      "kind": "image",
+      "bytes": 6785,
+      "sha256": "ebe4e252c97254730672321720a07f2faa0f1d9a1ec39c196cfd019c0e807957"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "day",
+      "lit": "night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      },
+      "bulbs": {
+        "groups": 3,
+        "stepMs": 500,
+        "points": [
+          {
+            "x": 0.255859375,
+            "y": 0.634765625,
+            "color": "FFF2AC",
+            "group": 0
+          },
+          {
+            "x": 0.7421875,
+            "y": 0.634765625,
+            "color": "FFBB71",
+            "group": 1
+          },
+          {
+            "x": 0.3671875,
+            "y": 0.669921875,
+            "color": "FFECAC",
+            "group": 2
+          },
+          {
+            "x": 0.6328125,
+            "y": 0.669921875,
+            "color": "FFF2AC",
+            "group": 0
+          },
+          {
+            "x": 0.1796875,
+            "y": 0.697265625,
+            "color": "FFBB71",
+            "group": 1
+          },
+          {
+            "x": 0.767578125,
+            "y": 0.7265625,
+            "color": "FFECAC",
+            "group": 2
+          }
+        ]
+      }
+    },
+    "accessory": {
+      "wardrobe": {
+        "white": {
+          "hat": "hat-white",
+          "body": "body-white",
+          "neckEdge": "right"
+        },
+        "calico": {
+          "hat": "hat-calico",
+          "body": "body-calico",
+          "neckEdge": "right"
+        },
+        "mackerel": {
+          "hat": "hat-mackerel",
+          "body": "body-mackerel",
+          "neckEdge": "right"
+        }
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "F68CA2",
+        "shade": "BD4B69",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "dots"
+      },
+      "ribbon": {
+        "base": "F68CA2",
+        "shade": "BD4B69",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "dots"
+      }
+    },
+    "shareCard": {
+      "house": "day",
+      "outfit": true
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "오늘도 우리 꽃길만 걷자!",
+          "en": "Let’s walk under the blossoms!"
+        },
+        {
+          "ko": "어깨 위에 꽃잎이 앉았어요",
+          "en": "A petal landed on your shoulder."
+        }
+      ]
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "blossom.card",
+      "icon": "icon",
+      "label": {
+        "ko": "벚꽃",
+        "en": "Cherry Blossoms"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "벚꽃",
+          "en": "Cherry Blossoms"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "벚꽃",
+              "en": "Cherry Blossoms"
+            },
+            "items": [
+              {
+                "id": "intro",
+                "kind": "text",
+                "text": {
+                  "ko": "나비를 톡 눌러 봐요. 꽃잎이 팔랑팔랑 날아와요.",
+                  "en": "Tap the butterfly to scatter petals."
+                }
+              },
+              {
+                "id": "memo",
+                "kind": "memo",
+                "label": {
+                  "ko": "봄날의 한 줄",
+                  "en": "A spring memory"
+                },
+                "maxLength": 200
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "butterfly",
+      "image": "butterfly",
+      "flight": {
+        "seconds": 10,
+        "start": [
+          -0.2,
+          0.37
+        ],
+        "end": [
+          1.2,
+          0.16
+        ]
+      },
+      "intervalSeconds": [
+        180,
+        300
+      ],
+      "tap": {
+        "burst": {
+          "images": [
+            "spark",
+            "petal"
+          ],
+          "count": 14
+        }
+      }
+    }
+  ],
+  "audio": [],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 5
+        }
+      ]
+    }
+  ],
+  "preview": {
+    "phases": [
+      {
+        "steps": 0,
+        "day": "bud-day",
+        "night": "bud-night"
+      },
+      {
+        "steps": 3000,
+        "day": "bloom-day",
+        "night": "bloom-night"
+      },
+      {
+        "steps": 6000,
+        "day": "day",
+        "night": "night"
+      }
+    ],
+    "stamp": "stamp"
+  }
+}

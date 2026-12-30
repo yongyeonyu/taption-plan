@@ -446,7 +446,7 @@ extension HwarangPainter {
         c.translateBy(x: x, y: ground); c.scaleBy(x: -scale, y: scale); c.translateBy(x: -58, y: -groundY)
         cat(pose)
         let top = headAnchor(pose)
-        bowTie(P(top.x + 19, top.y - 19), color: bow)
+        if garment == nil { bowTie(P(top.x + 19, top.y - 19), color: bow) }
         c.restoreGState()
         (scarf, ribbon, hatImage, lineScale) = saved
     }

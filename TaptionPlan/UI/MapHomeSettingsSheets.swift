@@ -334,6 +334,7 @@ struct MapHomeSecuritySheet: View {
                 offloadCard
                 restoreCard
                 card(language.text("포스트호그 로그 업로드", "PostHog Log Upload")) { postHogUploadCard }
+                card("BOKKI WBS") { PlanWBSSettings(model: model, language: language) }
                 card(language.text("AI 서버 기록", "AI server records")) { AssistantServerEraseRow(model: model, language: language) }
                 card(language.text("내 데이터", "My data")) {
                     MapHomeDataControlsRow(model: model, language: language)

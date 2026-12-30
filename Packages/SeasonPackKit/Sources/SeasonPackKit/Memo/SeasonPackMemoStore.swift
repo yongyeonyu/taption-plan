@@ -66,3 +66,52 @@ public final class SeasonPackMemoStore: Sendable {
         return directory.appendingPathComponent(packID, isDirectory: true).appendingPathComponent("\(itemID).json")
     }
 }
+
+extension SeasonPackMemoStore {
+    private func goalURL(_ year: Int) -> URL {
+        directory.appendingPathComponent(".goals", isDirectory: true).appendingPathComponent("\(year).json")
+    }
+
+    private func readGoals(_ year: Int) throws -> SeasonGoals? {
+        do {
+            let goals = try JSONDecoder().decode(SeasonGoals.self, from: Data(contentsOf: goalURL(year)))
+            guard goals.year == year else { throw SeasonPackMemoError.io }
+            return goals
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        } catch {
+            throw SeasonPackMemoError.io
+        }
+    }
+
+    func hasGoals(year: Int) async -> Bool {
+        (try? goals(year: year)) != nil
+    }
+
+    func goals(year: Int) throws -> SeasonGoals? {
+        try lock.withLock { _ in try readGoals(year) }
+    }
+
+    /// 1회 수정은 화면을 열 때가 아니라 실제 저장에 성공할 때만 쓴다.
+    func saveGoals(_ draft: [String], period: SeasonGoalPeriod, previous: SeasonGoals?,
+                   confirmingRevision: Bool, now: Date) throws -> SeasonGoals {
+        let lines = SeasonGoals.normalized(draft)
+        guard (1...SeasonGoals.count).contains(lines.count), lines.allSatisfy({ $0.count <= SeasonGoals.limit }) else {
+            throw SeasonPackMemoError.badName
+        }
+        return try lock.withLock { _ in
+            let saved = try readGoals(period.year)
+            let access = period.access(at: now, saved: saved)
+            guard saved == previous, access != .locked, confirmingRevision == (access == .revise) else {
+                throw SeasonPackMemoError.readOnly
+            }
+            if let saved, saved.lines == lines { return saved }
+            let result = SeasonGoals(year: period.year, lines: lines, revised: confirmingRevision)
+            let url = goalURL(period.year)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            SeasonPackStore.excludeFromBackup(directory)
+            try JSONEncoder().encode(result).write(to: url, options: [.atomic, .completeFileProtection])
+            return result
+        }
+    }
+}

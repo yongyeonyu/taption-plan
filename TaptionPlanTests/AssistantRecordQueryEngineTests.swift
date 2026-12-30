@@ -983,7 +983,7 @@ extension AssistantRecordQueryEngineTests {
     }
 
     private func lookup(_ text: String, after prior: MiniChatLookup? = nil, custom: [MapUserActivityCategory] = []) throws -> MiniChatLookup {
-        try XCTUnwrap(MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity,
+        try XCTUnwrap(MiniChatLookup.parse(text, previous: prior?.query, previousActivity: prior?.activity, previousDaily: prior?.daily,
                                          custom: custom, now: now, calendar: calendar), text)
     }
 
@@ -1040,6 +1040,22 @@ extension AssistantRecordQueryEngineTests {
         }
     }
 
+    func testFollowUpThresholdPreservesSingleMealUntilDailySumRequested() async throws {
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("eating", at(11, 19, 8), at(11, 19, 10, 15)),
+            activity("eating", at(11, 19, 18), at(11, 19, 19)),
+            activity("eating", at(11, 20, 12), at(11, 20, 15))
+        ])
+        let first = try lookup("한 번에 2시간 넘게 밥 먹은 날")
+        let refined = try lookup("그중 3시간 이상은?", after: first)
+        let (sessions, _) = await refined.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(sessions.items.map(\.date), ["2026-11-20"])
+        let daily = try lookup("그럼 하루 합계는?", after: refined)
+        let (totals, _) = await daily.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(totals.items.map(\.date), ["2026-11-20", "2026-11-19"])
+        XCTAssertEqual(totals.items.last?.value, 195)
+    }
+
     func testActivityWindowAndRefinement() async throws {
         let data = AssistantRecordQueryEngine.Sources(actuals: [
             activity("eating", at(11, 19, 11), at(11, 19, 14, 30)),
@@ -1063,6 +1079,87 @@ extension AssistantRecordQueryEngineTests {
         XCTAssertNil(MiniChatLookup.parse("운동이랑 공부 각각 몇 시간 했어", now: now, calendar: calendar))
         XCTAssertTrue(MiniActivityQuestion.needsClarification("운동이랑 공부 각각 몇 시간 했어"))
         XCTAssertFalse(MiniActivityQuestion.needsClarification("운동 2시간 이상 한 날 메모 보여줘"))
+    }
+
+    func testRefiningOneWindowKeepsTheOtherAndTheThreshold() async throws {
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("eating", at(11, 13, 8), at(11, 13, 11)),
+            activity("eating", at(11, 19, 7), at(11, 19, 10)),
+            activity("eating", at(11, 20, 7), at(11, 20, 9)),
+            activity("eating", at(11, 21, 7), at(11, 21, 11)),
+            activity("eating", at(11, 22, 13), at(11, 22, 16))
+        ])
+        let first = try lookup("최근 7일 중 평일 오후에 2시간 넘게 밥 먹은 날이 언제야?")
+        let morning = try lookup("그럼 오전은?", after: first)
+        let (weekdays, _) = await morning.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(weekdays.items.map(\.date), ["2026-11-19"])
+        XCTAssertEqual(weekdays.value, 180)
+        XCTAssertTrue(morning.answer(weekdays, yesterday: nil, language: .korean, now: now, calendar: calendar).contains("평일 오전"))
+        let weekends = try lookup("그럼 주말은?", after: morning)
+        let (weekend, _) = await weekends.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(weekend.items.map(\.date), ["2026-11-21"])
+        XCTAssertEqual(weekend.value, 240)
+        let explicit = try lookup("어제 몇 시간 밥 먹었어?", after: weekends)
+        let (yesterday, _) = await explicit.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(yesterday.value, 180)
+        XCTAssertNil(explicit.activity?.limit)
+        XCTAssertNil(explicit.activity?.window.hours)
+    }
+
+    func testContinuousAtMidnightUsesStartDayButDailyTotalClips() async throws {
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("sleep", at(11, 22, 22), at(11, 23, 4)),
+            activity("sleep", at(11, 23, 3), at(11, 23, 6)),
+            activity("sleep", at(11, 23, 19), nil)
+        ])
+        let first = try lookup("어제 한 번에 7시간 이상 잔 날이 언제야?")
+        let (night, _) = await first.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(night.value, 480)
+        XCTAssertEqual(night.items.first?.time, "22:00–2026-11-23 06:00")
+        let today = try lookup("오늘 한 번에 5시간 이상 잔 날이 언제야?")
+        let (other, _) = await today.search(data, now: now, calendar: calendar)
+        XCTAssertTrue(other.isEmpty)
+        let sum = try lookup("오늘 몇 시간 잤어?")
+        let (daily, _) = await sum.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(daily.value, 420)
+        let current = try lookup("오늘 한 번에 1시간 이상 잔 날이 언제야?")
+        let (ongoing, _) = await current.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(ongoing.value, 60)
+    }
+
+    func testActivityDisplayMatchesTimelineWithoutRoundingDuration() async throws {
+        let start = at(11, 22, 6).addingTimeInterval(15)
+        let sleep = ActualRecord(planID: nil, title: "수면", categoryID: "sleep", startedAt: start,
+                                 endedAt: start.addingTimeInterval(7200), source: .healthKit)
+        let rail = MapHomeTimeRailSegmentEngine.segments(from: [sleep], on: start, asOf: now, calendar: calendar)
+        let segment = try XCTUnwrap(rail.first { $0.categoryID == "sleep" })
+        XCTAssertEqual(segment.startMinute, 360)
+        XCTAssertEqual(segment.endMinute, 481)
+        let data = AssistantRecordQueryEngine.Sources(actuals: [sleep])
+        let query = try lookup("어제 몇 시간 잤어?")
+        let (result, _) = await query.search(data, now: now, calendar: calendar)
+        XCTAssertEqual(result.items.first?.time, "06:00–08:01")
+        XCTAssertEqual(result.value, 120)
+        let strict = try lookup("2시간 넘게 잔 날이 언제야?")
+        let (excluded, _) = await strict.search(data, now: now, calendar: calendar)
+        XCTAssertTrue(excluded.isEmpty)
+        let late = activity("sleep", at(11, 22, 21), at(11, 23, 0).addingTimeInterval(-10))
+        let (included, _) = await strict.search(.init(actuals: [late]), now: now, calendar: calendar)
+        XCTAssertEqual(included.items.first?.time, "21:00–24:00")
+        XCTAssertEqual(try XCTUnwrap(included.value) * 60, 10_790, accuracy: 0.001)
+    }
+
+    func testMealTimeWithInterveningQuestionWords() async throws {
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("eating", at(11, 22, 8), at(11, 22, 9)),
+            activity("eating", at(11, 22, 12, 10), at(11, 22, 13, 40))
+        ])
+        for text in ["어제 점심을 언제 먹었어?", "어제 점심 몇 시부터 몇 시까지 먹었어?", "어제 점심 몇 분 동안 먹었어?"] {
+            let question = try lookup(text)
+            let (result, _) = await question.search(data, now: now, calendar: calendar)
+            XCTAssertEqual(result.value, 90, text)
+            XCTAssertEqual(result.items.first?.time, "12:10–13:40", text)
+        }
     }
 
     func testNaturalWordOrderAndBoundaries() async throws {
@@ -1119,5 +1216,129 @@ extension AssistantRecordQueryEngineTests {
         let record = activity("custom:" + item.id.uuidString, at(11, 23, 10), at(11, 23, 11))
         let (row, _) = await q.search(.init(actuals: [record]), now: now, calendar: calendar)
         XCTAssertEqual(row.items.first?.time, "10:00–11:00")
+    }
+}
+
+extension AssistantRecordQueryEngineTests {
+    func testSpokenRecordSearchUsesActualIntervalsAndIndependentMetrics() async throws {
+        let span = TimeSpan(start: at(11, 22, 23, 30), end: at(11, 23, 0, 30))
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("movement", at(11, 23, 0, 10), at(11, 23, 0, 40)),
+            activity("sleep", at(11, 22, 1), at(11, 22, 6)),
+            activity("sleep", at(11, 23, 1), at(11, 23, 7, 15))
+        ], travel: [
+            TravelSegment(mode: .car, span: span, distanceMeters: 6000, confidence: .high, evidence: []),
+            TravelSegment(mode: .walking, span: TimeSpan(start: at(11, 23, 10), end: at(11, 23, 10, 20)),
+                          distanceMeters: 1200, confidence: .high, evidence: []),
+            TravelSegment(mode: .car, span: TimeSpan(start: at(11, 23, 21), end: at(11, 23, 22)),
+                          distanceMeters: 500, confidence: .high, evidence: [])
+        ])
+        var prior: MiniChatLookup?
+        for (text, value, unit) in [
+            ("어제 몇 시간 잤어?", 300, "minutes"), ("오늘 몇 시간 잤어?", 375, "minutes"),
+            ("혹시 내가 오늘 몇 시간 잤는지 알려줘", 375, "minutes"),
+            ("오늘 이동거리 얼마야?", 4200, "meters"), ("그럼 시간은?", 60, "minutes"),
+            ("그럼 어제는?", 30, "minutes"), ("거리는?", 3000, "meters"),
+            ("오늘 이동시간 얼마야?", 60, "minutes"), ("이동거리는 오늘 얼마야", 4200, "meters"), ("오늘 이동 거리 알려줘", 4200, "meters"),
+            ("오늘 몇 킬로 이동했어?", 4200, "meters"), ("오늘 몇 키로 걸었어?", 1200, "meters"),
+            ("오늘 자동차 이동 거리 알려줘", 3000, "meters"), ("오늘 이동 시간 알려줘", 60, "minutes")
+        ] {
+            let search = try lookup(text, after: prior)
+            let (result, _) = await search.search(data, now: now, calendar: calendar)
+            XCTAssertEqual(result.value, Double(value), text)
+            XCTAssertEqual(result.unit, unit, text)
+            prior = search
+        }
+    }
+
+    func testSpokenComparisonsAndCounterBoundaries() async throws {
+        let data = AssistantRecordQueryEngine.Sources(stepMaxima: [at(11, 23, 0): 10_000, at(11, 22, 0): 10_001],
+            actuals: [activity("eating", at(11, 22, 9), at(11, 22, 11, 30)), activity("eating", at(11, 23, 9), at(11, 23, 11, 31))],
+            travel: [TravelSegment(mode: .car, span: TimeSpan(start: at(11, 23, 9), end: at(11, 23, 11)),
+                                   distanceMeters: 5500, confidence: .high, evidence: [])])
+        for (text, dates) in [
+            ("두 시간 반 넘게 밥 먹은 날이 언제야", [23]), ("두 시간 삼십 분 이상 식사한 날", [23,22]),
+            ("최근 이틀 동안 식사한 날", [23,22]), ("식사 2시간 30분 초과한 날", [23]),
+            ("오 킬로미터 이상 이동한 날이 언제야?", [23]), ("5.5km 초과 이동한 날", []),
+            ("만 보 이상 걸은 날", [23,22]), ("최근 일주일 만 걸음 초과 걸은 날", [22])
+        ] {
+            let search = try lookup(text)
+            let (result, _) = await search.search(data, now: now, calendar: calendar)
+            XCTAssertEqual(result.items.map(\.date), dates.map { "2026-11-\($0)" }, text)
+        }
+        XCTAssertEqual(try lookup("열두 시간 이상 잔 날").activity?.limit?.seconds, 43200)
+        XCTAssertEqual(try lookup("스물한 분 이상 걸은 날").activity?.limit?.seconds, 1260)
+        XCTAssertTrue(SpokenRecordQuestion.needsMetricChoice("오늘 얼마나 걸었어?"))
+        XCTAssertTrue(SpokenRecordQuestion.needsMetricChoice("오늘 이동 거리와 이동 시간 알려줘"))
+        XCTAssertFalse(SpokenRecordQuestion.needsMetricChoice("운동 일정 등록해 줘"))
+        for question in ["오늘 2km 운동 등록해줘", "오늘 걸음 수 삭제", "어제 이동 거리랑 시간 얼마야", "오 킬로 이상 잔 날",
+                         "오늘 3,0원 쓴 날", "내일 열두 시간 뒤에 알려줘", "어제 몇 시간 잤어 운동은?", "오늘 시간은?"] {
+            XCTAssertNil(MiniChatLookup.parse(question, now: now, calendar: calendar), question)
+        }
+    }
+
+    func testSpokenMoneyDayCategoryAndRecordKinds() async throws {
+        let data = AssistantRecordQueryEngine.Sources(ledger: [
+            LedgerEntry(occurredAt: at(11, 21), amount: 3000, category: .food, title: "시험 한 건"),
+            LedgerEntry(occurredAt: at(11, 22), amount: 1000, category: .food, title: "시험 분할"),
+            LedgerEntry(occurredAt: at(11, 22, 14), amount: 2000, category: .food, title: "시험 분할"),
+            LedgerEntry(occurredAt: at(11, 23), amount: 3000, category: .transport, title: "시험 이동")
+        ])
+        for (text, dates) in [
+            ("삼천원을 쓴 날이 언제야?", [23,21]), ("내가 삼천 원을 언제 썼어", [23,21]),
+            ("식비로 삼천원 쓴 날 알려줘", [21]), ("어제 식비 하루 합계 삼천원인 날", [22]),
+            ("하루에 식비 삼천원 이상 쓴 날", [22,21]), ("2026년 11월 21일부터 22일까지 삼천 원 쓴 날", [21])
+        ] {
+            let q = try XCTUnwrap(AssistantRecordQueryEngine.LocalQuestion.parse(text), text)
+            let result = await AssistantRecordQueryEngine.localResult(q, dates: [], sources: data, now: now, calendar: calendar)
+            XCTAssertEqual(result.items.map(\.date), dates.map { "2026-11-\($0)" }, text)
+        }
+        XCTAssertEqual(try lookup("오늘 삼천원 썼어?").query.amount, 3000)
+        XCTAssertEqual(ExpenseDateQuestion.parse("카페에서 삼천 원을 쓴 날")?.categoryID, LedgerCategory.cafe.rawValue)
+        XCTAssertEqual(try lookup("이번 달 선물비 합계 알려줘").query.categoryID, LedgerCategory.gift.rawValue)
+        XCTAssertNil(MiniLedgerQuestion.parse("삼천원 썼어"))
+        XCTAssertEqual(try lookup("이틀 전 이동 거리 알려줘").query.from, "2026-11-21")
+        XCTAssertEqual(try lookup("삼 일 전 몇 시간 잤어").query.from, "2026-11-20")
+        XCTAssertEqual(try lookup("최근 이틀 일정 뭐야").query.from, "2026-11-22")
+        XCTAssertNil(MiniLedgerQuestion.parse("커피 시간 합계 알려줘"))
+        XCTAssertEqual(try lookup("어제 메모 몇 개 썼어").query.aggregation, .count)
+        XCTAssertEqual(try lookup("이번 주 일정이 몇 건이야").query.kind, .schedule)
+        XCTAssertEqual(try lookup("그저께 회의 관련 메모 찾아줘").query.keyword, "회의")
+        XCTAssertEqual(try lookup("지난주 날씨 어땠어").query.kind, .weather)
+    }
+
+    func testRangeLookupFromSQLiteAndLatency() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".sqlite")
+        let store = try TaptionStoreV2(url: file, calendar: calendar)
+        try await store.upsertSealedDays((1...22).map { sealed(11, $0, steps: $0 * 1000, sleep: $0 * 10) })
+        _ = try await store.upsertReadings([
+            SensorReading(timestamp: at(11, 22, 23), stepCount: 9000),
+            SensorReading(timestamp: at(11, 23, 10), stepCount: 300),
+            SensorReading(timestamp: at(11, 23, 12), stepCount: 500),
+            SensorReading(timestamp: at(11, 23, 21), stepCount: 600)
+        ])
+        let today = try lookup("오늘 몇 걸음 걸었어?")
+        let live = try await today.storedSources(store, now: now, calendar: calendar)
+        XCTAssertTrue(live.sealedDays.isEmpty)
+        XCTAssertEqual(live.stepMaxima, [at(11, 23, 0): 500])
+        let all = try lookup("만 걸음 이상 걸은 날")
+        let history = try await all.storedSources(store, now: now, calendar: calendar)
+        let (result, _) = await all.search(history, now: now, calendar: calendar)
+        XCTAssertEqual(result.total, 13)
+        XCTAssertEqual(result.items.first?.date, "2026-11-22")
+        var samples: [Double] = []
+        for _ in 0..<50 {
+            let start = Date.timeIntervalSinceReferenceDate
+            let q = try lookup("어제 몇 시간 잤어?")
+            let data = try await q.storedSources(store, now: now, calendar: calendar)
+            let (found, _) = await q.search(data, now: now, calendar: calendar)
+            let line = q.answer(found, yesterday: nil, language: .korean, now: now, calendar: calendar)
+            samples.append((Date.timeIntervalSinceReferenceDate - start) * 1000)
+            XCTAssertEqual(data.sealedDays.count, 1)
+            XCTAssertEqual(found.value, 220)
+            XCTAssertTrue(line.contains("3시간 40분"))
+        }
+        samples.sort()
+        print("NLU1230A01 합성 SQLite 50회 중앙값 \(samples[25]) ms, P95 \(samples[47]) ms")
     }
 }

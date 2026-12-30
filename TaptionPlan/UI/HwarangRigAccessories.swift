@@ -351,6 +351,20 @@ extension HwarangPainter {
 extension HwarangPainter {
     /// 머리 위 모자의 세계 좌표 폭과 높이 비율(68:60 그림).
     static let hatWidth: CGFloat = 36, hatAspect: CGFloat = 60 / 68
+
+    func drawHeadwear(turn t: CGFloat, lineWidth: CGFloat) {
+        let headwear = garment?.hat
+        if headwear == nil, let bow = coat.bow { bow_(bow, lineWidth: lineWidth) }
+        if let headwear {
+            drawGarment(headwear, center: P(lerp(0, 3, t), -19), size: CGSize(width: 47, height: 47))
+        } else if let hatImage {
+            // 모자를 귀 사이 머리 위에 씌운다. 머리와 함께 기울고 돈다.
+            let w = Self.hatWidth, h = w * Self.hatAspect
+            UIGraphicsPushContext(c)
+            hatImage.draw(in: CGRect(x: lerp(0, 3, t) - w / 2, y: -9.5 - h, width: w, height: h))
+            UIGraphicsPopContext()
+        }
+    }
 }
 
 /// 모자 SVG를 그리는 크기의 비트맵으로 한 번만 바꿔 둔다(PRF1213A01).

@@ -47,6 +47,9 @@ struct AddPaymentNotificationIntent: AppIntent {
 enum PaymentTextCapture {
     /// 넘어온 글을 처리하고 결과를 받은 문자함에 남긴다(PRL1112A01). 「AI」 탭이 이것을 보여 준다.
     static func capture(_ text: String, requiresTime: Bool, source: String? = nil, now: Date = .now) async -> String {
+        if PaymentAlertSources.isAuthenticationNotice(text) {
+            return MapHomeLanguage.current.text("가계부에 넣지 않는 문자예요.", "This kind of text is not added to the ledger.")
+        }
         if let blocked = TravelAlertAutomation.blockedMessage(source: source, text: text, language: .current) { return blocked }
         if FlightAlertText.isMarketing(text) { return MapHomeLanguage.current.text("가계부에 넣지 않는 문자예요.", "This kind of text is not added to the ledger.") }
         // 「BOKKI 결제」는 낱말마다 트리거가 있어 한 문자가 여러 번 넘어온다. 같은 글은 한 번만 처리한다(NTF1112A01).

@@ -96,6 +96,19 @@ public struct SeasonPackWindows: Sendable {
         return false
     }
 
+    /// 날짜 문구도 실제 활성화 판정과 같은 운영 기간을 쓴다. 끝 시각은 포함하지 않는다.
+    func activeInterval(for manifest: SeasonPackManifest, at date: Date) -> DateInterval? {
+        func includes(_ span: DateInterval) -> Bool { span.start <= date && date < span.end }
+        if let spans = schedules[manifest.id] { return spans.first(where: includes) }
+        let year = calendar.component(.year, from: date)
+        for window in manifest.event.windows {
+            for startYear in [year - 1, year] {
+                if let span = interval(of: window, startYear: startYear), includes(span) { return span }
+            }
+        }
+        return nil
+    }
+
     public func isActive(_ manifest: SeasonPackManifest, at date: Date) -> Bool {
         if let spans = schedules[manifest.id] { return spans.contains { $0.start <= date && date < $0.end } }
         return manifest.event.windows.contains { isActive($0, at: date) }

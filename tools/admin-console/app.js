@@ -37,7 +37,16 @@ function confirmDialog(text, yesLabel = "올리기") {
 function fail(error) { alert(error.message); refreshState(); }
 
 // ---- 탭 ----
-const tabs = [...document.querySelectorAll("nav .tab")];
+const tabs = [...document.querySelectorAll("button[data-tab]")];
+// 이미 실행 중인 구버전 서버에서는 새 정적 파일을 제공하지 않는다.
+const reportView = typeof createReportView === "function"
+  ? createReportView(() => showTab(tabs.find(t => t.dataset.tab === "keys")))
+  : { load() {
+      $("reportControls").hidden = true;
+      $("reportStatus").textContent = "제보·로그를 보려면 운영 콘솔을 최신 버전으로 다시 실행해 주세요.";
+    }, clear() {} };
+let packTab = $("packTabs").querySelector("button");
+$("packTab").addEventListener("click", () => showTab(packTab));
 const more = $("moreTabs");
 let activeTab;
 function showTab(tab) {
@@ -45,7 +54,13 @@ function showTab(tab) {
   more.open = false;
   if (extra) more.querySelector("summary").focus();
   if (tab === activeTab) return;
+  if (activeTab?.dataset.tab === "reports") reportView.clear();
   activeTab = tab;
+  const packs = $("packTabs").contains(tab);
+  if (packs) packTab = tab;
+  $("packTabs").hidden = !packs;
+  $("packTab").classList.toggle("on", packs);
+  $("packTab").setAttribute("aria-pressed", String(packs));
   more.classList.toggle("on", extra);
   for (const other of tabs) {
     other.classList.toggle("on", other === tab);
@@ -54,7 +69,7 @@ function showTab(tab) {
   }
   const id = tab.dataset.tab;
   history.replaceState(null, "", "#" + id);
-  const load = { packs: loadPacks, tripPacks: loadCities, notices: loadNotices, reset: loadReset,
+  const load = { reports: reportView.load, packs: loadPacks, tripPacks: loadCities, notices: loadNotices, reset: loadReset,
     status: loadMerchants, ai: loadAI, keys: loadKeys, settings: loadKeys };
   load[id]?.();
   usageRefresher.sync();
@@ -381,6 +396,7 @@ $("learnNow").addEventListener("click", () => learn(false));
 async function refreshState() {
   try {
     const state = await api("GET", "/api/state");
+    if (packProgress && state.packProgress?.id === packProgress.id) advancePackStep(state.packProgress.stage);
     $("mode").textContent = state.dryRun ? "연습 모드" : "운영 모드";
     $("mode").className = state.dryRun ? "practice" : "live";
     $("busy").textContent = state.busy ? `${state.busy} 중…` : "";
@@ -666,8 +682,60 @@ function packContents(pack) {
 
 let packBusy = false;
 let pendingCheck = null;
+let packProgress = null;
+const packSteps = {
+  build: "팩 검사 및 묶기", file: "팩 파일 확인 및 전송", period: "공개 기간 확인",
+  catalog: "서버 목록 갱신", download: "파일 이어받기 확인", verify: "서버 목록 최종 대조",
+};
+
+function startPackProgress(pack, first, dryRun) {
+  const steps = first === "period" ? ["period", "catalog"] : ["file", "catalog"];
+  if (first === "build") steps.unshift("build");
+  if (!dryRun) {
+    if (first !== "period") steps.push("download");
+    steps.push("verify");
+  }
+  packMessage("");
+  const start = performance.now();
+  const tick = () => {
+    const seconds = Math.floor((performance.now() - start) / 1000);
+    $("packElapsed").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} 경과`;
+  };
+  tick();
+  const row = [...$("packList").children].find(item => item.dataset.pack === pack.id);
+  const badge = row.querySelector("summary .state");
+  const label = dryRun ? "배포 연습 중" : "배포 중";
+  const running = el("span", { class: "state update", textContent: label });
+  badge.replaceWith(running);
+  packProgress = { id: crypto.randomUUID(), steps, index: -1, timer: setInterval(tick, 1000),
+    restoreBadge: () => running.replaceWith(badge) };
+  const title = row.querySelector(".pack-name strong").textContent;
+  $("packProgressTitle").textContent = `${title} v${pack.version} · ${label}`;
+  $("packBar").setAttribute("aria-valuemax", steps.length);
+  $("packProgress").hidden = false;
+  advancePackStep(first);
+  $("packProgress").scrollIntoView({ block: "nearest" });
+}
+
+function advancePackStep(stage) {
+  const { steps, index } = packProgress;
+  const next = steps.indexOf(stage);
+  if (next <= index) return; // 늦게 도착한 상태 응답으로 이전 단계에 돌아가지 않는다.
+  packProgress.index = next;
+  const label = `${next + 1}/${steps.length}단계 · ${packSteps[stage]}`;
+  $("packStep").textContent = label;
+  const bar = $("packBar");
+  bar.setAttribute("aria-valuenow", next);
+  bar.setAttribute("aria-valuetext", label);
+  bar.replaceChildren(...steps.map((_, i) => el("span", { class: i < next ? "done" : i === next ? "running" : "" })));
+}
 
 function packMessage(message, style = "") {
+  if (packProgress && !style) return;
+  if (packProgress) {
+    if (style === "bad") message = $("packStep").textContent + "\n" + message;
+    message += " · " + $("packElapsed").textContent;
+  }
   const out = $("packOut");
   out.hidden = !message;
   out.className = "out " + style;
@@ -693,6 +761,12 @@ async function packAction(work) {
   } catch (error) {
     packMessage((pendingCheck ? "전송 후 서버 확인 대기 중입니다. 새로 읽어 주세요. " : "작업 실패 · ") + error.message, "bad");
   } finally {
+    if (packProgress) {
+      clearInterval(packProgress.timer);
+      packProgress.restoreBadge();
+      packProgress = null;
+      $("packProgress").hidden = true;
+    }
     for (const control of controls) control.inert = false;
     packBusy = false;
     refreshState();
@@ -717,7 +791,15 @@ async function readPacks() {
   const live = data.catalog?.packs;
   const ready = Array.isArray(live) && (dryRun === true || (dryRun === false && baseCatalogHash));
   if (!ready) {
-    $("packList").replaceChildren();
+    const list = $("packList");
+    list.replaceChildren();
+    for (const id of new Set(data.local?.filter(p => p.preview).map(p => p.id))) {
+      const versions = data.local.filter(p => p.id === id && p.preview).sort((a, b) => b.version - a.version);
+      const row = el("details", { class: "event-row" }, el("summary", {}, el("span", {
+        textContent: versions[0].title + " · 로컬 미리보기" })));
+      if (typeof attachPackPreview === "function") attachPackPreview(row, versions);
+      list.append(row);
+    }
     throw new Error(data.catalogError || "새 운영 콘솔에서 서버 목록을 다시 읽어 주세요.");
   }
 
@@ -749,9 +831,9 @@ function renderPacks({ dryRun, catalogHash: baseCatalogHash, catalog: { packs: l
     const label = periodOnly ? "기간 배포" : "배포";
     if (!await confirm(label, `${name} · ${label}\n${periodText(schedule, pack.windows)}`)) return;
     clearPreview();
+    startPackProgress(pack, periodOnly ? "period" : "build", dryRun);
     if (periodOnly) {
-      packMessage("기간 반영 중…");
-      const result = await api("POST", "/api/packs/schedule", { id: pack.id, schedule, baseCatalogHash });
+      const result = await api("POST", "/api/packs/schedule", { id: pack.id, schedule, baseCatalogHash, progressId: packProgress.id });
       await verifyPublication(result, name + " 기간");
     } else {
       await publishBuild(await build(pack, schedule, baseCatalogHash));
@@ -809,6 +891,7 @@ function renderPacks({ dryRun, catalogHash: baseCatalogHash, catalog: { packs: l
     const item = el("details", { class: "event-row" },
       el("summary", {}, cover, title, el("span", { class: "pack-detail", textContent: dates }), status), body);
     item.dataset.pack = id;
+    if (typeof attachPackPreview === "function") attachPackPreview(item, versions);
     list.append(item);
   }
   for (const pack of local.filter(p => p.error)) list.append(el("p", { class: "bad", textContent: `${pack.dir} · ${pack.error}` }));
@@ -828,8 +911,8 @@ async function build(pack, schedule, baseCatalogHash) {
 
 async function publishBuild(built) {
   clearPreview();
-  packMessage(`묶었습니다(${kb(built.entry.archive.bytes)}). 팩과 목록을 처리하고 있습니다…`);
-  const result = await api("POST", "/api/packs/publish", { buildId: built.buildId });
+  advancePackStep("file");
+  const result = await api("POST", "/api/packs/publish", { buildId: built.buildId, progressId: packProgress.id });
   await verifyPublication(result, `${built.entry.id} v${built.entry.version}`);
 }
 
@@ -837,6 +920,7 @@ async function verifyPublication(result, name, status = "배포됨") {
   if (result.dryRun) return packMessage(`${name} · 연습 완료. 서버에 반영하지 않았습니다.`, "practice");
   const warning = result.check && !result.check.ok ? "\n파일 이어받기 확인 실패 · 다운로드 상태를 확인해 주세요." : "";
   pendingCheck = { name, status, warning, hash: result.catalogHash };
+  if (packProgress) advancePackStep("verify");
   await readPacks();
 }
 
@@ -846,7 +930,9 @@ function settingsChanged() {
   clearPreview();
   packMessage("공개 설정이 달라졌습니다. 다시 묶어 주세요.");
 }
-$("packs").addEventListener("input", settingsChanged);
+$("packs").addEventListener("input", event => {
+  if (!event.target.closest(".season-preview")) settingsChanged();
+});
 $("reloadPacks").addEventListener("click", loadPacks);
 
 async function previewPack(pack, schedule, baseCatalogHash, dryRun, confirm) {
@@ -862,6 +948,7 @@ async function previewPack(pack, schedule, baseCatalogHash, dryRun, confirm) {
   button.textContent = dryRun ? "미리 본 팩 배포 연습" : "미리 본 팩 배포";
   button.onclick = () => packAction(async () => {
     if (lastBuild !== built || !await confirm("배포", `${entry.id} v${entry.version}\n${period}`)) return;
+    startPackProgress(pack, "file", dryRun);
     await publishBuild(built);
   });
 }
@@ -945,7 +1032,7 @@ function keyCard(key) {
   const presence = key.where === "server"
     ? (key.onServer === null ? "서버: 미확인(위 「서버 시크릿 이름 읽기」)" : key.onServer ? "서버: 들어 있음" : "서버: 없음")
     : key.where === "mac"
-      ? "이 맥 크레딧 동기화에만 사용(서버·앱 미전송)"
+      ? (key.kind === "reports" ? "이 Mac에서 제보·로그 조회에만 사용" : "이 맥 크레딧 동기화에만 사용(서버·앱 미전송)")
       : ({ empty: "앱 빌드 설정: 비어 있음", same: "앱 빌드 설정: 저장한 값과 같음", different: "앱 빌드 설정: 저장한 값과 다름", filled: "앱 빌드 설정: 채워져 있음(이 맥에는 미저장)" })[key.inAppBuild];
   const presenceBad = key.where === "server" ? key.onServer === false : key.where === "mac" ? false : (key.inAppBuild === "empty" || key.inAppBuild === "different");
 
@@ -1029,7 +1116,10 @@ function renderKeys(view) {
     if (!keys.length) return [];
     const groups = [...new Set(keys.map((key) => key.group))];
     return [el("h2", { class: "kind-title", textContent: `${label} (${keys.filter((key) => key.hasValue).length}/${keys.length})` }),
-      ...groups.flatMap((group) => [groups.length > 1 ? el("h3", { textContent: group }) : null, ...keys.filter((key) => key.group === group).map(keyCard)])];
+      ...groups.flatMap((group) => [
+        ...(groups.length > 1 ? [el("h3", { textContent: group })] : []),
+        ...keys.filter((key) => key.group === group).map(keyCard),
+      ])];
   }));
 }
 
@@ -1172,6 +1262,6 @@ $("publishCities").addEventListener("click", () => cityAction(async () => {
   await readCities();
 }));
 
-showTab(tabs.find(tab => tab.dataset.tab === location.hash.slice(1)) ?? tabs[0]);
+showTab(tabs.find(tab => tab.dataset.tab === location.hash.slice(1)) ?? packTab);
 refreshState();
 setInterval(refreshState, 3000);

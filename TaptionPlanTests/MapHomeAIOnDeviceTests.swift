@@ -246,7 +246,7 @@ extension MapHomeAIOnDeviceTests {
         let controls = [
             24: "지출일검색-50000", 25: "지출일검색-100000", 26: "방문일-가람", 27: "방문일-가람",
             28: "장소조회-spending", 29: "장소조회-memo", 30: "장소필요-spending", 31: "장소필요-memo",
-            32: "장소필요-food", 33: "하루요약", 34: "하루요약", 35: "이동", 36: "이동",
+            32: "장소필요-food", 33: "하루요약", 34: "하루요약", 35: "지표확인", 36: "기기조회-activity-sum",
             43: "입력제안-expense", 44: "입력제안-expense", 45: "입력제안-expense",
             46: "입력제안-plan", 47: "메모저장", 48: "메모저장"
         ]
@@ -274,6 +274,7 @@ extension MapHomeAIOnDeviceTests {
         if let lookup = MiniChatLookup.parse(text, now: now, calendar: calendar) {
             return "기기조회-\(lookup.query.kind.rawValue)-\(lookup.query.aggregation.rawValue)"
         }
+        if SpokenRecordQuestion.needsMetricChoice(text) { return "지표확인" }
         let reason = AssistantRequestRoute.reason(for: text)
         guard let action = outcome(text) else { return "서버후보-\(reason.rawValue)" }
         switch action {

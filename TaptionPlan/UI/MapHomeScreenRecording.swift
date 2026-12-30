@@ -168,7 +168,6 @@ final class MapHomeDictation {
         }
     }
 
-    /// 음성 인식이나 마이크 권한이 거부된 상태(설정에서만 바꿀 수 있다).
     /// 앱에서 고른 언어로 받아 적는다. 자동이면 기기 언어를 그대로 쓴다(앱에 없는 일본어 등도 음성 인식은 된다).
     static func speechLocaleIdentifier() -> String {
         switch AppLanguagePreference.current {
@@ -192,6 +191,14 @@ final class MapHomeDictation {
     static func languageName(forLocale identifier: String) -> String {
         let locale = Locale(identifier: identifier)
         return locale.language.languageCode.flatMap { locale.localizedString(forLanguageCode: $0.identifier) }?.capitalized(with: locale) ?? identifier
+    }
+
+    /// 자동 듣기는 이미 필요한 권한을 받은 경우에만 시작한다.
+    static func canAutoListen(
+        microphone: AVAudioApplication.recordPermission = AVAudioApplication.shared.recordPermission,
+        speech: SFSpeechRecognizerAuthorizationStatus = SFSpeechRecognizer.authorizationStatus()
+    ) -> Bool {
+        microphone == .granted && speech == .authorized
     }
 
     static var isPermissionDenied: Bool {
@@ -630,18 +637,21 @@ struct MapHomeRecordingLayers: Codable, Equatable {
 @MainActor
 final class MapHomeScreenRecorder {
     private(set) var isRecording = false
+    private var transitioning = false
     /// 시작하지 못했을 때 사용자에게 보여줄 이유.
     private(set) var lastFailureMessage: String?
 
     var isAvailable: Bool { RPScreenRecorder.shared().isAvailable }
 
     func start() async -> Bool {
+        guard !transitioning, !isRecording else { return false }
+        transitioning = true
+        defer { transitioning = false }
         let recorder = RPScreenRecorder.shared()
         lastFailureMessage = nil
         // 앱이 남긴 녹화가 아직 돌고 있으면(이전 시도가 멈추지 못한 경우) 먼저 정리하고 새로 시작한다.
         if recorder.isRecording, !isRecording {
-            let leftover = FileManager.default.temporaryDirectory.appendingPathComponent("BOKKI-Plan-leftover.mp4")
-            try? FileManager.default.removeItem(at: leftover)
+            let leftover = Self.outputURL()
             try? await recorder.stopRecording(withOutput: leftover)
             try? FileManager.default.removeItem(at: leftover)
         }
@@ -659,7 +669,7 @@ final class MapHomeScreenRecorder {
             TaptionDiagnosticsLog.record(
                 "screen_recording_start_failed",
                 level: .error,
-                fields: ["error": error.localizedDescription]
+                fields: Self.failureFields(error)
             )
             return false
         }
@@ -694,11 +704,20 @@ final class MapHomeScreenRecorder {
         return true
     }
 
+    static func outputURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("BOKKI-Plan-\(UUID().uuidString).mp4")
+    }
+
+    private static func failureFields(_ error: Error) -> [String: String] {
+        let failure = error as NSError
+        return ["error_domain": failure.domain, "error_code": String(failure.code)]
+    }
+
     func stop() async -> URL? {
-        guard isRecording else { return nil }
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("BOKKI-Plan-\(Int(Date.now.timeIntervalSince1970)).mp4")
-        try? FileManager.default.removeItem(at: url)
+        guard isRecording, !transitioning else { return nil }
+        transitioning = true
+        defer { transitioning = false }
+        let url = Self.outputURL()
         do {
             try await RPScreenRecorder.shared().stopRecording(withOutput: url)
             isRecording = false
@@ -710,7 +729,7 @@ final class MapHomeScreenRecorder {
             TaptionDiagnosticsLog.record(
                 "screen_recording_stop_failed",
                 level: .error,
-                fields: ["error": error.localizedDescription]
+                fields: Self.failureFields(error)
             )
             return nil
         }

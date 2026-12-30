@@ -10,6 +10,12 @@ import TaptionTripShareTesting
 /// 자동 기록 되돌리기, PIN 지우기, 명령 결과 장부.
 @MainActor
 final class AssistantReviewFixTests: XCTestCase {
+    func testActivityUploadBackoffIncludesInternalServerErrors() {
+        XCTAssertEqual(AssistantActivitySync.uploadBackoff(status: 500, body: Data()), 15)
+        XCTAssertEqual(AssistantActivitySync.uploadBackoff(status: 503, body: Data()), 15)
+        XCTAssertNil(AssistantActivitySync.uploadBackoff(status: 401, body: Data()))
+    }
+
     private let host = "relay.example.com"
     private let master = String(repeating: "M", count: 21) + String(repeating: "m", count: 22)
 

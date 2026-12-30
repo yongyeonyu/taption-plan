@@ -271,6 +271,7 @@ struct Art {
 }
 
 struct Bulb: Decodable { let x, y: N }
+#if !FESTIVAL
 let manifest = try Data(contentsOf: christmas.appendingPathComponent("manifest.json"))
 let treeInfo = try JSONSerialization.jsonObject(with: manifest) as! NSDictionary
 let points = treeInfo.value(forKeyPath: "slots.house.bulbs.points")!
@@ -295,3 +296,4 @@ for (name, light, dark) in [("a", 0xFF6957, 0xBB163D), ("b", 0x4ADBC2, 0x097E76)
     gift.parcel(256, 135, 437, light, dark)
     try gift.save(christmas.appendingPathComponent("gift-\(name).png"))
 }
+#endif

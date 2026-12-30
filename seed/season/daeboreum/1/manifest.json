@@ -1,0 +1,349 @@
+{
+  "format": "bokki-season-pack",
+  "schema": 1,
+  "id": "daeboreum",
+  "version": 1,
+  "requiresAppBuild": 1,
+  "priority": 10,
+  "event": {
+    "id": "daeboreum",
+    "kind": "holiday",
+    "title": {
+      "ko": "정월대보름",
+      "en": "First Full Moon"
+    },
+    "windows": [
+      {
+        "year": 2027,
+        "from": {
+          "month": 2,
+          "day": 21
+        },
+        "to": {
+          "month": 2,
+          "day": 21
+        }
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "day",
+      "path": "day.png",
+      "kind": "image",
+      "bytes": 104082,
+      "sha256": "bc8ef10ff1ea2752beff5e29a4f0d8f8dcb5ca7267003d3bd5affc1abf4ac194"
+    },
+    {
+      "id": "night",
+      "path": "night.png",
+      "kind": "image",
+      "bytes": 103787,
+      "sha256": "8604a121ddd24df1c107d5989d94183babf762226daf8f80569ca782c4c6e850"
+    },
+    {
+      "id": "icon",
+      "path": "icon.png",
+      "kind": "image",
+      "bytes": 16778,
+      "sha256": "4b46919244c06871de215139409d15c12d4bbd95b763ef66b0526940a7db8162"
+    },
+    {
+      "id": "stamp",
+      "path": "stamp.png",
+      "kind": "image",
+      "bytes": 25569,
+      "sha256": "baad1acad1b37e12e88b84fa44da876f5ee9c140bd490a8d688f30e3362a24b6"
+    },
+    {
+      "id": "hat-white",
+      "path": "hat-white.png",
+      "kind": "image",
+      "bytes": 6146,
+      "sha256": "ebedc28d5906f026a70cff2862602410ca78c31f10dfcd6c9d31439dc6bca251"
+    },
+    {
+      "id": "body-white",
+      "path": "body-white.png",
+      "kind": "image",
+      "bytes": 15202,
+      "sha256": "ab9b63968016f6ee6a3a27c1faa0df3bf3ddc0786a8b9c69bb7c9134e2527e89"
+    },
+    {
+      "id": "hat-calico",
+      "path": "hat-calico.png",
+      "kind": "image",
+      "bytes": 13168,
+      "sha256": "6ccbd01099afd6ccbb9e241a452cdb312dac1b29e6a47621348c4d817cd7144f"
+    },
+    {
+      "id": "body-calico",
+      "path": "body-calico.png",
+      "kind": "image",
+      "bytes": 15057,
+      "sha256": "f5596b7fa650584afa7d4ae57561cf06a38450816633ed82e3caafa9420aa809"
+    },
+    {
+      "id": "hat-mackerel",
+      "path": "hat-mackerel.png",
+      "kind": "image",
+      "bytes": 13243,
+      "sha256": "b84e23334a3ee4dfcd17938dd95ff14978a9cd444c1080d8087917d7ceeedf7d"
+    },
+    {
+      "id": "body-mackerel",
+      "path": "body-mackerel.png",
+      "kind": "image",
+      "bytes": 15349,
+      "sha256": "8971dc17a101d2aa8113d364f7325f5af500056c414c4239b00dcd990dc08a75"
+    },
+    {
+      "id": "lantern",
+      "path": "lantern.png",
+      "kind": "image",
+      "bytes": 26259,
+      "sha256": "d8583e311f39738c08e145d667a6bd83ea6c610099b859d944f4a79a87807ce0"
+    },
+    {
+      "id": "spark",
+      "path": "spark.png",
+      "kind": "image",
+      "bytes": 2859,
+      "sha256": "f4f439d87cbc4940125667f92b36077b617fd2dc124385e41df80c08855943f2"
+    },
+    {
+      "id": "petal",
+      "path": "petal.png",
+      "kind": "image",
+      "bytes": 7185,
+      "sha256": "434402bf8e7a53ad8fdfd0ee861abab965aed503dfe5427cc9a9e5f76ddda314"
+    },
+    {
+      "id": "wind",
+      "path": "chime.m4a",
+      "kind": "audio",
+      "bytes": 22708,
+      "sha256": "31bbb123f3314b6ad99ad7cc0e4ee52681e7ce78f7b749744351948e46ae26ef"
+    }
+  ],
+  "slots": {
+    "house": {
+      "base": "day",
+      "lit": "night",
+      "lights": {
+        "on": "sunset",
+        "off": "sunrise",
+        "blink": {
+          "periodMs": 1800,
+          "fastPeriodMs": 420
+        }
+      },
+      "bulbs": {
+        "groups": 3,
+        "stepMs": 500,
+        "points": [
+          {
+            "x": 0.255859375,
+            "y": 0.634765625,
+            "color": "FFF2AC",
+            "group": 0
+          },
+          {
+            "x": 0.7421875,
+            "y": 0.634765625,
+            "color": "FFBB71",
+            "group": 1
+          },
+          {
+            "x": 0.3671875,
+            "y": 0.669921875,
+            "color": "FFECAC",
+            "group": 2
+          },
+          {
+            "x": 0.6328125,
+            "y": 0.669921875,
+            "color": "FFF2AC",
+            "group": 0
+          },
+          {
+            "x": 0.1796875,
+            "y": 0.697265625,
+            "color": "FFBB71",
+            "group": 1
+          },
+          {
+            "x": 0.767578125,
+            "y": 0.7265625,
+            "color": "FFECAC",
+            "group": 2
+          }
+        ]
+      }
+    },
+    "accessory": {
+      "wardrobe": {
+        "white": {
+          "hat": "hat-white",
+          "body": "body-white",
+          "neckEdge": "right"
+        },
+        "calico": {
+          "hat": "hat-calico",
+          "body": "body-calico",
+          "neckEdge": "right"
+        },
+        "mackerel": {
+          "hat": "hat-mackerel",
+          "body": "body-mackerel",
+          "neckEdge": "right"
+        }
+      }
+    },
+    "costume": {
+      "scarf": {
+        "base": "8060B6",
+        "shade": "553887",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "dots"
+      },
+      "ribbon": {
+        "base": "8060B6",
+        "shade": "553887",
+        "accent": "FFCD65",
+        "trim": "FFF4CD",
+        "pattern": "dots"
+      }
+    },
+    "shareCard": {
+      "house": "day",
+      "outfit": true
+    },
+    "bubbles": {
+      "pool": [
+        {
+          "ko": "달님께 빌었던 소원, 기억해요?",
+          "en": "Remember your wish?"
+        },
+        {
+          "ko": "오늘은 달토끼랑 보름달 보러 가요",
+          "en": "Let’s watch the moon together!"
+        }
+      ]
+    }
+  },
+  "menuIcons": [
+    {
+      "id": "daeboreum.card",
+      "icon": "icon",
+      "label": {
+        "ko": "정월대보름",
+        "en": "First Full Moon"
+      },
+      "anchor": {
+        "dx": 46,
+        "dy": -30
+      },
+      "priority": 10,
+      "menu": {
+        "title": {
+          "ko": "정월대보름",
+          "en": "First Full Moon"
+        },
+        "sections": [
+          {
+            "title": {
+              "ko": "정월대보름",
+              "en": "First Full Moon"
+            },
+            "items": [
+              {
+                "id": "intro",
+                "kind": "text",
+                "text": {
+                  "ko": "달토끼가 소원을 들으러 왔어요. 풍등을 톡 누르면 별이 쏟아져요.",
+                  "en": "Tap the lantern for a shower of stars."
+                }
+              },
+              {
+                "id": "memo",
+                "kind": "memo",
+                "label": {
+                  "ko": "달님에게 한마디",
+                  "en": "A note to the moon"
+                },
+                "maxLength": 200
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "lantern",
+      "image": "lantern",
+      "flight": {
+        "seconds": 14,
+        "start": [
+          0.2,
+          1.2
+        ],
+        "end": [
+          0.72,
+          -0.2
+        ]
+      },
+      "intervalSeconds": [
+        180,
+        300
+      ],
+      "tap": {
+        "burst": {
+          "images": [
+            "spark",
+            "petal"
+          ],
+          "count": 14
+        }
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "chime",
+      "asset": "wind",
+      "durationMs": 5000,
+      "loop": false,
+      "license": {
+        "title": "달밤의 풍경 소리",
+        "creator": "BOKKI Plan",
+        "license": "Original synthesis",
+        "source": "BOKKI Plan"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "id": "house.tap",
+      "target": "house",
+      "on": "tap",
+      "actions": [
+        {
+          "kind": "blink",
+          "seconds": 5
+        },
+        {
+          "kind": "playAudio",
+          "audio": "chime"
+        }
+      ]
+    }
+  ],
+  "preview": {
+    "wish": true,
+    "stamp": "stamp"
+  }
+}

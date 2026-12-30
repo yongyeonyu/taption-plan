@@ -1,5 +1,6 @@
 import XCTest
 @testable import TaptionPlan
+import TaptionPlanStore
 
 /// 가계부 「확인 필요」·취소·입금·내 계좌(LRV1111A01·LCN1111A01·LIN1111A01, 대표 결정).
 @MainActor
@@ -33,6 +34,45 @@ final class LedgerReviewTests: XCTestCase {
         XCTAssertEqual(LedgerMessageParser.duplicateVerdict(entry("메가커피", minutes: 2), in: saved), .suspect, "같은 금액의 다른 가게는 버리지 않는다")
         XCTAssertEqual(LedgerMessageParser.duplicateVerdict(entry("메가커피", minutes: 30), in: saved), .none)
         XCTAssertEqual(LedgerMessageParser.duplicateVerdict(entry("스타벅스", minutes: 2), in: [entry("스타벅스", source: .manual)]), .none, "직접 넣은 기록과는 견주지 않는다")
+    }
+
+    func testCardAndBankAlertsMatchOneStoredPaymentInEitherOrder() async throws {
+        let notices = [
+            "[앱: 예시카드] 카드 승인 4,500원 가람카페",
+            "[앱: 예시은행] 출금 4,500원 가람카페 잔액 52,000원"
+        ]
+        for first in notices.indices {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let url = folder.appendingPathComponent("alerts.sqlite")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            func loadBook() async throws -> LedgerBook {
+                let store = try TaptionStoreV2(url: url)
+                let book = LedgerBook(store: { store })
+                await book.load()
+                return book
+            }
+            let book = try await loadBook()
+            for (index, offset) in [(first, 0), (1 - first, 30), (first, 60), (first, 1_800)] {
+                let (source, body) = PaymentAlertSources.split(notices[index])
+                XCTAssertEqual(source, index == 0 ? "예시카드" : "예시은행")
+                let now = base.addingTimeInterval(TimeInterval(offset))
+                let draft = try XCTUnwrap(LedgerMessageParser.parse(body, now: now))
+                XCTAssertEqual(draft.merchant, "가람카페")
+                let candidate = LedgerMessageParser.entry(draft, now: now)
+                let match = await PaymentTextCapture.paymentMatch(
+                    candidate, text: body, canceled: draft.isCancel,
+                    entries: { book.entries }, compare: { _, _ in XCTFail("이름이 같은 국내 결제"); return nil }
+                )
+                if offset == 0 || offset == 1_800 {
+                    XCTAssertEqual(match, .separate)
+                } else {
+                    XCTAssertEqual(match, .merge(try XCTUnwrap(book.entries.first)))
+                }
+                if case .separate = match { await book.save(candidate) }
+                let reopened = try await loadBook()
+                XCTAssertEqual(reopened.entries.map(\.amount), offset == 1_800 ? [4_500, 4_500] : [4_500])
+            }
+        }
     }
 
     func testReviewStoreKeepsOneRowPerPaymentAndAcceptOrDiscard() async throws {
@@ -266,6 +306,21 @@ final class NotificationReviewDelegationTests: XCTestCase {
     func testNonPaymentNotificationIsNotAddedToTheLedger() async {
         let (message, outcome) = await PaymentTextCapture.process(booking, requiresTime: false, source: "가짜앱", now: now)
         XCTAssertEqual(outcome, .skipped, "AI에 연결되지 않은 기기에서는 가계부에도 AI에도 가지 않는다: \(message)")
+    }
+
+    @MainActor
+    func testBankVerificationNoticesNeverReachInboxOrRememberAnApp() async {
+        let inbox = PaymentInbox.items(.standard, now: now)
+        let sources = PaymentAlertSources.all()
+        for label in ["인증번호", "인증 코드", "보안코드", "일회용 비밀번호", "모바일OTP", "Verification code", "One-time passcode"] {
+            let text = "예시은행 결제 확인 \(label) [000000]"
+            XCTAssertTrue(PaymentAlertSources.isAuthenticationNotice(text))
+            _ = await PaymentTextCapture.capture(text, requiresTime: false, source: "예시은행", now: now)
+        }
+        XCTAssertEqual(PaymentInbox.items(.standard, now: now), inbox)
+        XCTAssertEqual(PaymentAlertSources.all(), sources)
+        XCTAssertFalse(PaymentAlertSources.isAuthenticationNotice("결제 승인 3,000원 예시상점 승인번호 000000"))
+        XCTAssertFalse(PaymentAlertSources.isAuthenticationNotice("승인 3,000원 HOTPOT HOUSE"))
     }
 
     @MainActor

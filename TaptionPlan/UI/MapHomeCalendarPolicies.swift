@@ -422,13 +422,15 @@ enum MapHomeCalendarTimeTotalsPolicy {
 
     /// 하루와 겹치는 이동 구간의 거리(미터). 구간이 날을 걸치면 겹친 시간 비율만큼만 더한다.
     static func distanceMeters(of travel: [TravelSegment], in day: TimeSpan) -> Double {
-        travel.reduce(0) { sum, segment in
-            guard segment.distanceMeters.isFinite, segment.distanceMeters > 0 else { return sum }
-            let total = segment.span.end.timeIntervalSince(segment.span.start)
-            let overlap = min(segment.span.end, day.end).timeIntervalSince(max(segment.span.start, day.start))
-            guard overlap > 0 else { return sum }
-            return sum + (total > 0 ? segment.distanceMeters * min(1, overlap / total) : segment.distanceMeters)
-        }
+        travel.reduce(0) { $0 + distanceMeters(of: $1, in: day) }
+    }
+
+    static func distanceMeters(of segment: TravelSegment, in day: TimeSpan) -> Double {
+        guard segment.distanceMeters.isFinite, segment.distanceMeters > 0 else { return 0 }
+        let duration = segment.span.end.timeIntervalSince(segment.span.start)
+        let overlap = min(segment.span.end, day.end).timeIntervalSince(max(segment.span.start, day.start))
+        guard overlap > 0, duration > 0 else { return 0 }
+        return segment.distanceMeters * min(1, overlap / duration)
     }
 
     /// 자세한 금액(원). 메인 액터 밖에서도 쓴다.

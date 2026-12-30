@@ -93,6 +93,13 @@ struct VisitChatPreview: View {
         guard let payment = calendar.date(byAdding: .day, value: -35, to: now),
               let split = calendar.date(byAdding: .day, value: -36, to: now) else { return data }
         if ProcessInfo.processInfo.arguments.contains("-activityDate") {
+            if let midnight = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) {
+                data.travel.append(TravelSegment(mode: .car, span: TimeSpan(start: midnight.addingTimeInterval(36000),
+                    end: midnight.addingTimeInterval(37800)), distanceMeters: 3200, confidence: .high, evidence: []))
+                data.actuals.append(ActualRecord(planID: nil, title: "시험 수면", categoryID: "sleep",
+                                                startedAt: midnight.addingTimeInterval(-90 * 60),
+                                                endedAt: midnight.addingTimeInterval(4 * 3600), source: .manual))
+            }
             for (day, minutes) in [(payment, 120), (split, 121)] {
                 guard let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { continue }
                 data.actuals.append(ActualRecord(planID: nil, title: "시험 식사", categoryID: "eating", startedAt: start,
@@ -213,16 +220,46 @@ extension MapHomeAIMiniChat {
         return Line(role: .assistant, text: prompt, endsLocalLookup: true)
     }
 
-    func lookupSources(needsLedger: Bool, needsActivity: Bool = false, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+    func lookupSources(for lookup: MiniChatLookup, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
         #if DEBUG && targetEnvironment(simulator)
         if Self.visitPreview { return VisitChatPreview.lookupSources(now: now, calendar: calendar) }
         #endif
-        guard await recordsReady(needsLedger: needsLedger) else { return nil }
-        if needsActivity {
-            await model.reloadSealedDaysIfNeeded()
-            guard !Task.isCancelled else { return nil }
-            return .init(sealedDays: Array(model.sealedDays.values), actuals: model.snapshot.actuals, travel: model.snapshot.travel)
+        let kind = lookup.query.kind
+        guard kind == .activity || kind == .weather else {
+            let ledger = lookup.memoDates != nil || kind == .ledger || kind == .trips
+            return await lookupSources(needsLedger: ledger, ledgerOnly: kind == .ledger, now: now, calendar: calendar)
         }
+        let start = AssistantRecordQueryEngine.range(lookup.query, now: now, calendar: calendar).start
+        let recent = start.map { $0 >= AppModel.startupHistoryWindowStart(now: now, calendar: calendar) } ?? false
+        if !recent || !model.isBootstrapped {
+            guard await recordsReady(needsLedger: false) else { return nil }
+        }
+        guard !Task.isCancelled, model.allowsRepositoryLoadAttempt() else { return nil }
+        var data = AssistantRecordQueryEngine.Sources()
+        do {
+            if let store = model.daySealStore {
+                data = try await lookup.storedSources(store, now: now, calendar: calendar)
+            } else {
+                data.sealedDays = Array(model.sealedDays.values)
+            }
+        } catch {
+            if !Task.isCancelled {
+                say(language.text("기록을 모두 읽지 못했어요. 잠시 후 다시 물어봐 주세요.", "Some records could not be loaded. Please try again."))
+            }
+            return nil
+        }
+        guard !Task.isCancelled, model.allowsRepositoryLoadAttempt() else { return nil }
+        if lookup.activity != nil { data.actuals = model.snapshot.actuals }
+        if kind == .activity && lookup.daily?.kind != .steps { data.travel = model.snapshot.travel }
+        return data
+    }
+
+    func lookupSources(needsLedger: Bool, ledgerOnly: Bool = false, now: Date, calendar: Calendar) async -> AssistantRecordQueryEngine.Sources? {
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.visitPreview { return VisitChatPreview.lookupSources(now: now, calendar: calendar) }
+        #endif
+        guard await recordsReady(needsLedger: needsLedger, ledgerOnly: ledgerOnly) else { return nil }
+        if ledgerOnly { return .init(ledger: LedgerBook.shared.entries, ledgerTrips: LedgerBook.shared.trips) }
         return recordSources()
     }
 
@@ -257,8 +294,11 @@ extension MapHomeAIMiniChat {
     }
 
     /// 불완전한 이력으로 ‘없음’을 답하거나 서버 색인을 지우지 않는다.
-    func recordsReady(needsLedger: Bool) async -> Bool {
-        let loaded = await model.waitForFullHistory()
+    func recordsReady(needsLedger: Bool, ledgerOnly: Bool = false) async -> Bool {
+        // 장부는 독립적으로 읽는다. 금액만 묻는 경우 과거 장소·층수 이력을 기다리지 않는다.
+        let loaded: Bool
+        if ledgerOnly && needsLedger && model.isBootstrapped { loaded = model.allowsRepositoryLoadAttempt() }
+        else { loaded = await model.waitForFullHistory() }
         if loaded && needsLedger { await LedgerBook.shared.load() }
         guard !Task.isCancelled else { return false }
         let ledger = LedgerBook.shared

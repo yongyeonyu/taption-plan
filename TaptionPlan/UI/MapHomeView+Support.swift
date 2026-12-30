@@ -183,7 +183,17 @@ extension MapHomeView {
 
             if !isScreenRecording {
                 // 듀오 바깥 화면: 날짜 배지를 알약 바로 아래, 사이드바와 같은 세로 중심선에(DUO1111A03).
-                dateBadge
+                Group {
+                    if hasSeasonRow {
+                        SeasonPackToolbar(width: timeRailWidth) {
+                            searchCircleButton
+                        } date: {
+                            dateBadge
+                        }
+                    } else {
+                        dateBadge
+                    }
+                }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .padding(.top, duoStatusColumn > 0 ? MapHomeOverlayLayoutMath.sideStatusPillBottom + 6 : Layout.topRowInset)
                     .padding(.leading, Layout.horizontalInset)
@@ -427,6 +437,14 @@ extension MapHomeView {
 
     /// 왼쪽 상단: 돋보기·할 일 목록·집. 할 일 목록을 누르면 확인할 것·일정·메모·지출·AI를 모은 패널이 펼쳐진다(TDP1113A01).
     /// 메뉴 단추는 하단 맨 왼쪽으로 내렸다(대표 요청, 2026-10-26).
+    var hasSeasonRow: Bool {
+        !isDateWeekExpanded && passportReturnPage == nil && SeasonPackCenter.shared.showsSeasonButton
+    }
+
+    var seasonPanelSpace: CGFloat {
+        mapViewportSize.width - 2 * Layout.horizontalInset - (3 * timeRailWidth + 8) - 6
+    }
+
     var topLeftControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             // 날짜 줄이 이 자리를 덮을 때만(아이폰 폭) 숨긴다.
@@ -434,9 +452,10 @@ extension MapHomeView {
                 // 할 일 목록 판이 늘 맨 위에 있고 단추는 그 오른쪽에 세로로 선다(TDW1114A01). 첫 탭 「오늘」은 지출 한 줄만.
                 HStack(alignment: .top, spacing: 8) {
                     memoListPanel
+                        .padding(.top, hasSeasonRow && seasonPanelSpace < 204 ? 52 : 0)
                     VStack(spacing: 8) {
                         if passportReturnPage != nil { passportBackButton }
-                        searchCircleButton
+                        if !hasSeasonRow { searchCircleButton }
                         modeButtons
                     }
                 }

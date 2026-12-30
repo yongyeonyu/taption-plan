@@ -709,8 +709,9 @@ extension AppModel {
             return
         }
         do {
-            try watchConnectivityService.update(payload: watchPayload)
+            let queued = try watchConnectivityService.update(payload: watchPayload)
             lastWatchPayloadIdentity = identity
+            guard queued else { return }
             TaptionDiagnosticsLog.record(
                 "watch_settings_queued",
                 fields: [
@@ -725,7 +726,7 @@ extension AppModel {
             TaptionDiagnosticsLog.record(
                 "watch_settings_publish_failed",
                 level: .error,
-                fields: ["error": String(describing: type(of: error))]
+                fields: AppleWatchConnectivityService.contextErrorFields(error)
             )
         }
     }

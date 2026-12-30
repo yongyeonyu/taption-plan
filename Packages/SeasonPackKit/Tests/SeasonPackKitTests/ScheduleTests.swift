@@ -43,7 +43,7 @@ struct ScheduleTests {
     }
 
     @Test func holidaySeedsRespectLocalMidnightAndAdminDisable() throws {
-        let packs = SeasonPackSeed.bundledPacks(appBuild: 1000)
+        let packs = SeasonPackSeed.merge(installed: [], seeds: SeasonPackSeed.bundledPacks(appBuild: 1000))
         let periods = [
             ("newyear", Fixture.date(2026, 12, 31), Fixture.date(2027, 1, 2)),
             ("seollal", Fixture.date(2027, 2, 6), Fixture.date(2027, 2, 10))
@@ -129,7 +129,7 @@ struct ScheduleTests {
         let suite = Fixture.suite()
         let defaults = SeasonPackDefaults(suiteName: suite)
         let store = SeasonPackStore(root: Fixture.tempDirectory())
-        let packs = SeasonPackSeed.bundledPacks(appBuild: 441).filter { ["christmas", "newyear"].contains($0.id) }
+        let packs = SeasonPackSeed.bundledPacks(appBuild: 441).filter { ["christmas", "newyear"].contains($0.id) && $0.version == 2 }
         #expect(packs.count == 2 && packs.allSatisfy { $0.version == 2 })
         func selected(_ date: Date) -> String? {
             var rule = Fixture.windows
