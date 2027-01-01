@@ -86,6 +86,7 @@ extension AppModel {
     nonisolated private static func mergedDayReadings(
         in span: TimeSpan, sensorService: AppleSensorDataService?, database: PlanDayDatabase?, photos: [PhotoMoment]
     ) async -> SensorReadingsLoadResult {
+        let started = ProcessInfo.processInfo.systemUptime
         async let watchDataTask = watchSensorTimelineData(in: span, database: database)
         let archived: [SensorReading]
         let isComplete: Bool
@@ -117,13 +118,36 @@ extension AppModel {
             archived = []
             isComplete = false
         }
+        let archiveEnd = ProcessInfo.processInfo.systemUptime
         let watchData = await watchDataTask
+        let watchEnd = ProcessInfo.processInfo.systemUptime
+        defer {
+            let finished = ProcessInfo.processInfo.systemUptime
+            if finished - started >= 0.1 {
+                TaptionDiagnosticsLog.record("sensor_load_slow", fields: [
+                    "archive_ms": String(Int((archiveEnd - started) * 1000)),
+                    "watch_remaining_ms": String(Int((watchEnd - archiveEnd) * 1000)),
+                    "merge_ms": String(Int((finished - watchEnd) * 1000)),
+                    "readings": String(archived.count)
+                ])
+            }
+        }
         let photoReadings = photoBackfillReadings(in: span, existingReadings: archived, photos: photos)
         do {
             try Task.checkCancellation()
-            let readings = try RouteTimelineCancellableSort.sorted(
-                (archived + photoReadings).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
-                by: { $0.timestamp < $1.timestamp }, cancellationCheck: { try Task.checkCancellation() })
+            // SQLite가 이미 시각순으로 반환한 경우 센서 구조체 배열을 복사하거나 재정렬하지 않는다.
+            let readings: [SensorReading]
+            if photoReadings.isEmpty, archived.indices.allSatisfy({ i in
+                RouteTimelineTimestamp.isValid(archived[i].timestamp)
+                    && (i == 0 || archived[i - 1].timestamp <= archived[i].timestamp)
+            }) {
+                readings = archived
+            } else {
+                readings = try RouteTimelineCancellableSort.sorted(
+                    (archived + photoReadings).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
+                    by: { $0.timestamp < $1.timestamp }, cancellationCheck: { try Task.checkCancellation() })
+            }
+            try Task.checkCancellation()
             return SensorReadingsLoadResult(readings: readings, isComplete: isComplete,
                 watchSummaries: watchData.summaries, watchAccelerationChunks: watchData.accelerationChunks)
         } catch {
@@ -474,15 +498,19 @@ extension AppModel {
         guard PlanDayRecalculationPolicy.canSeal(
             day: start, now: now, isComplete: snapshot.isComplete, calendar: calendar
         ) else { return }
-        guard var digest = sealedDigest(from: snapshot, now: now) else { return }
         if let existing = sealedDays[start],
-           existing.version == digest.version,
-           existing.sourceFingerprint == digest.sourceFingerprint {
+           existing.version == TaptionSealedDay.currentVersion,
+           existing.sourceFingerprint == snapshot.sourceFingerprint {
             return
         }
         let previous = sealedDays[start]?.sealedAt
+        let revision = dayProjectionRevision
+        let job = sealedDigest(from: snapshot, now: now)
+        var digest = await job.value
+        guard !Task.isCancelled, hasCurrentDataGeneration, revision == dayProjectionRevision,
+              sealedDays[start]?.sealedAt == previous else { return }
         digest.routeRegionsV1 = await StayRegionIndex.indexedRegions(digest)
-        guard !Task.isCancelled, hasCurrentDataGeneration, sealedDays[start]?.sealedAt == previous else { return }
+        guard !Task.isCancelled, hasCurrentDataGeneration, revision == dayProjectionRevision, sealedDays[start]?.sealedAt == previous else { return }
         do {
             try await daySealStore.upsertSealedDays([digest])
             sealedDays[start] = digest
@@ -523,7 +551,7 @@ extension AppModel {
         }
     }
 
-    private func sealedDigest(from snapshot: PlanDayDataSnapshot, now: Date) -> TaptionSealedDay? {
+    private func sealedDigest(from snapshot: PlanDayDataSnapshot, now: Date) -> Task<TaptionSealedDay, Never> {
         let calendar = Calendar.autoupdatingCurrent
         let start = calendar.startOfDay(for: snapshot.day)
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
@@ -558,21 +586,23 @@ extension AppModel {
             }
             .max { $0.observedAt < $1.observedAt }
         let memos = self.snapshot.memos.filter { $0.occurredAt >= start && $0.occurredAt < end }.count
-        return TaptionSealedDayBuilder.make(
-            day: start,
-            sealedAt: now,
-            sourceFingerprint: snapshot.sourceFingerprint,
-            categories: categories,
-            metrics: metrics,
-            steps: steps,
-            distanceMeters: distance,
-            readings: snapshot.readings,
-            weather: weather,
-            memoCount: memos,
-            actualCount: snapshot.actuals.count,
-            travelCount: snapshot.travel.count,
-            placeCount: snapshot.places.count
-        )
+        return Task(priority: .utility) { @concurrent [metrics] in
+            return TaptionSealedDayBuilder.make(
+                day: start,
+                sealedAt: now,
+                sourceFingerprint: snapshot.sourceFingerprint,
+                categories: categories,
+                metrics: metrics,
+                steps: steps,
+                distanceMeters: distance,
+                readings: snapshot.readings,
+                weather: weather,
+                memoCount: memos,
+                actualCount: snapshot.actuals.count,
+                travelCount: snapshot.travel.count,
+                placeCount: snapshot.places.count
+            )
+        }
     }
 
     /// 같은 자료로 완성한 과거 하루만 미리 보기와 재투영을 생략한다.

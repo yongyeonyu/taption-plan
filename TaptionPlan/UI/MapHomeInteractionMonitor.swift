@@ -31,6 +31,9 @@ final class MapHomeInteractionMonitor {
         let startedCPU: Double
         var lastCPU: Double
         var maximumFrameCPUMs = 0.0
+        var lastCallback: TimeInterval?
+        var longestCallbackGapMs = 0.0
+        var cpuAtLongestGapMs = 0.0
         /// 고정 길이 측정(시트 열기)이면 끝나는 시각. 손짓 측정이면 nil.
         let deadline: TimeInterval?
         /// 마지막 갱신 뒤 이 시간이 지나면 끝난다(지도 손짓처럼 끝을 알려 주지 않는 것).
@@ -108,6 +111,13 @@ final class MapHomeInteractionMonitor {
             } else {
                 phase.firstMs = (now - phase.startedAt) * 1_000
             }
+            // 표시 링크의 프레임 시각과 실제 콜백 도착 시각은 밀릴 때 달라질 수 있다.
+            let elapsed = (now - (phase.lastCallback ?? phase.startedAt)) * 1_000
+            if elapsed > phase.longestCallbackGapMs {
+                phase.longestCallbackGapMs = elapsed
+                phase.cpuAtLongestGapMs = cpu - phase.lastCPU
+            }
+            phase.lastCallback = now
             phase.lastTick = timestamp
             phase.maximumFrameCPUMs = max(phase.maximumFrameCPUMs, cpu - phase.lastCPU)
             phase.lastCPU = cpu
@@ -145,6 +155,8 @@ final class MapHomeInteractionMonitor {
                 "wall_ms": ((ProcessInfo.processInfo.systemUptime - phase.startedAt) * 1_000).rounded(),
                 "cpu_ms": (phase.lastCPU - phase.startedCPU).rounded(),
                 "max_frame_cpu_ms": phase.maximumFrameCPUMs.rounded(),
+                "callback_gap_ms": phase.longestCallbackGapMs.rounded(),
+                "callback_gap_cpu_ms": phase.cpuAtLongestGapMs.rounded(),
             ]
         )
     }

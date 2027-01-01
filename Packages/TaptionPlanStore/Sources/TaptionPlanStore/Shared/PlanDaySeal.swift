@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(PlanRoute)
+import PlanRoute
+#endif
 import TaptionPlanCore
 import TaptionWatchSync
 
@@ -71,6 +74,95 @@ public enum TaptionSealedPolyline: Sendable {
     public static let scale = 10_000_000.0
     /// 경로를 단순화할 때 허용하는 오차(미터). 8m면 걷기·차 이동 모양이 그대로 보인다.
     public static let defaultToleranceMeters = 8.0
+
+    /// 선까지의 거리 대신 같은 시각의 등속 예상 위치와 비교한다.
+    /// 직선에서 멈추거나 속도가 크게 달라지는 지점도 남는다.
+    static func timedPath(_ readings: [SensorReading], day: Date, tolerance: Double)
+        -> (points: [GeoPoint], times: [Int32], breaks: [Int]) {
+        var points: [GeoPoint] = []
+        var times: [Int32] = []
+        var starts: [Int] = []
+        var interrupted = false
+        for reading in readings {
+            guard let p = reading.point, p.latitude.isFinite, p.longitude.isFinite,
+                  let ms = Int32(exactly: (reading.timestamp.timeIntervalSince(day) * 1000).rounded()) else {
+                if !reading.gpsAvailable { interrupted = true }
+                continue
+            }
+            if let last = times.last, interrupted || !reading.gpsAvailable || ms <= last ||
+                Int64(ms) - Int64(last) > 120_000 || abs(p.longitude - points[points.count - 1].longitude) > 180 {
+                starts.append(points.count)
+            }
+            interrupted = !reading.gpsAvailable
+            times.append(ms)
+            points.append(p)
+        }
+        guard points.count > 2, tolerance > 0 else { return (points, times, starts) }
+        var keep = [Bool](repeating: false, count: points.count)
+        var output: [GeoPoint] = []
+        var offsets: [Int32] = []
+        var breaks: [Int] = []
+        // 긴 경로에서만 좌표 보정값을 한 번 계산한다. 원본이나 식별자는 전달하지 않는다.
+        #if canImport(PlanRoute)
+        var vectors: [Double] = []
+        if points.count >= 64 {
+            vectors.reserveCapacity(points.count * 4)
+            for i in points.indices {
+                vectors.append(points[i].latitude)
+                vectors.append(points[i].longitude)
+                vectors.append(max(0.01, cos(points[i].latitude * .pi / 180)))
+                vectors.append(Double(times[i]))
+            }
+        }
+        #endif
+        func splitIndex(_ lo: Int, _ hi: Int) -> Int {
+            #if canImport(PlanRoute)
+            if hi - lo >= 63 {
+                let result = vectors.withUnsafeBufferPointer { buffer in
+                    plan_route_split(buffer.baseAddress! + lo * 4, (hi - lo + 1) * 4, tolerance * tolerance)
+                }
+                if result > 0, result <= UInt64(hi - lo) { return lo + Int(result) - 1 }
+            }
+            #endif
+            let a = points[lo], b = points[hi]
+            let duration = Double(times[hi]) - Double(times[lo])
+            var worst = tolerance * tolerance
+            var split = lo
+            for j in (lo + 1)..<hi {
+                let ratio = (Double(times[j]) - Double(times[lo])) / duration
+                let p = points[j]
+                let dy = (p.latitude - a.latitude - (b.latitude - a.latitude) * ratio) * 111_320
+                let dx = (p.longitude - a.longitude - (b.longitude - a.longitude) * ratio)
+                    * 111_320 * max(0.01, cos(p.latitude * .pi / 180))
+                let error = dx * dx + dy * dy
+                if error > worst { split = j; worst = error }
+            }
+            return split
+        }
+        var first = 0
+        for limit in starts + [points.count] {
+            if first > 0 { breaks.append(output.count) }
+            keep[first] = true
+            keep[limit - 1] = true
+            var pending = [(first, limit - 1, 0)]
+            while let (lo, hi, depth) = pending.popLast() {
+                guard hi > lo + 1 else { continue }
+                var split = splitIndex(lo, hi)
+                guard split != lo else { continue }
+                // 극단적인 지그재그에서도 한쪽으로만 분할되지 않게 한다.
+                if depth >= 24 { split = (lo + hi) / 2 }
+                keep[split] = true
+                pending.append((lo, split, depth + 1))
+                pending.append((split, hi, depth + 1))
+            }
+            for j in first..<limit where keep[j] {
+                output.append(points[j])
+                offsets.append(times[j])
+            }
+            first = limit
+        }
+        return (output, offsets, breaks)
+    }
 
     public static func encode(
         points: [GeoPoint],
@@ -203,17 +295,8 @@ public enum TaptionSealedDayBuilder: Sendable {
             let seconds = Int(value.rounded())
             return seconds > 0 ? seconds : nil
         }
-        let points = readings.compactMap { reading -> GeoPoint? in
-            guard let point = reading.point, point.latitude.isFinite, point.longitude.isFinite else { return nil }
-            return GeoPoint(
-                latitude: point.latitude,
-                longitude: point.longitude,
-                altitude: 0,
-                horizontalAccuracy: 0,
-                verticalAccuracy: 0
-            )
-        }
-        return TaptionSealedDay(
+        let path = TaptionSealedPolyline.timedPath(readings, day: day, tolerance: polylineToleranceMeters)
+        var digest = TaptionSealedDay(
             dayStart: day,
             sealedAt: sealedAt,
             sourceFingerprint: sourceFingerprint,
@@ -226,8 +309,8 @@ public enum TaptionSealedDayBuilder: Sendable {
             firstReadingAt: readings.first?.timestamp,
             lastReadingAt: readings.last?.timestamp,
             polyline: TaptionSealedPolyline.encode(
-                points: points,
-                toleranceMeters: polylineToleranceMeters
+                points: path.points,
+                toleranceMeters: 0
             ),
             weather: weather.flatMap(TaptionSealedWeather.init(context:)),
             memoCount: max(0, memoCount),
@@ -235,5 +318,8 @@ public enum TaptionSealedDayBuilder: Sendable {
             travelCount: max(0, travelCount),
             placeCount: max(0, placeCount)
         )
+        digest.routeMilliseconds = path.times.isEmpty ? nil : path.times
+        digest.routeBreaks = path.breaks.isEmpty ? nil : path.breaks
+        return digest
     }
 }

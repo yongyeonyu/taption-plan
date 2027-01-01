@@ -1,0 +1,5 @@
+Package {
+    name: "route"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["plan_route_split"] }
+}

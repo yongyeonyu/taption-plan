@@ -1,3 +1,4 @@
+import AVFoundation
 import Synchronization
 import CoreLocation
 import MapKit
@@ -387,12 +388,12 @@ final class MapHomeLiveMapTests: XCTestCase {
         for offset in stride(from: -30.0, through: 1_500, by: 3.5) {
             let date = base.addingTimeInterval(offset)
             XCTAssertEqual(
-                lookup.speed(at: date, travel: []),
+                lookup.speed(at: date),
                 MapHomePlaybackSpeed.speed(at: date, travel: [], readings: readings),
                 "offset \(offset)"
             )
         }
-        XCTAssertNil(MapHomePlaybackLookup(readings: [], travel: [], places: []).speed(at: base, travel: []))
+        XCTAssertNil(MapHomePlaybackLookup(readings: [], travel: [], places: []).speed(at: base))
     }
 
     /// 카메라가 그대로면 바뀐 마커만 다시 투영하고, 화면에서 멀리 벗어난 발자국은 건너뛴다(PRF1101A01).
@@ -2144,5 +2145,164 @@ private struct WeatherRailSeededGenerator: RandomNumberGenerator {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
+    }
+}
+
+extension MapHomeLiveMapTests {
+    @MainActor
+    func testHistoricalRoutesReuseAndInvalidate() {
+        let cache = MapHomeMapRenderCache()
+        func overlay(_ i: Int) -> MapHomeTimelineRouteOverlay {
+            .init(id: String(i), categoryID: "walk", opacity: 1, speedMetersPerSecond: nil,
+                  coordinates: [], coordinateTimestamps: [])
+        }
+        var input = (0..<101).map(overlay)
+        var builds = 0
+        func build(_ item: MapHomeTimelineRouteOverlay) -> [MapHomeVectorRoute] {
+            builds += 1
+            return [.init(id: item.id, coordinates: [], geometrySignature: 1, colorHex: "#000000", opacity: 1)]
+        }
+        let start = CACurrentMediaTime()
+        let old = (0..<300).map { _ in input.dropLast().flatMap(build).count }
+        let mid = CACurrentMediaTime()
+        XCTAssertEqual(builds, 30000)
+        builds = 0
+        let new = (0..<300).map { _ in cache.historicalRoutes(input, color: "a", build: build).count }
+        let end = CACurrentMediaTime()
+        print("PRF1231A02 history ms", (mid-start)*1000, (end-mid)*1000)
+        XCTAssertEqual(old, new)
+        XCTAssertEqual(builds, 100)
+        let first = cache.historicalRoutes(input, color: "a", build: build)
+        input[50] = overlay(999)
+        let next = cache.historicalRoutes(input, color: "a", build: build)
+        XCTAssertEqual(next[50].id, "999")
+        func snapshot(_ values: [MapHomeVectorRoute]) -> MapHomeVectorRouteSnapshot {
+            .init(historical: values, active: nil, expected: [], subway: [], segments: [])
+        }
+        XCTAssertFalse(snapshot(next).canReuse(nil, sameStyle: true))
+        XCTAssertFalse(snapshot(next).canReuse(snapshot(next), sameStyle: false))
+        XCTAssertTrue(snapshot(next).canReuse(snapshot(next), sameStyle: true))
+        XCTAssertNotEqual(snapshot(first), snapshot(next))
+        XCTAssertEqual(snapshot(next), snapshot(next.map { $0 }))
+        _ = cache.historicalRoutes(input, color: "b", build: build)
+        cache.invalidateRouteData()
+        _ = cache.historicalRoutes(input, color: "b", build: build)
+        XCTAssertEqual(builds, 400)
+        XCTAssertTrue(cache.historicalRoutes([], color: "b", build: build).isEmpty)
+    }
+}
+
+extension MapHomeLiveMapTests {
+    func testIndexedMarkerBoundsAndDuplicateIDs() {
+        var projector = MapHomeMarkerProjector()
+        let camera = MapHomeMarkerProjector.Camera(latitude: 0, longitude: 0, altitude: 5,
+                                                    heading: 0, pitch: 0, size: .zero)
+        func marker(_ id: String, _ y: Double, _ x: Double) -> MapHomeVectorMarker {
+            .init(id: id, coordinate: .init(latitude: y, longitude: x))
+        }
+        var input = [marker("home", 50, 0), marker("pawprint-a", 3, -179),
+                     marker("pawprint-b", -3, 179), marker("pawprint-a", 0, 0)]
+        func result(_ west: Double, _ east: Double) -> [String: CGPoint] {
+            projector.points(markers: input, camera: camera,
+                             visible: .init(south: -1, west: west, north: 1, east: east)) {
+                CGPoint(x: $0.longitude, y: $0.latitude)
+            }
+        }
+        XCTAssertEqual(result(-1, 1).count, 1)
+        XCTAssertEqual(result(179, -179).count, 3)
+        XCTAssertEqual(result(179, -179)["pawprint-a"]?.y, 3)
+        XCTAssertEqual(projector.lastProjectionCount, 0)
+        input[0] = marker("home", 51, 0)
+        XCTAssertEqual(result(179, -179)["home"]?.y, 51)
+        XCTAssertEqual(projector.lastProjectionCount, 1)
+        input[1] = marker("pawprint-a", 0, 0)
+        XCTAssertEqual(result(179, -179).count, 2)
+        input.removeAll()
+        XCTAssertTrue(result(-1, 1).isEmpty)
+    }
+
+    func testIndexedMarkerPanCost() {
+        let markers = (0..<1000).map { i in
+            MapHomeVectorMarker(id: "pawprint-\(i)", coordinate: .init(latitude: Double(i % 100) / 10,
+                                                                        longitude: Double(i / 100)))
+        }
+        let times = (0..<180).map { Double($0) / 30 }
+        func bounds(_ y: Double) -> MapHomeMarkerProjector.Bounds {
+            .init(south: y, west: 2, north: y + 0.1, east: 3)
+        }
+        func project(_ c: CLLocationCoordinate2D) -> CGPoint { CGPoint(x: c.longitude, y: c.latitude) }
+        let start = CACurrentMediaTime()
+        let reference = times.map { y in
+            var points: [String: CGPoint] = [:]
+            var seen: [String: (Double, Double, CGPoint?)] = [:]
+            seen.reserveCapacity(markers.count)
+            points.reserveCapacity(markers.count)
+            let area = bounds(y).expanded()
+            for marker in markers where seen[marker.id] == nil {
+                let c = marker.coordinate
+                let point = marker.id.hasPrefix("pawprint-") && !area.contains(c) ? nil : project(c)
+                seen[marker.id] = (c.latitude, c.longitude, point)
+                if let point { points[marker.id] = point }
+            }
+            return points
+        }
+        let mid = CACurrentMediaTime()
+        var projector = MapHomeMarkerProjector()
+        let indexed = times.map { y in
+            projector.points(markers: markers, camera: .init(latitude: y, longitude: 2, altitude: 5,
+                heading: 0, pitch: 0, size: .zero), visible: bounds(y), project: project)
+        }
+        let end = CACurrentMediaTime()
+        XCTAssertEqual(reference, indexed)
+        print("PRF1231A03 marker ms", (mid-start)*1000, (end-mid)*1000)
+    }
+}
+
+extension MapHomeLiveMapTests {
+    @MainActor
+    func testTinyASRFailureStopsWithoutSending() {
+        let recorder = MapHomeDictation()
+        recorder.isListening = true
+        recorder.isTranscribing = true
+        var failures = 0
+        recorder.onTranscribed = { _ in XCTFail("실패한 음성 발송") }
+        recorder.onRecognitionFailure = { _ in failures += 1 }
+        recorder.failTinyDictation()
+        XCTAssertFalse(recorder.isListening)
+        XCTAssertFalse(recorder.isTranscribing)
+        XCTAssertEqual(failures, 1)
+    }
+
+    func testTinyASRSelectionAndIntegrity() {
+        XCTAssertEqual(DictationCohere.engine(preference: .tinyASR, modelsReady: true, languageCode: "ko"), .tinyASR)
+        XCTAssertEqual(DictationCohere.engine(preference: .tinyASR, modelsReady: false, languageCode: "ko"), .apple)
+        XCTAssertEqual(DictationCohere.engine(preference: .tinyASR, modelsReady: true, languageCode: "en"), .apple)
+        XCTAssertThrowsError(try TinyDictationModel.korean.validate(Data([0])))
+        XCTAssertThrowsError(try TinyDictationModel.vad.validate(Data(count: TinyDictationModel.vad.count)))
+    }
+
+    func testTinyASRKoreanAudio() async throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("build/validation/ASR1231A01/fixture")
+        let voice = root.appendingPathComponent("voice.wav")
+        guard FileManager.default.fileExists(atPath: voice.path) else { throw XCTSkip("한국어 합성 음성 및 모델이 있는 Mac 전용") }
+        let download = FileManager.default.fileExists(atPath: root.appendingPathComponent("download.enabled").path)
+        let folder = root.appendingPathComponent(download ? "download" : "models")
+        if download, !TinyDictationModel.ready(at: folder) { try await TinyDictationModel.install(at: folder) }
+        for file in TinyDictationModel.files where !download {
+            let data = try file.unpack(folder.appendingPathComponent(file.name + ".gz"))
+            let target = folder.appendingPathComponent(file.name)
+            if !FileManager.default.fileExists(atPath: target.path) { try data.write(to: target, options: .withoutOverwriting) }
+        }
+        XCTAssertTrue(TinyDictationModel.ready(at: folder))
+        let file = try AVAudioFile(forReading: voice)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: buffer)
+        let samples = Array(UnsafeBufferPointer(start: try XCTUnwrap(buffer.floatChannelData)[0], count: Int(buffer.frameLength)))
+        let runtime = TinyDictationRuntime(directory: folder)
+        let partial = try await runtime.transcribe(samples, sampleRate: file.processingFormat.sampleRate, final: false)
+        XCTAssertFalse(partial.isEmpty)
+        let text = try await runtime.transcribe(samples, sampleRate: file.processingFormat.sampleRate, final: true)
+        for word in ["어제", "시간", "오늘", "이동", "거리"] { XCTAssertTrue(text.contains(word), word) }
     }
 }

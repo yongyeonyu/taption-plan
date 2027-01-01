@@ -156,8 +156,8 @@ final class MapHomeDictation {
     private var liveRequest: SFSpeechAudioBufferRecognitionRequest?
     private var liveTask: SFSpeechRecognitionTask?
     private var file: AVAudioFile?
-    /// Cohere Nano로 받아 적는 중이면 그 상태(CTR1208A02). nil이면 Apple 인식이다.
-    private var cohere: CohereSession?
+    /// 구간별 기기 내 인식 세션. nil이면 Apple 인식이다.
+    private var localSession: LocalSession?
 
     /// 음성 스레드에서 도는 결과 블록은 메인 액터 밖에서 만든다(메인 액터로 만들면 충돌한다).
     private nonisolated static func resultBlock(
@@ -256,12 +256,13 @@ final class MapHomeDictation {
         TaptionDiagnosticsLog.record("voice_memo_start_requested")
         errorMessage = nil
         transcript = ""
-        // 설정에서 Cohere Nano를 골랐고 모델이 있고 그 언어를 알면 Cohere로, 아니면 지금까지처럼 Apple 인식으로 받아 적는다.
-        let cohereLanguage = DictationCohere.languageCode(forLocale: localeIdentifier)
-        let useCohere = DictationCohere.engine(
-            preference: .current, modelsReady: DictationModelStore.isReady(), languageCode: cohereLanguage) == .cohereNano
+        let preference = DictationEnginePreference.current
+        let language = DictationCohere.languageCode(forLocale: localeIdentifier)
+        let ready = preference == .tinyASR ? TinyDictationModel.ready()
+            : preference == .cohereNano && DictationModelStore.isReady()
+        let selected = DictationCohere.engine(preference: preference, modelsReady: ready, languageCode: language)
         var recognizer: SFSpeechRecognizer?
-        if !useCohere {
+        if selected == .apple {
             let speechStatus = await Self.requestSpeechAuthorization()
             guard speechStatus == .authorized else {
                 errorMessage = "음성 인식 권한이 필요합니다. 설정에서 허용해 주세요."
@@ -272,7 +273,7 @@ final class MapHomeDictation {
             errorMessage = "마이크 권한이 필요합니다. 설정에서 허용해 주세요."
             return
         }
-        if !useCohere {
+        if selected == .apple {
             recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier))
             guard let recognizer, recognizer.isAvailable else {
                 errorMessage = "지금은 음성 인식을 쓸 수 없습니다."
@@ -285,9 +286,9 @@ final class MapHomeDictation {
             }
         }
         do {
+            try await Self.activateRecordingSession()
+            try Task.checkCancellation()
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement)
-            try session.setActive(true)
             guard !AVAudioApplication.shared.isInputMuted else {
                 deactivateRecordingSession()
                 errorMessage = "앱의 마이크 입력이 음소거되어 있습니다. 음소거를 해제하고 다시 말해 주세요."
@@ -317,7 +318,7 @@ final class MapHomeDictation {
                 AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
             ])
             let requestBox = MapHomeDictationRequestBox()
-            let sampleBox = useCohere ? DictationSampleBox() : nil
+            let sampleBox = selected != .apple ? DictationSampleBox() : nil
             input.installTap(onBus: 0, bufferSize: 1_024, format: format, block: Self.tapBlock(
                 requestBox: requestBox,
                 file: file,
@@ -350,8 +351,8 @@ final class MapHomeDictation {
             recordedURL = url
             isListening = true
             collected = MapHomeDictationTranscript()
-            if let sampleBox, let cohereLanguage {
-                startCohere(box: sampleBox, sampleRate: format.sampleRate, languageCode: cohereLanguage)
+            if let sampleBox, let language {
+                startLocalSession(box: sampleBox, sampleRate: format.sampleRate, languageCode: language, tiny: selected == .tinyASR)
             } else {
                 startRecognitionTask()
             }
@@ -379,11 +380,29 @@ final class MapHomeDictation {
         }
     }
 
+    // 종료 직후 다시 녹음해도 비활성화가 다음 활성화보다 늦게 실행되지 않도록 직렬화한다.
+    private static let sessionQueue = DispatchQueue(label: "plan.dictation.session", qos: .userInitiated)
+
+    private static func activateRecordingSession() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            sessionQueue.async {
+                do {
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.record, mode: .measurement)
+                    try session.setActive(true)
+                    continuation.resume()
+                } catch { continuation.resume(throwing: error) }
+            }
+        }
+    }
+
     private func deactivateRecordingSession() {
-        do {
-            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        } catch {
-            TaptionDiagnosticsLog.record("voice_session_deactivation_failed")
+        Self.sessionQueue.async {
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                TaptionDiagnosticsLog.record("voice_session_deactivation_failed")
+            }
         }
     }
 
@@ -503,7 +522,7 @@ final class MapHomeDictation {
         engine?.stop()
         liveRequest?.endAudio()
         isListening = false
-        isTranscribing = liveTask != nil || cohere != nil
+        isTranscribing = liveTask != nil || localSession != nil
         level = 0
         engine = nil
         file = nil
@@ -511,55 +530,64 @@ final class MapHomeDictation {
         requestBox = nil
         deactivateRecordingSession()
         if let url = recordedURL { onRecorded?(url) }
-        finishCohere()
+        finishLocalSession()
     }
 
-    // MARK: Cohere Nano (CTR1208A02)
+    // MARK: 기기 내 구간별 받아쓰기
 
     /// Cohere는 한 번에 한 구간(최대 35초)을 통째로 받아 적는다. 말하는 동안 조금씩 다시 돌려 중간 글자를 보여 주고,
     /// 구간이 길어지면 그때까지 글자를 확정하고 새 구간으로 넘어간다.
-    private struct CohereSession {
+    private struct LocalSession {
         let box: DictationSampleBox
         let sampleRate: Double
         let languageCode: String
+        let tiny: TinyDictationRuntime?
         var plan = DictationCohereWindow()
         var loop: Task<Void, Never>?
         var token: Int
     }
 
-    private func startCohere(box: DictationSampleBox, sampleRate: Double, languageCode: String) {
+    private func startLocalSession(box: DictationSampleBox, sampleRate: Double, languageCode: String, tiny: Bool) {
         taskToken &+= 1
-        cohere = CohereSession(box: box, sampleRate: sampleRate, languageCode: languageCode, token: taskToken)
-        TaptionDiagnosticsLog.record("voice_engine_cohere_nano")
-        cohere?.loop = Task { @MainActor [weak self] in
+        localSession = LocalSession(box: box, sampleRate: sampleRate, languageCode: languageCode, tiny: tiny ? TinyDictationRuntime() : nil, token: taskToken)
+        TaptionDiagnosticsLog.record(tiny ? "voice_engine_tinyasr" : "voice_engine_cohere_nano")
+        localSession?.loop = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(DictationCohere.partialInterval))
                 guard !Task.isCancelled, let self, self.isListening else { return }
-                await self.decodeCohere(final: false)
+                await self.decodeLocalSession(final: false)
             }
         }
     }
 
     /// 지금 구간을 한 번 받아 적는다. 늦게 온 결과(멈춘 뒤·새 녹음 뒤)는 버린다.
-    private func decodeCohere(final: Bool) async {
-        guard let session = cohere else { return }
+    private func decodeLocalSession(final: Bool) async {
+        guard let session = localSession else { return }
         let audio = session.box.snapshot()
         guard final || session.plan.shouldDecode(sampleCount: audio.count, sampleRate: session.sampleRate) else { return }
         let text: String
         if audio.count < Int(session.sampleRate * DictationCohere.minimumSeconds) {
             text = ""
+        } else if let runtime = session.tiny {
+            do {
+                text = try await runtime.transcribe(audio, sampleRate: session.sampleRate, final: final)
+            } catch {
+                guard !Task.isCancelled, localSession?.token == session.token else { return }
+                failTinyDictation()
+                return
+            }
         } else {
             let resampled = DictationCohere.resampled(audio, from: session.sampleRate)
             text = (try? await CohereDictationRuntime.shared.transcribe(resampled, languageCode: session.languageCode)) ?? ""
         }
-        guard var live = cohere, live.token == session.token else { return }
+        guard final || !Task.isCancelled, var live = localSession, live.token == session.token else { return }
         let changed = live.plan.receive(text, sampleCount: audio.count, sampleRate: live.sampleRate)
         // 멈춘 뒤에는 확정하지 않는다(마지막 받아 적기가 남은 소리를 통째로 다시 읽는다).
         if isListening, !final, live.plan.shouldCommit(sampleCount: audio.count, sampleRate: live.sampleRate) {
             live.plan.commit()
             live.box.dropFirst(audio.count)
         }
-        cohere = live
+        localSession = live
         guard !final, isListening else { return }
         if changed, !live.plan.text.isEmpty {
             onPartial?(live.plan.text)
@@ -567,18 +595,29 @@ final class MapHomeDictation {
         }
     }
 
+    func failTinyDictation() {
+        localSession?.loop?.cancel()
+        localSession = nil
+        stop()
+        isTranscribing = false
+        let message = "한국어 받아쓰기에 실패했어요. 설정에서 모델을 지우고 다시 받아 주세요."
+        errorMessage = message
+        onRecognitionFailure?(message)
+    }
+
     /// 녹음이 끝나면 남은 소리를 마지막으로 받아 적어 확정 글자를 넘긴다.
-    private func finishCohere() {
-        guard let session = cohere else { return }
+    private func finishLocalSession() {
+        guard let session = localSession else { return }
         session.loop?.cancel()
         Task { @MainActor [weak self] in
-            await self?.decodeCohere(final: true)
-            guard let self, let live = self.cohere, live.token == session.token else { return }
+            await self?.decodeLocalSession(final: true)
+            guard let self, let live = self.localSession, live.token == session.token else { return }
             let full = live.plan.text
-            self.cohere = nil
+            self.localSession = nil
             self.isTranscribing = false
             self.transcript = full
             if !full.isEmpty { self.onTranscribed?(full) }
+            else if live.tiny != nil { self.handleRecognitionFailure() }
         }
     }
 }

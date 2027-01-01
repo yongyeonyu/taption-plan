@@ -18,6 +18,7 @@ struct MapHomeDailyCardData: Equatable {
     var accessoryID: String?
     var memoText: String? = nil
     var routePoints: [GeoPoint] = []
+    var routeBreaks: [Int] = []
     /// 사용자가 골라 넣은 항목(최대 4개). 비어 있으면 통계 줄을 그리지 않는다.
     var metrics: [MapHomeCardMetric] = []
     /// 화랑이 왼쪽에 그리는 지금 집 레벨. 없으면 집을 그리지 않는다.
@@ -109,6 +110,7 @@ struct MapHomeDailyCardContent {
                 ? nil
                 : language.text("메모 \(dayMemos.count)개 · 지도 \(mapMemoCount)개", "Memos \(dayMemos.count) · map \(mapMemoCount)"),
             routePoints: routePoints,
+            routeBreaks: sealed?.routeBreaks ?? [],
             homeLevel: homeLevel
         )
         var values = MapHomeCalendarTimeTotalsPolicy.totals(
@@ -617,7 +619,7 @@ struct MapHomeDailyCardSheet: View {
         // 지도는 날짜를 읽었을 때만 다시 그리고, 다 그린 뒤에야 저장·공유를 연다(앞 날짜의 경로가 섞이지 않게).
         .task(id: loadGeneration) {
             guard loadGeneration > 0 else { return }
-            let map = await Self.routeMap(points: baseData?.routePoints ?? [])
+            let map = await Self.routeMap(points: baseData?.routePoints ?? [], breaks: baseData?.routeBreaks ?? [])
             guard !Task.isCancelled else { return }
             mapImage = map
             image = Self.render(data: data, language: language, mapImage: map)
@@ -642,7 +644,7 @@ struct MapHomeDailyCardSheet: View {
     }
 
     /// 경로가 가운데 오도록 지도를 그리고 경로선을 올린다. 경로가 없으면 nil(배경 없이 그라데이션).
-    static func routeMap(points: [GeoPoint]) async -> UIImage? {
+    static func routeMap(points: [GeoPoint], breaks: [Int] = []) async -> UIImage? {
         let coordinates = points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
         guard coordinates.count >= 2 else { return nil }
         let lats = coordinates.map(\.latitude), lons = coordinates.map(\.longitude)
@@ -660,9 +662,10 @@ struct MapHomeDailyCardSheet: View {
         return renderer.image { _ in
             snapshot.image.draw(at: .zero)
             let path = UIBezierPath()
+            let starts = Set(breaks)
             for (index, coordinate) in coordinates.enumerated() {
                 let point = snapshot.point(for: coordinate)
-                index == 0 ? path.move(to: point) : path.addLine(to: point)
+                (index == 0 || starts.contains(index)) ? path.move(to: point) : path.addLine(to: point)
             }
             path.lineWidth = 6
             path.lineJoinStyle = .round

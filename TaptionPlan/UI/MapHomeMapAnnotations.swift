@@ -449,23 +449,42 @@ struct MapHomeCatSpeechBubble: View {
         return body + 16 + 6
     }
 
+    @Environment(\.colorScheme) private var scheme
+
+    private var paper: Color {
+        scheme == .dark ? Color(red: 0.22, green: 0.16, blue: 0.14)
+                        : Color(red: 1, green: 0.98, blue: 0.95)
+    }
+
     var body: some View {
         // AI 말풍선이 있으면 그 시간 동안 활동 이름 대신 보인다(BUB1110A01). 10자 안팎에서 접어 아래로 여덟 줄까지(BBL1111A01).
-        // 누르면 「…」만 남는다(BBL1111A02).
+        // 누르면 작은 발바닥만 남는다(BBL1111A02).
         let collapsed = MapHomeCatBubbleState.shared.isCollapsed
-        let shown = collapsed ? (text: "…", isPhrase: false) : Self.displayText(action: action, fallback: text)
+        let shown = collapsed ? (text: "", isPhrase: false) : Self.displayText(action: action, fallback: text)
         let ai: String? = shown.isPhrase ? shown.text : nil
         HStack(spacing: -1) {
             if side == .right { tail(pointsLeft: true) }
-            Text(ai ?? shown.text)
-                .font(.tp(11, .semibold))
-                .foregroundStyle(Color.tpInk)
-                .lineLimit(ai == nil ? 1 : AssistantBubbleLayout.maxLines)
-                .frame(width: ai.map(Self.width))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.tpSurface, in: RoundedRectangle(cornerRadius: TaptionCorner.medium, style: .continuous))
+            Group {
+                if collapsed {
+                    Image(systemName: "pawprint.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(scheme == .dark
+                            ? Color(red: 1, green: 0.72, blue: 0.67)
+                            : Color(red: 0.78, green: 0.36, blue: 0.34))
+                        .frame(width: 9, height: 14)
+                } else {
+                    Text(shown.text)
+                        .font(.tp(11, .semibold))
+                        .foregroundStyle(scheme == .dark ? Color(red: 1, green: 0.95, blue: 0.89)
+                                                        : Color(red: 0.29, green: 0.18, blue: 0.13))
+                        .lineLimit(ai == nil ? 1 : AssistantBubbleLayout.maxLines)
+                        .frame(width: ai.map(Self.width))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(paper, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             if side == .left { tail(pointsLeft: false) }
         }
         .taptionShadow(.floating)
@@ -485,7 +504,7 @@ struct MapHomeCatSpeechBubble: View {
             path.addLine(to: CGPoint(x: pointsLeft ? 6 : 0, y: 8))
             path.closeSubpath()
         }
-        .fill(Color.tpSurface)
+        .fill(paper)
         .frame(width: 6, height: 8)
     }
 }

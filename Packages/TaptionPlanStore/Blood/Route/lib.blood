@@ -1,0 +1,43 @@
+namespace route
+
+// 연속 구간의 각 점은 위도, 경도, 경도 보정값, 상대 시각 순이다.
+// 0은 Swift로 재시도, 1은 분할 불필요, 나머지는 분할 위치 + 1이다.
+@export("plan_route_split")
+pub fn split(data: [f64], limit2: f64) -> u64 {
+    let n = data.len()
+    if n < 12 || n % 4 != 0 || !(limit2 > 0.0) { return 0 }
+    let end = n - 4
+    let dt = data[end + 3] - data[3]
+    if !(dt > 0.0) { return 0 }
+    let lat = data[0]
+    let lon = data[1]
+    let dlat = data[end] - lat
+    let dlon = data[end + 1] - lon
+    let worst = limit2
+    let selected: u64 = 1
+    for j in 1..(end / 4) {
+        let k = j * 4
+        let ratio = (data[k + 3] - data[3]) / dt
+        let dy = (data[k] - lat - dlat * ratio) * 111320.0
+        let dx = (data[k + 1] - lon - dlon * ratio) * 111320.0 * data[k + 2]
+        let error2 = dx * dx + dy * dy
+        if error2 > worst {
+            selected = j + 1
+            worst = error2
+        }
+    }
+    selected
+}
+
+test "uniform" {
+    assert split([0.0,0.0,1.0,0.0, 0.0,0.001,1.0,1.0, 0.0,0.002,1.0,2.0], 64.0) == 1
+}
+
+test "stop" {
+    assert split([0.0,0.0,1.0,0.0, 0.0,0.0,1.0,1.0, 0.0,0.002,1.0,2.0], 64.0) == 2
+}
+
+test "invalid" {
+    assert split([], 64.0) == 0
+    assert split([0.0,0.0,1.0,2.0, 0.0,0.001,1.0,2.0, 0.0,0.002,1.0,2.0], 64.0) == 0
+}

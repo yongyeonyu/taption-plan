@@ -207,7 +207,7 @@ final class MapHomePlaybackDriver {
     private func speed(at date: Date) -> Double? {
         let second = Int(date.timeIntervalSinceReferenceDate.rounded(.down))
         if let speedCache, speedCache.second == second { return speedCache.value }
-        let value = lookup.speed(at: date, travel: inputs.travel)
+        let value = lookup.speed(at: date)
         speedCache = (second, value)
         return value
     }
@@ -236,7 +236,6 @@ final class MapHomePlaybackDriver {
             at: date,
             frame: frame,
             normalizedReadings: inputs.readings,
-            travel: inputs.travel,
             lookup: lookup,
             expectedCoordinate: frame == nil ? expectedCoordinate(date) : nil
         ).flatMap(Self.coordinate)

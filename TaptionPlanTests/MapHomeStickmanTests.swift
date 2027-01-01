@@ -29,6 +29,33 @@ final class MapHomeStickmanTests: XCTestCase {
 #endif
     }
 
+    func testNewYearFiveReplacesBundledFourThroughScheduledEnd() throws {
+#if targetEnvironment(simulator)
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("seed/season/newyear/5")
+        let fifth = try XCTUnwrap(SeasonPackLoader.load(directory: folder, source: .installed, appBuild: 443))
+        let seeds = SeasonPackSeed.bundledPacks(appBuild: 443).filter { $0.id == "newyear" }
+        XCTAssertTrue(seeds.contains { $0.version == 4 })
+        let merged = SeasonPackSeed.merge(installed: [fifth], seeds: seeds)
+        XCTAssertEqual(merged, [fifth])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 29)))
+        let end = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 3)))
+        let windows = SeasonPackWindows(calendar: calendar, schedules: ["newyear": [DateInterval(start: start, end: end)]])
+        func version(at date: Date) -> Int? {
+            windows.activePack(in: merged.map(\.manifest), at: date)?.version
+        }
+        XCTAssertNil(version(at: start.addingTimeInterval(-1)))
+        XCTAssertEqual(version(at: start), 5)
+        XCTAssertEqual(version(at: end.addingTimeInterval(-1)), 5)
+        XCTAssertNil(version(at: end))
+        try checkWardrobe(fifth, neckOnRight: true)
+#else
+        throw XCTSkip("Mac의 운영 팩 원본 대조")
+#endif
+    }
+
     private func checkWardrobe(_ pack: SeasonPack, neckOnRight: Bool) throws {
         let accessory = try XCTUnwrap(pack.manifest.slots?.accessory)
         var look = HwarangSeasonLook(hat: true)

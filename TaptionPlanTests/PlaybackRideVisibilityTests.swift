@@ -97,7 +97,7 @@ final class PlaybackRideVisibilityTests: XCTestCase {
                 seconds += 1
                 let frame = projection.frame(at: date)
                 let driver = MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame, normalizedReadings: readings,
-                    travel: travel, lookup: lookup)
+                    lookup: lookup)
                 let screen = MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame, normalizedReadings: readings,
                     travel: travel, places: places, calendar: calendar)
                 let source = MapHomePlaybackLocation.subwayTransferCoordinate(at: date, travel: travel, readings: readings) != nil ? "transfer"
@@ -207,7 +207,7 @@ final class PlaybackRideVisibilityTests: XCTestCase {
         while date <= value.second.span.end {
             let frame = projection.frame(at: date)
             let driver = try XCTUnwrap(MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame,
-                normalizedReadings: value.readings, travel: value.travel, lookup: lookup), "\(date)")
+                normalizedReadings: value.readings, lookup: lookup), "\(date)")
             let screen = try XCTUnwrap(MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame,
                 normalizedReadings: value.readings, travel: value.travel, places: [], calendar: calendar), "\(date)")
             XCTAssertNotNil(MapHomePlaybackLocation.drawableCoordinate(screen.coordinate), "\(date)")

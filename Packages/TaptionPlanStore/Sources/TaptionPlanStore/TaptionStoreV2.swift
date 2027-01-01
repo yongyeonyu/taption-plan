@@ -67,6 +67,14 @@ public actor TaptionStoreV2 {
     }
 
     private var connection: TaptionSQLiteConnection?
+    private struct ReadingWindow {
+        let start: Date
+        let end: Date
+        let stamp: ChangeStamp
+        let zone: String
+        let values: [SensorReading]
+    }
+    private var recentWindow: ReadingWindow?
     public nonisolated let calendar: Calendar
     /// 저장소 파일 위치. 같은 폴더에 쓰기 잠금 파일을 둘 때 쓴다.
     public nonisolated let url: URL
@@ -134,6 +142,7 @@ public actor TaptionStoreV2 {
 
     /// 연결을 닫는다. 이후 호출은 실패한다.
     public func close() {
+        recentWindow = nil
         connection = nil
     }
 
@@ -151,7 +160,7 @@ public actor TaptionStoreV2 {
             let statement = try prepare(db, "INSERT OR REPLACE INTO readings (\(columnList)) VALUES (\(placeholders))")
             defer { sqlite3_finalize(statement) }
             for reading in readings {
-                let row = try TaptionReadingRowCodec.row(for: reading, calendar: calendar)
+                let row = try TaptionReadingRowCodec.storageRow(for: reading, calendar: calendar)
                 sqlite3_reset(statement)
                 sqlite3_clear_bindings(statement)
                 bindRow(statement, row)
@@ -200,10 +209,25 @@ public actor TaptionStoreV2 {
         from start: Date,
         through end: Date
     ) throws -> (readings: [SensorReading], isComplete: Bool) {
+        // 한 연결당 한 범위만 유지한다. 쓰기 트랜잭션 중의 미확정 값은 재사용하지 않는다.
+        let db = try handle()
+        let canCache = end >= start && end.timeIntervalSince(start) <= 26 * 3600
+            && sqlite3_get_autocommit(db) != 0
+        let stamp = canCache ? try changeStamp() : nil
+        let zone = calendar.timeZone.identifier
+        if let stamp, let window = recentWindow, window.stamp == stamp,
+           window.zone == zone, window.start == start, window.end == end {
+            return (window.values, true)
+        }
+        if canCache { recentWindow = nil }
         let result = try loadReadings(
             where: "ts >= ? AND ts <= ?",
             bindings: [.real(start.timeIntervalSince1970), .real(end.timeIntervalSince1970)]
         )
+        if let stamp, result.failures.isEmpty, result.readings.count <= 4096,
+           !Task.isCancelled, try changeStamp() == stamp {
+            recentWindow = ReadingWindow(start: start, end: end, stamp: stamp, zone: zone, values: result.readings)
+        }
         return (result.readings, result.failures.isEmpty)
     }
 
@@ -279,7 +303,7 @@ public actor TaptionStoreV2 {
             var existingIDs: [String] = []
             var incoming: [String: SensorReading] = [:]
             for reading in readings {
-                let row = try TaptionReadingRowCodec.row(for: reading, calendar: calendar)
+                let row = try TaptionReadingRowCodec.storageRow(for: reading, calendar: calendar)
                 sqlite3_reset(statement)
                 sqlite3_clear_bindings(statement)
                 bindRow(statement, row)
@@ -359,6 +383,7 @@ public actor TaptionStoreV2 {
             defer { code = sqlite3_step(statement) }
             if minutePreview { try Task.checkCancellation() }
             var values: [TaptionReadingRowCodec.Value] = []
+            values.reserveCapacity(names.count)
             for offset in 0..<names.count {
                 values.append(Self.value(statement, Int32(3 + offset)))
             }
@@ -981,6 +1006,7 @@ public actor TaptionStoreV2 {
         let db = try handle()
         try exec(db, "BEGIN IMMEDIATE")
         do {
+            recentWindow = nil
             try exec(db, "DELETE FROM readings")
             try markBackupsStale(db)
             try exec(db, "COMMIT")
@@ -996,6 +1022,7 @@ public actor TaptionStoreV2 {
         let db = try handle()
         try exec(db, "BEGIN IMMEDIATE")
         do {
+            recentWindow = nil
             try exec(db, "DELETE FROM readings")
             try exec(db, "DELETE FROM records")
             try exec(db, "DELETE FROM raw_events")
@@ -1140,55 +1167,6 @@ public actor TaptionStoreV2 {
             let message = error.map { String(cString: $0) } ?? String(cString: sqlite3_errmsg(db))
             sqlite3_free(error)
             throw TaptionStoreV2Error.sqlFailed(message)
-        }
-    }
-
-    func prepare(_ db: OpaquePointer, _ sql: String) throws -> OpaquePointer {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
-            throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
-        }
-        return statement
-    }
-
-    func step(_ db: OpaquePointer, _ statement: OpaquePointer) throws {
-        let code = sqlite3_step(statement)
-        guard code == SQLITE_DONE || code == SQLITE_ROW else {
-            throw TaptionStoreV2Error.sqlFailed(String(cString: sqlite3_errmsg(db)))
-        }
-    }
-
-    func scalarInt(_ sql: String) throws -> Int {
-        let db = try handle()
-        let statement = try prepare(db, sql)
-        defer { sqlite3_finalize(statement) }
-        return try nextRow(db, statement) ? Int(sqlite3_column_int64(statement, 0)) : 0
-    }
-
-    nonisolated func bind(_ statement: OpaquePointer, _ index: Int32, _ value: TaptionReadingRowCodec.Value) {
-        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-        switch value {
-        case .null: sqlite3_bind_null(statement, index)
-        case .int(let number): sqlite3_bind_int64(statement, index, number)
-        case .real(let number): sqlite3_bind_double(statement, index, number)
-        case .text(let text): sqlite3_bind_text(statement, index, text, -1, transient)
-        case .blob(let data):
-            _ = data.withUnsafeBytes { buffer in
-                sqlite3_bind_blob(statement, index, buffer.baseAddress, Int32(buffer.count), transient)
-            }
-        }
-    }
-
-    static func value(_ statement: OpaquePointer?, _ column: Int32) -> TaptionReadingRowCodec.Value {
-        switch sqlite3_column_type(statement, column) {
-        case SQLITE_INTEGER: .int(sqlite3_column_int64(statement, column))
-        case SQLITE_FLOAT: .real(sqlite3_column_double(statement, column))
-        case SQLITE_TEXT: .text(String(cString: sqlite3_column_text(statement, column)))
-        case SQLITE_BLOB:
-            .blob(sqlite3_column_blob(statement, column).map {
-                Data(bytes: $0, count: Int(sqlite3_column_bytes(statement, column)))
-            } ?? Data())
-        default: .null
         }
     }
 }

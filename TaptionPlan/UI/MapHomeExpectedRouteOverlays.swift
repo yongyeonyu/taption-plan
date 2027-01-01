@@ -10,6 +10,56 @@ enum MapHomeForecastRouteDisplayPolicy {
     static let maximumVisibleRoutes = 8
 }
 
+// 구동기와 영상이 같은 투영을 쓰는 동안 한 번만 누적 거리를 만든다.
+struct MapHomeExpectedRouteLookup {
+    private struct Path {
+        let route: MapHomeExpectedRouteOverlay
+        let ends: [Double]
+
+        init(_ route: MapHomeExpectedRouteOverlay) {
+            self.route = route
+            var total = 0.0
+            ends = route.segmentLengths.map { length in
+                total += length
+                return total
+            }
+        }
+
+        func coordinate(at date: Date) -> CLLocationCoordinate2D? {
+            guard let progress = MapHomeExpectedRoutePlaybackMath.progress(
+                at: date, departureDate: route.departureDate, arrivalDate: route.arrivalDate
+            ) else { return nil }
+            guard let total = ends.last, total > 0 else { return route.coordinates.first }
+            let target = total * progress
+            var low = 0, high = ends.count
+            while low < high {
+                let mid = (low + high) / 2
+                if ends[mid] < target || ends[mid] == 0 { low = mid + 1 }
+                else { high = mid }
+            }
+            guard low < ends.count else { return route.coordinates.last }
+            let start = low == 0 ? 0 : ends[low - 1]
+            return MapHomeExpectedRoutePlaybackMath.interpolateSegment(
+                route.coordinates[low], route.coordinates[low + 1],
+                fraction: (target - start) / route.segmentLengths[low]
+            )
+        }
+    }
+
+    private let paths: [Path]
+
+    init(_ routes: [MapHomeExpectedRouteOverlay], visibleIDs: Set<UUID>) {
+        // 출발 시각이 같으면 기존 min과 같이 원본에서 첫 번째인 경로를 우선한다.
+        paths = routes.filter { visibleIDs.contains($0.id) && $0.coordinates.count >= 2 }
+            .sorted { $0.departureDate < $1.departureDate }
+            .map(Path.init)
+    }
+
+    func coordinate(at date: Date) -> CLLocationCoordinate2D? {
+        paths.first { $0.route.departureDate <= date && date <= $0.route.arrivalDate }?.coordinate(at: date)
+    }
+}
+
 struct MapHomeExpectedRouteOverlay: Identifiable {
     let id: UUID
     let segmentID: UUID

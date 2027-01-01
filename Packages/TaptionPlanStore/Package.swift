@@ -15,9 +15,11 @@ let package = Package(
         .package(path: "../TaptionWatchSync")
     ],
     targets: [
+        .binaryTarget(name: "PlanRoute", path: "Blood/PlanRoute.xcframework"),
         .target(
             name: "TaptionPlanStore",
             dependencies: [
+                .target(name: "PlanRoute", condition: .when(platforms: [.iOS])),
                 .product(name: "TaptionPlanCore", package: "TaptionPlanCore"),
                 // 저장 설정(`AppFeatureSettings`)이 Watch 프로필과 언어 선택 값을 담는다.
                 .product(name: "TaptionWatchSync", package: "TaptionWatchSync")

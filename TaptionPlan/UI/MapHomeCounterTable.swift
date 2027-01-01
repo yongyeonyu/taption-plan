@@ -168,7 +168,9 @@ enum MapHomeCounterTimelinePolicy {
     }
 
     /// 이동 거리: 끝난 구간은 그대로, 지나가는 중인 구간은 지난 만큼만 센다.
-    static func travelMeters(segments: [TravelSegment], cutoff: Date?, day: TimeSpan? = nil) -> Double {
+    static func travelMeters(segments: [TravelSegment], cutoff: Date?, day: TimeSpan? = nil,
+                             sealedMeters: Double? = nil) -> Double {
+        if cutoff == nil, let sealedMeters, sealedMeters.isFinite, sealedMeters > 0 { return sealedMeters }
         let visible = visibleSegments(segments, cutoff: cutoff, day: day)
         guard cutoff != nil else {
             return MapHomeDayTravelSummary.summed(visible).reduce(0) { $0 + $1.meters }

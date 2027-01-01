@@ -37,9 +37,13 @@ enum MapHomePlaybackSpeed {
     static func segmentSpeed(at date: Date, travel: [TravelSegment]) -> Double? {
         guard let segment = travel
             .filter({ $0.span.contains(date) })
-            .max(by: { $0.span.start < $1.span.start }),
-           segment.distanceMeters > 0 else { return nil }
-        return segment.distanceMeters / max(1, segment.span.end.timeIntervalSince(segment.span.start))
+            .max(by: { $0.span.start < $1.span.start }) else { return nil }
+        return averageSpeed(of: segment)
+    }
+
+    static func averageSpeed(of segment: TravelSegment) -> Double? {
+        guard segment.distanceMeters > 0 else { return nil }
+        return segment.distanceMeters / max(1, segment.span.duration)
     }
 
     static func speed(
@@ -67,19 +71,60 @@ struct MapHomePlaybackLookup {
     let placePoints: [UUID: GeoPoint]
     /// 노선이 유효한 지하철 구간만. `resolve`의 지하철 좌표는 이 구간에서만 나온다.
     let subwayTravel: [TravelSegment]
+    private let travel: [TravelSegment]
+    private struct TravelInterval {
+        let sourceIndex: Int
+        let span: TimeSpan
+        let speed: Double?
+        let latestEndThroughHere: Date
+    }
+    private let travelIntervals: [TravelInterval]
+    private let trustedIndices: [Int]
     private let pointTimes: [Date]
     private let pointSamples: [(point: GeoPoint, speed: Double?)]
 
     init(readings: [SensorReading], travel: [TravelSegment], places: [PlaceStay]) {
+        self.travel = travel
         placePoints = Self.placePoints(places)
         subwayTravel = travel.filter { segment in
             SubwayRideTrack.isRide(segment)
         }
+        // 뒤에서 탐색하므로 같은 시작 시각은 입력 역순으로 둔다. 기존 max는 첫 항목을 고른다.
+        let ordered = travel.indices.filter { !travel[$0].span.isNaNBounded }.sorted {
+            let a = travel[$0].span.start, b = travel[$1].span.start
+            return a == b ? $0 > $1 : a < b
+        }
+        var latestEnd = Date.distantPast
+        travelIntervals = ordered.map { index in
+            let segment = travel[index]
+            latestEnd = max(latestEnd, segment.span.end)
+            let speed = MapHomePlaybackSpeed.averageSpeed(of: segment)
+            return TravelInterval(sourceIndex: index, span: segment.span, speed: speed, latestEndThroughHere: latestEnd)
+        }
         let samples = readings.enumerated()
             .compactMap { index, reading in reading.point.map { (index, reading.timestamp, $0, reading.speedMetersPerSecond) } }
             .sorted { ($0.1, $0.0) < ($1.1, $1.0) }
+        // 정렬된 위치 표본의 인덱스만 보관한다. 같은 시각은 원래 입력 순서다.
+        trustedIndices = samples.indices.filter {
+            MapHomePlaybackLocation.isTrustedGapSample(readings[samples[$0].0])
+        }
         pointTimes = samples.map(\.1)
         pointSamples = samples.map { ($0.2, $0.3) }
+    }
+
+    func sensorGapCoordinate(at date: Date) -> GeoPoint? {
+        var lower = 0, upper = trustedIndices.count
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if pointTimes[trustedIndices[middle]] <= date { lower = middle + 1 }
+            else { upper = middle }
+        }
+        guard lower > 0, lower < trustedIndices.count else { return nil }
+        let before = trustedIndices[lower - 1], after = trustedIndices[lower]
+        return MapHomePlaybackLocation.interpolateGap(
+            at: date, from: pointSamples[before].point, start: pointTimes[before],
+            to: pointSamples[after].point, end: pointTimes[after]
+        )
     }
 
     static func placePoints(_ places: [PlaceStay]) -> [UUID: GeoPoint] {
@@ -89,9 +134,51 @@ struct MapHomePlaybackLookup {
         )
     }
 
-    /// `MapHomePlaybackSpeed.speed`와 같은 결과를 이진 탐색으로 낸다.
-    func speed(at date: Date, travel: [TravelSegment]) -> Double? {
-        if let speed = MapHomePlaybackSpeed.segmentSpeed(at: date, travel: travel) { return speed }
+    private func upperBound(at date: Date) -> Int {
+        var lower = 0, upper = travelIntervals.count
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if travelIntervals[middle].span.start <= date { lower = middle + 1 }
+            else { upper = middle }
+        }
+        return lower
+    }
+
+    func gapCoordinate(at date: Date) -> GeoPoint? {
+        guard !placePoints.isEmpty else { return nil }
+        var upper = upperBound(at: date)
+        while upper > 0 {
+            let last = travelIntervals[upper - 1]
+            if last.latestEndThroughHere < date { break }
+            // 위치는 속도와 반대로 시작 시각이 같으면 마지막 유효 기록부터 확인한다.
+            var first = upper - 1
+            while first > 0, travelIntervals[first - 1].span.start == last.span.start { first -= 1 }
+            for index in first..<upper {
+                let interval = travelIntervals[index]
+                guard interval.span.contains(date) else { continue }
+                if let point = MapHomePlaybackLocation.gapCoordinate(
+                    at: date, segment: travel[interval.sourceIndex], placePoints: placePoints
+                ) { return point }
+            }
+            upper = first
+        }
+        return nil
+    }
+
+    private func segmentSpeed(at date: Date) -> Double? {
+        var lower = upperBound(at: date)
+        while lower > 0 {
+            lower -= 1
+            let interval = travelIntervals[lower]
+            if interval.latestEndThroughHere < date { break }
+            // 거리가 없는 최신 구간은 이전 구간 대신 센서 속도로 넘어간다.
+            if interval.span.contains(date) { return interval.speed }
+        }
+        return nil
+    }
+
+    func speed(at date: Date) -> Double? {
+        if let speed = segmentSpeed(at: date) { return speed }
         var lower = 0, upper = pointTimes.count
         while lower < upper {
             let middle = (lower + upper) / 2
@@ -329,23 +416,67 @@ struct MapHomeMarkerProjector {
     }
 
     /// 보이는 범위(위·경도). 양쪽으로 한 화면씩 넓혀 화면 가장자리에 걸친 발자국을 놓치지 않는다.
-    struct Bounds {
+    struct Bounds: Equatable {
         var south: Double, west: Double, north: Double, east: Double
 
         func expanded() -> Bounds {
-            let latitude = north - south, longitude = east - west
-            return Bounds(south: south - latitude, west: west - longitude, north: north + latitude, east: east + longitude)
+            let latitude = north - south, longitude = east >= west ? east - west : east + 360 - west
+            return Bounds(south: south - latitude, west: west - longitude, north: north + latitude, east: (east >= west ? east : east + 360) + longitude)
         }
 
         func contains(_ coordinate: CLLocationCoordinate2D) -> Bool {
-            (south...north).contains(coordinate.latitude) && (west...east).contains(coordinate.longitude)
+            guard coordinate.latitude >= south, coordinate.latitude <= north else { return false }
+            let x = coordinate.longitude
+            return (x >= west && x <= east) || (x + 360 >= west && x + 360 <= east)
+                || (x - 360 >= west && x - 360 <= east)
         }
     }
 
     static let cullablePrefix = "pawprint-"
 
     private var camera: Camera?
-    private var cache: [String: (latitude: Double, longitude: Double, point: CGPoint?)] = [:]
+    private var lastBounds: Bounds?
+    private var lastPoints: [String: CGPoint] = [:]
+    private var indexed: [MapHomeVectorMarker] = []
+    private var fixed: [Int] = []
+    private var paws: [Int] = []
+    private var firstIndex: [String: Int] = [:]
+
+    private mutating func index(_ markers: [MapHomeVectorMarker]) {
+        // 화랑이 등 일반 마커만 움직이면 발자국 정렬과 ID 사전은 그대로 쓴다.
+        if indexed.count == markers.count, indexed.indices.allSatisfy({ i in
+            let old = indexed[i], new = markers[i]
+            return old.id == new.id && (old == new || !old.id.hasPrefix(Self.cullablePrefix))
+        }) {
+            indexed = markers
+            return
+        }
+        indexed = markers
+        fixed = []
+        paws = []
+        firstIndex = [:]
+        firstIndex.reserveCapacity(markers.count)
+        for (i, marker) in markers.enumerated() where firstIndex[marker.id] == nil {
+            firstIndex[marker.id] = i
+            if marker.id.hasPrefix(Self.cullablePrefix) {
+                if marker.coordinate.latitude.isFinite { paws.append(i) }
+            } else {
+                fixed.append(i)
+            }
+        }
+        paws.sort { markers[$0].coordinate.latitude < markers[$1].coordinate.latitude }
+    }
+
+    private func lowerBound(_ latitude: Double) -> Int {
+        var low = 0, high = paws.count
+        while low < high {
+            let mid = (low + high) / 2
+            if indexed[paws[mid]].coordinate.latitude < latitude { low = mid + 1 }
+            else { high = mid }
+        }
+        return low
+    }
+
     /// 마지막 계산에서 실제로 투영한 수(측정·테스트용).
     private(set) var lastProjectionCount = 0
 
@@ -355,30 +486,35 @@ struct MapHomeMarkerProjector {
         visible: Bounds,
         project: (CLLocationCoordinate2D) -> CGPoint
     ) -> [String: CGPoint] {
-        let reuses = camera == next
-        camera = next
-        let culling = visible.expanded()
-        var nextCache: [String: (latitude: Double, longitude: Double, point: CGPoint?)] = [:]
-        nextCache.reserveCapacity(markers.count)
-        var points: [String: CGPoint] = [:]
-        points.reserveCapacity(markers.count)
         lastProjectionCount = 0
-        for marker in markers where nextCache[marker.id] == nil {
-            let coordinate = marker.coordinate
-            let point: CGPoint?
-            if reuses, let cached = cache[marker.id],
-               cached.latitude == coordinate.latitude, cached.longitude == coordinate.longitude {
-                point = cached.point
-            } else if marker.id.hasPrefix(Self.cullablePrefix), !culling.contains(coordinate) {
-                point = nil
+        let reuses = camera == next && lastBounds == visible
+        let unchanged = indexed == markers
+        if unchanged && reuses { return lastPoints }
+        let previous = indexed
+        let previousIndex = firstIndex
+        if !unchanged { index(markers) }
+        let culling = visible.expanded()
+        let start = lowerBound(culling.south)
+        let end = lowerBound(culling.north.nextUp)
+        var points: [String: CGPoint] = [:]
+        points.reserveCapacity(fixed.count + max(0, end - start))
+        func add(_ i: Int) {
+            let marker = markers[i]
+            if reuses, let point = lastPoints[marker.id],
+               unchanged || previousIndex[marker.id].map({ previous[$0] == marker }) == true {
+                points[marker.id] = point
             } else {
-                point = project(coordinate)
+                points[marker.id] = project(marker.coordinate)
                 lastProjectionCount += 1
             }
-            nextCache[marker.id] = (coordinate.latitude, coordinate.longitude, point)
-            if let point { points[marker.id] = point }
         }
-        cache = nextCache
+        for i in fixed { add(i) }
+        if start < end {
+            for i in paws[start..<end] where culling.contains(markers[i].coordinate) { add(i) }
+        }
+        camera = next
+        lastBounds = visible
+        lastPoints = points
         return points
     }
 }

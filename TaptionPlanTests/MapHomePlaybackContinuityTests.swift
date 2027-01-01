@@ -10,6 +10,240 @@ import TaptionPlanCore
 final class MapHomePlaybackContinuityTests: XCTestCase {
     private let dayStart = Date(timeIntervalSince1970: 1_700_000_000)
 
+    func testIndexedExpectedRoutesMatchPlaybackInBothDirections() {
+        let start = dayStart
+        func route(_ from: Double, _ to: Double, _ points: [CLLocationCoordinate2D]) -> MapHomeExpectedRouteOverlay {
+            MapHomeExpectedRouteOverlay(id: UUID(), segmentID: UUID(), mode: .walking,
+                departureDate: start.addingTimeInterval(from), arrivalDate: start.addingTimeInterval(to),
+                coordinates: points)
+        }
+        let a = CLLocationCoordinate2D(latitude: 0, longitude: 179)
+        let b = CLLocationCoordinate2D(latitude: 0, longitude: -179)
+        let c = CLLocationCoordinate2D(latitude: 2, longitude: -179)
+        let routes = [route(-10, 100, [c, c]), route(3, 10, [a, b]), route(0, 6, [a, a, b, b, c, c]),
+                      route(0, 8, [b, b]), route(11, 11, [a, c]), route(12, 14, [b])]
+        let ids = Set(routes.dropFirst().map(\.id))
+        let lookup = MapHomeExpectedRouteLookup(routes, visibleIDs: ids)
+        for tick in (-20...150).reversed() {
+            let date = start.addingTimeInterval(Double(tick) / 10)
+            let expected = routes.filter {
+                ids.contains($0.id) && $0.coordinates.count >= 2 && $0.departureDate <= date && date <= $0.arrivalDate
+            }.min { $0.departureDate < $1.departureDate }?.coordinate(at: date)
+            let actual = lookup.coordinate(at: date)
+            XCTAssertEqual(actual?.latitude, expected?.latitude)
+            XCTAssertEqual(actual?.longitude, expected?.longitude)
+        }
+    }
+
+    func testExpectedPlaybackLongRouteLookup() {
+        let points = (0...2000).map { CLLocationCoordinate2D(latitude: 0, longitude: Double($0) / 10000) }
+        let route = MapHomeExpectedRouteOverlay(id: UUID(), segmentID: UUID(), mode: .walking,
+            departureDate: dayStart, arrivalDate: dayStart.addingTimeInterval(600), coordinates: points)
+        let dates = (0...600).map { dayStart.addingTimeInterval(Double($0)) }
+        let begin = CACurrentMediaTime()
+        let expected = dates.map { route.coordinate(at: $0)?.longitude }
+        let split = CACurrentMediaTime()
+        let lookup = MapHomeExpectedRouteLookup([route], visibleIDs: [route.id])
+        let actual = dates.map { lookup.coordinate(at: $0)?.longitude }
+        let end = CACurrentMediaTime()
+        XCTAssertEqual(actual, expected)
+        print("PRF1231A04 baseline_ms=\((split - begin) * 1000) indexed_ms=\((end - split) * 1000)")
+    }
+
+    private func gapReading(_ second: Int, _ value: Double, accuracy: Double = 5, gps: Bool = true) -> SensorReading {
+        var reading = SensorReading(timestamp: dayStart.addingTimeInterval(Double(second)))
+        reading.gpsAvailable = gps
+        reading.point = GeoPoint(latitude: value, longitude: -value, altitude: value * 2,
+                                 horizontalAccuracy: accuracy, verticalAccuracy: value + 1)
+        return reading
+    }
+
+    func testTrustedGapLookupPreservesTiesAndAccuracyBoundary() {
+        let readings = [
+            gapReading(0, 1), gapReading(0, 2, accuracy: 150), gapReading(1, 3, gps: false),
+            gapReading(2, 9, accuracy: 150.01), SensorReading(timestamp: dayStart.addingTimeInterval(3)),
+            gapReading(4, 6), gapReading(4, 7), gapReading(5, 8)
+        ]
+        let lookup = MapHomePlaybackLookup(readings: readings, travel: [], places: [])
+        XCTAssertEqual(lookup.sensorGapCoordinate(at: dayStart.addingTimeInterval(2))?.latitude, 4)
+        XCTAssertEqual(lookup.sensorGapCoordinate(at: dayStart.addingTimeInterval(4))?.latitude, 7)
+        for tick in (-2...12).reversed() {
+            let date = dayStart.addingTimeInterval(Double(tick) / 2)
+            XCTAssertEqual(lookup.sensorGapCoordinate(at: date),
+                           MapHomePlaybackLocation.sensorGapCoordinate(at: date, readings: readings))
+        }
+        XCTAssertNil(MapHomePlaybackLookup(readings: [], travel: [], places: []).sensorGapCoordinate(at: dayStart))
+    }
+
+    func testIndexedGapKeepsExpectedRoutePriority() {
+        let readings = [gapReading(0, 1), gapReading(60, 2)]
+        let lookup = MapHomePlaybackLookup(readings: readings, travel: [], places: [])
+        let forecast = point(3, 3)
+        for offset in [-1.0, 30, 61] {
+            let date = dayStart.addingTimeInterval(offset)
+            let reference = MapHomePlaybackLocation.resolveOrGap(
+                at: date, frame: nil, normalizedReadings: readings, travel: [], places: [], expectedCoordinate: forecast
+            )
+            let actual = MapHomePlaybackLocation.resolveOrGap(
+                at: date, frame: nil, normalizedReadings: readings, lookup: lookup, expectedCoordinate: forecast
+            )
+            XCTAssertEqual(actual, reference)
+            XCTAssertNotNil(actual)
+            XCTAssertEqual(actual?.coordinate == forecast, offset != 30)
+        }
+    }
+
+    func testLongGPSGapLookupMatchesScan() {
+        let readings = (0...2000).map { gapReading($0, Double($0) / 1000, gps: $0 == 0 || $0 == 2000) }
+        let dates = (0...600).map { dayStart.addingTimeInterval(Double($0 * 3)) }
+        let start = CACurrentMediaTime()
+        let expected = dates.map { MapHomePlaybackLocation.sensorGapCoordinate(at: $0, readings: readings) }
+        let split = CACurrentMediaTime()
+        let lookup = MapHomePlaybackLookup(readings: readings, travel: [], places: [])
+        let actual = dates.map { lookup.sensorGapCoordinate(at: $0) }
+        let end = CACurrentMediaTime()
+        XCTAssertEqual(actual, expected)
+        XCTAssertNotNil(actual.first ?? nil)
+        print("PRF1231A05 baseline_ms=\((split - start) * 1000) indexed_ms=\((end - split) * 1000)")
+    }
+
+    private func speedSegment(_ start: Int, _ end: Int, _ distance: Double) -> TravelSegment {
+        TravelSegment(mode: .walking, span: TimeSpan(start: dayStart.addingTimeInterval(Double(start)),
+                                                     end: dayStart.addingTimeInterval(Double(end))),
+                      distanceMeters: distance, confidence: .high, evidence: [], isConfirmed: true)
+    }
+
+    func testSpeedIndexMatchesOverlapsAndFallsBackToSensor() {
+        let travel = [speedSegment(10, 20, 30), speedSegment(0, 100, 100),
+                      speedSegment(10, 30, 100), speedSegment(15, 17, 0),
+                      speedSegment(40, 40, 8), speedSegment(60, 64, .nan)]
+        var reading = gapReading(0, 0)
+        reading.speedMetersPerSecond = 2
+        let lookup = MapHomePlaybackLookup(readings: [reading], travel: travel, places: [])
+        XCTAssertEqual(lookup.speed(at: dayStart.addingTimeInterval(15)), 2)
+        XCTAssertEqual(lookup.speed(at: dayStart.addingTimeInterval(20)), 3)
+        XCTAssertEqual(lookup.speed(at: dayStart.addingTimeInterval(21)), 5)
+        for tick in (-1...245).reversed() {
+            let date = dayStart.addingTimeInterval(Double(tick) / 2)
+            XCTAssertEqual(lookup.speed(at: date),
+                           MapHomePlaybackSpeed.speed(at: date, travel: travel, readings: [reading]))
+        }
+    }
+
+    func testSpeedIndexLongPlayback() {
+        let travel = (0..<240).map { speedSegment($0 * 300, $0 * 300 + 245, Double($0 + 1)) }
+        let dates = (0...1200).map { dayStart.addingTimeInterval(Double($0 * 60)) }
+        let start = CACurrentMediaTime()
+        let expected = dates.map { MapHomePlaybackSpeed.speed(at: $0, travel: travel, readings: []) }
+        let split = CACurrentMediaTime()
+        let lookup = MapHomePlaybackLookup(readings: [], travel: travel, places: [])
+        let actual = dates.map { lookup.speed(at: $0) }
+        let end = CACurrentMediaTime()
+        XCTAssertEqual(actual, expected)
+        print("PRF1231A06 baseline_ms=\((split - start) * 1000) indexed_ms=\((end - split) * 1000)")
+    }
+
+    func testPlaybackFrameSelectionMatchesArrayFilters() {
+        typealias Leg = MapHomeWBSPlaybackLeg
+        func leg(_ id: String, _ start: Double, _ end: Double, _ activity: MapHomeWBSPlaybackActivity,
+                 forecast: Bool = false, sleep: Bool = false) -> Leg {
+            Leg(id: id, startDate: dayStart.addingTimeInterval(start), endDate: dayStart.addingTimeInterval(end),
+                coordinates: [], routePhase: forecast ? .forecast : .actual,
+                activity: activity, categoryID: sleep ? "sleep" : nil)
+        }
+        let legs = [
+            leg("a", 0, 60, .movement, forecast: true), leg("b", 2, 58, .movement, forecast: true),
+            leg("z", 4, 50, .stay, forecast: true), leg("c", 4, 45, .movement),
+            leg("d", 4, 40, .stay), leg("e", 10, 20, .stay, sleep: true),
+            leg("f", 10, 25, .stay, sleep: true), leg("g", 15, 17, .stay, sleep: true)
+        ]
+        let indices = Array(legs.indices)
+        func reference(_ date: Date, _ visible: Set<String>) -> String? {
+            let active = indices.compactMap { index -> Leg? in
+                let leg = legs[index]
+                return leg.startDate <= date && date < leg.endDate ? leg : nil
+            }
+            let forecasts = active.filter { $0.routePhase == .forecast && $0.activity == .movement && visible.contains($0.id) }
+            let sleep = active.filter { $0.activity == .stay && $0.categoryID == "sleep" }
+            if let stay = sleep.max(by: { $0.startDate < $1.startDate }) { return stay.id }
+            let candidates = forecasts.isEmpty ? active.filter { $0.activity == .stay || $0.routePhase != .forecast } : forecasts
+            func rank(_ item: Leg) -> Int { item.routePhase == .actual ? 3 : item.activity == .movement ? 2 : 1 }
+            return (candidates.isEmpty ? active : candidates).max {
+                if $0.startDate != $1.startDate { return $0.startDate < $1.startDate }
+                let left = rank($0), right = rank($1)
+                if left != right { return left < right }
+                return $0.id < $1.id
+            }?.id
+        }
+        let visibility: [Set<String>] = [[], ["a"], ["b"], ["a", "b"]]
+        let dates = (-1...1200).map { dayStart.addingTimeInterval(Double($0) / 20) }
+        let begin = CACurrentMediaTime()
+        let expected = visibility.map { visible in dates.map { reference($0, visible) } }
+        let split = CACurrentMediaTime()
+        let actual = visibility.map { visible in
+            dates.map { date in
+                MapHomeWBSPlaybackProjection.selectedLeg(
+                    at: date, legs: legs, indices: indices, preferredForecastLegIDs: visible
+                )?.id
+            }
+        }
+        let end = CACurrentMediaTime()
+        for i in visibility.indices {
+            for j in dates.indices where actual[i][j] != expected[i][j] {
+                XCTFail("경로 선택 조건 \(i), 시점 \(j) 결과 불일치")
+                return
+            }
+        }
+        print("PRF0101A01 baseline_ms=\((split - begin) * 1000) single_pass_ms=\((end - split) * 1000)")
+    }
+
+    func testIndexedPlaceGapsPreserveLastValidTieAndEarlierOverlap() {
+        let a = UUID(), b = UUID(), c = UUID()
+        let places = [place(a, point(0, 0), from: 0, to: 1),
+                      place(b, point(1, 1), from: 90, to: 91),
+                      place(c, point(2, 2), from: 92, to: 93)]
+        func leg(_ start: Int, _ end: Int, _ destination: UUID?) -> TravelSegment {
+            var value = speedSegment(start, end, 10)
+            value.fromPlaceID = a
+            value.toPlaceID = destination
+            return value
+        }
+        let travel = [leg(10, 30, b), leg(0, 90, b), leg(10, 30, c),
+                      leg(10, 30, nil), leg(15, 50, UUID()), leg(20, 20, b)]
+        let lookup = MapHomePlaybackLookup(readings: [], travel: travel, places: places)
+        XCTAssertEqual(lookup.gapCoordinate(at: dayStart.addingTimeInterval(20))?.latitude, 1)
+        for offset in (-1...91).reversed() {
+            let date = dayStart.addingTimeInterval(Double(offset))
+            let actual = MapHomePlaybackLocation.resolveOrGap(
+                at: date, frame: nil, normalizedReadings: [], lookup: lookup
+            )
+            XCTAssertEqual(actual?.coordinate, MapHomePlaybackLocation.gapCoordinate(
+                at: date, travel: travel, places: places
+            ))
+        }
+    }
+
+    func testIndexedPlaceGapPlaybackCost() {
+        let a = UUID(), b = UUID()
+        let places = [place(a, point(0, 0), from: 0, to: 1), place(b, point(1, 1), from: 2, to: 3)]
+        let travel = (0..<240).map { index -> TravelSegment in
+            var value = speedSegment(index * 300, index * 300 + 240, 100)
+            value.fromPlaceID = a
+            value.toPlaceID = b
+            return value
+        }
+        let dates = (0...1200).map { dayStart.addingTimeInterval(Double($0 * 60)) }
+        let points = MapHomePlaybackLookup.placePoints(places)
+        let start = CACurrentMediaTime()
+        let expected = dates.map { MapHomePlaybackLocation.gapCoordinate(at: $0, travel: travel, placePoints: points) }
+        let split = CACurrentMediaTime()
+        let lookup = MapHomePlaybackLookup(readings: [], travel: travel, places: places)
+        let actual = dates.map { lookup.gapCoordinate(at: $0) }
+        let end = CACurrentMediaTime()
+        XCTAssertEqual(actual, expected)
+        print("PRF0101A02 baseline_ms=\((split - start) * 1000) indexed_ms=\((end - split) * 1000)")
+    }
+
     private func point(_ latitude: Double, _ longitude: Double) -> GeoPoint {
         GeoPoint(
             latitude: latitude,
@@ -369,5 +603,64 @@ final class MapHomeKakaoRouteRunsTests: XCTestCase {
         XCTAssertEqual(runs.map(\.styleID), ["g", "g", "r"], "떨어진 조각은 따로, 점 하나뿐인 조각은 버림")
         XCTAssertEqual(runs[0].coordinates.count, 3, "맞닿은 점은 한 번만")
         XCTAssertEqual(runs[1].coordinates.first?.longitude, 126.60)
+    }
+}
+
+extension MapHomePlaybackContinuityTests {
+    @MainActor
+    func testReadingWindowMatchesOriginalAfterEdits() {
+        let cache = MapHomeMapRenderCache()
+        var values = [180, -600, 181, -601, 0, 0].enumerated().map { index, seconds in
+            var row = SensorReading(timestamp: dayStart.addingTimeInterval(Double(seconds)), motion: .walking)
+            row.point = point(Double(index), 1)
+            return row
+        }
+        let live = [values[4]]
+        for n in 0..<4 {
+            if n == 1 { values[4].point = nil }
+            if n == 2 { values[1].timestamp = dayStart.addingTimeInterval(500) }
+            if n == 3 { values.removeAll() }
+            let actual = cache.movement(at: dayStart, stored: values, live: live, latest: live.first)
+            XCTAssertEqual(actual, (values + live + live).filter {
+                (-600...180).contains($0.timestamp.timeIntervalSince(dayStart))
+            })
+            XCTAssertEqual(cache.lastCoordinate(values, through: dayStart)?.latitude,
+                           MapHomePlaybackLocation.lastRecordedCoordinate(in: values, notAfter: dayStart)?.latitude)
+        }
+    }
+
+    @MainActor
+    func testMapReadingLookupCost() {
+        let values: [SensorReading] = (0..<2658).map { index in
+            var row = SensorReading(timestamp: dayStart.addingTimeInterval(Double(index * 25)), motion: .walking)
+            if index.isMultiple(of: 3) {
+                row.motion = .automotive
+                row.matchesRailRoute = true
+            }
+            row.point = point(Double(index % 60), 1)
+            return row
+        }
+        let times = (0..<300).map { dayStart.addingTimeInterval(Double(30_000 + $0 * 60)) }
+        let cache = MapHomeMapRenderCache()
+        let start = ProcessInfo.processInfo.systemUptime
+        let before = times.map { MapHomePlaybackLocation.lastRecordedCoordinate(in: values, notAfter: $0)?.latitude }
+        let middle = ProcessInfo.processInfo.systemUptime
+        let after = times.map { cache.lastCoordinate(values, through: $0)?.latitude }
+        let end = ProcessInfo.processInfo.systemUptime
+        XCTAssertEqual(before, after)
+        print("PRF1231A01 coordinate ms", (middle-start)*1000, (end-middle)*1000)
+        let stored = Array(values.prefix(1314)), live = Array(values.dropFirst(1314))
+        func mode(_ time: Date, _ samples: [SensorReading]) -> TravelMode? {
+            MapHomeLiveTransitPolicy.mode(at: time, travel: [], readings: samples)
+        }
+        let t0 = ProcessInfo.processInfo.systemUptime
+        let old = times.map { mode($0, stored + live) }
+        let t1 = ProcessInfo.processInfo.systemUptime
+        let new = times.map { mode($0, cache.movement(at: $0, stored: stored, live: live, latest: nil)) }
+        let t2 = ProcessInfo.processInfo.systemUptime
+        XCTAssertEqual(old, new)
+        XCTAssertTrue(old.contains(.subway))
+        XCTAssertTrue(old.contains(nil))
+        print("PRF1231A01 transit ms", (t1-t0)*1000, (t2-t1)*1000)
     }
 }

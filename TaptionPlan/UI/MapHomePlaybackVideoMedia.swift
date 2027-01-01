@@ -831,7 +831,7 @@ final class SimulatorDayMovie {
     }
 
     func prepareCard() async throws {
-        let map = await MapHomeDailyCardSheet.routeMap(points: card.routePoints)
+        let map = await MapHomeDailyCardSheet.routeMap(points: card.routePoints, breaks: card.routeBreaks)
         cardImage = MapHomeDailyCardSheet.render(data: card, language: language, mapImage: map)
         guard cardImage != nil else { throw MapHomePlaybackVideoError.empty }
     }

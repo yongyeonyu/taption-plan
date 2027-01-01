@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA5312310000000000000002 /* TinyDictation.swift */ = {isa = PBXBuildFile; fileRef = FA5312310000000000000002; };
+		AA5312310000000000000001 /* TinyASR-Notices.txt */ = {isa = PBXBuildFile; fileRef = FA5312310000000000000001; };
+		AA5401010000000000000001 /* PlanRoute-Notice.txt */ = {isa = PBXBuildFile; fileRef = FA5401010000000000000001; };
+		AA5312310000000000000000 /* TinyASR.xcframework */ = {isa = PBXBuildFile; fileRef = FA5312310000000000000000; };
 		DAY1128A0500000000000B00 /* TaptionDayEngine in Frameworks */ = {isa = PBXBuildFile; productRef = DAY1128A0500000000000P02 /* TaptionDayEngine */; };
 		DGN1128A0400000000000B01 /* TaptionDiagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = DGN1128A0400000000000P02 /* TaptionDiagnostics */; };
 		DGN1128A0400000000000B00 /* TaptionDiagnostics in Frameworks */ = {isa = PBXBuildFile; productRef = DGN1128A0400000000000P02 /* TaptionDiagnostics */; };
@@ -904,6 +908,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		FA5312310000000000000002 /* TinyDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TaptionPlan/Core/TinyDictation.swift"; sourceTree = SOURCE_ROOT; };
+		FA5312310000000000000001 /* TinyASR-Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Vendor/TinyASR/TinyASR-Notices.txt"; sourceTree = SOURCE_ROOT; };
+		FA5401010000000000000001 /* PlanRoute-Notice.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Packages/TaptionPlanStore/Blood/PlanRoute-Notice.txt"; sourceTree = SOURCE_ROOT; };
+		FA5312310000000000000000 /* TinyASR.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = "Vendor/TinyASR/TinyASR.xcframework"; sourceTree = SOURCE_ROOT; };
 		B10816000000000000000006 /* LiveActivityDaySummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityDaySummaryTests.swift; sourceTree = "<group>"; };
 		B10816000000000000000004 /* LiveActivityDaySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityDaySummary.swift; sourceTree = "<group>"; };
 		F10000000000000006FC0001 /* StayRegionArmingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StayRegionArmingPolicy.swift; sourceTree = "<group>"; };
@@ -1701,6 +1709,7 @@
 				A50000000000000000000005 /* KakaoMapsSDK_SPM in Frameworks */,
 				CTR1208A0200000000000B01 /* FluidAudio in Frameworks */,
 				A50000000000000000000007 /* GoogleMaps in Frameworks */,
+				AA5312310000000000000000 /* TinyASR.xcframework */,
 				A30000000000000000000001 /* TaptionPlanCore in Frameworks */,
 				A40000000000000000000001 /* TaptionActivityEngine in Frameworks */,
 				A40000000000000000000002 /* TaptionRouteEngine in Frameworks */,
@@ -1783,6 +1792,10 @@
 		810000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				FA5312310000000000000000 /* TinyASR.xcframework */,
+				FA5312310000000000000001 /* TinyASR-Notices.txt */,
+				FA5401010000000000000001 /* PlanRoute-Notice.txt */,
+				FA5312310000000000000002 /* TinyDictation.swift */,
 				810000000000000000000003 /* TaptionPlan */,
 				810000000000000000000004 /* TaptionPlanTests */,
 				5A0000000000000000000013 /* TaptionPlanUITests */,
@@ -2981,6 +2994,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA5312310000000000000001 /* TinyASR-Notices.txt */,
+				AA5401010000000000000001 /* PlanRoute-Notice.txt */,
 				A1000000000000000000000B /* Assets.xcassets in Resources */,
 				A10000000000000000000090 /* LaunchScreen.storyboard in Resources */,
 				A1000000000000000B110304 /* Pretendard-Regular.otf in Resources */,
@@ -3500,6 +3515,7 @@
 				A5B1102A020000000000000A /* AppleSensorCollector+Updates.swift in Sources */,
 				A5B1102A0200000000000008 /* AppleMotionHistoryService.swift in Sources */,
 				A5B1102A0200000000000006 /* AppleTransportContextService.swift in Sources */,
+				AA5312310000000000000002 /* TinyDictation.swift */,
 				A5B1102A0200000000000004 /* VoiceMemoServices.swift in Sources */,
 				A1000000000000000D1104A1 /* NearbyMemoNotifications.swift in Sources */,
 				A1D14A140000000000000001 /* ArrivalDetector.swift in Sources */,

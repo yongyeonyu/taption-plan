@@ -117,22 +117,23 @@ enum MapHomeExpectedRoutePlaybackMath {
         var traversed = 0.0
         for (index, length) in lengths.enumerated() {
             guard length > 0 else { continue }
-            let next = coordinates[index + 1]
             if traversed + length >= target {
-                let ratio = min(max((target - traversed) / length, 0), 1)
-                return CLLocationCoordinate2D(
-                    latitude: coordinates[index].latitude
-                        + (next.latitude - coordinates[index].latitude) * ratio,
-                    longitude: RouteTimelineLongitude.interpolate(
-                        from: coordinates[index].longitude,
-                        to: next.longitude,
-                        fraction: ratio
-                    )
-                )
+                return interpolateSegment(coordinates[index], coordinates[index + 1],
+                                          fraction: (target - traversed) / length)
             }
             traversed += length
         }
         return coordinates.last
+    }
+
+    static func interpolateSegment(
+        _ start: CLLocationCoordinate2D, _ end: CLLocationCoordinate2D, fraction: Double
+    ) -> CLLocationCoordinate2D {
+        let ratio = min(max(fraction, 0), 1)
+        return CLLocationCoordinate2D(
+            latitude: start.latitude + (end.latitude - start.latitude) * ratio,
+            longitude: RouteTimelineLongitude.interpolate(from: start.longitude, to: end.longitude, fraction: ratio)
+        )
     }
 }
 

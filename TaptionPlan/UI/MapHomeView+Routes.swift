@@ -371,7 +371,7 @@ extension MapHomeView {
     }
 
     var vectorHistoricalRoutes: [MapHomeVectorRoute] {
-        selectedTimelineRouteOverlays.dropLast().flatMap { overlay in
+        mapRenderCache.historicalRoutes(selectedTimelineRouteOverlays, color: actualRouteHex) { overlay in
             vectorRoutes(for: overlay, idPrefix: "")
         }
     }
@@ -1172,16 +1172,11 @@ extension MapHomeView {
 
     /// 화면에 그려진 예상 경로 위의 좌표를 시각으로 찾는다(구동기·영상 공용).
     func expectedRouteCoordinateLookup() -> (Date) -> GeoPoint? {
-        let overlays = expectedRouteOverlays
-        let visibleIDs = Set(displayedExpectedRouteOverlays.map(\.id))
+        let lookup = MapHomeExpectedRouteLookup(expectedRouteOverlays, visibleIDs: Set(displayedExpectedRouteOverlays.map(\.id)))
         let trip = tripPlaybackPath
         return { date in
-            let route = overlays.filter {
-                visibleIDs.contains($0.id) && $0.coordinates.count >= 2
-                    && $0.departureDate <= date && date <= $0.arrivalDate
-            }.min { $0.departureDate < $1.departureDate }
             // 기록 없는 여행 날은 일정 핀을 따라간다(TRP1110A01).
-            guard let coordinate = route?.coordinate(at: date) ?? trip?.coordinate(at: date),
+            guard let coordinate = lookup.coordinate(at: date) ?? trip?.coordinate(at: date),
                   CLLocationCoordinate2DIsValid(coordinate) else { return nil }
             return wbsGeoPoint(coordinate)
         }

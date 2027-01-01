@@ -246,8 +246,13 @@ enum VoiceMemoPlaybackError: LocalizedError {
 enum DictationEnginePreference: String, CaseIterable, Sendable {
     case apple
     case cohereNano
+    case tinyASR
 
     static let key = "dictation.engine.v1"
+    static func resetIfSelected(_ engine: Self, in defaults: UserDefaults = .standard) {
+        if stored(in: defaults) == engine { defaults.set(Self.apple.rawValue, forKey: key) }
+    }
+
     static var current: DictationEnginePreference { stored() }
 
     static func stored(in defaults: UserDefaults = .standard) -> DictationEnginePreference {
@@ -290,7 +295,8 @@ enum DictationCohere {
 
     /// 실제로 쓸 엔진. Cohere를 골랐어도 모델이 없거나 모르는 언어면 Apple 인식으로 돌아간다.
     static func engine(preference: DictationEnginePreference, modelsReady: Bool, languageCode: String?) -> DictationEnginePreference {
-        preference == .cohereNano && modelsReady && languageCode != nil ? .cohereNano : .apple
+        if preference == .tinyASR, modelsReady, languageCode == "ko" { return .tinyASR }
+        return preference == .cohereNano && modelsReady && languageCode != nil ? .cohereNano : .apple
     }
 
     /// 마이크 소리(보통 48kHz)를 16kHz로 줄인다. 한 칸에 들어가는 원래 표본들을 평균 내 높은 소리가 접혀 들어오지 않게 한다.
@@ -454,9 +460,7 @@ final class DictationModelStore {
         task = nil
         TaptionDiagnosticsLog.removeItemIfPresent("voice_model_delete", at: Self.root)
         Task { await CohereDictationRuntime.shared.unload() }
-        if DictationEnginePreference.current == .cohereNano {
-            UserDefaults.standard.set(DictationEnginePreference.apple.rawValue, forKey: DictationEnginePreference.key)
-        }
+        DictationEnginePreference.resetIfSelected(.cohereNano)
         state = .missing
         refresh()
     }
@@ -514,27 +518,45 @@ actor CohereDictationRuntime {
     #endif
 }
 
-/// 설정의 받아쓰기 엔진 구역. Apple 인식(기본)과 Cohere Nano 가운데 고르고, Cohere 모델을 받거나 지운다.
+/// 받아쓰기 엔진 선택과 기기 내 모델 관리.
 struct DictationEngineSettingSection: View {
     let language: MapHomeLanguage
     @AppStorage(DictationEnginePreference.key) private var engine = DictationEnginePreference.apple.rawValue
     @State private var store = DictationModelStore.shared
     @State private var isConfirmingDelete = false
+    @State private var tiny = TinyDictationStore.shared
 
     var body: some View {
-        if store.state != .unavailable {
-            TPSection(language.text("음성 받아쓰기", "Voice dictation")) {
-                Picker(language.text("받아쓰기 엔진", "Dictation engine"), selection: $engine) {
-                    Text(language.text("기본(Apple)", "Default (Apple)")).tag(DictationEnginePreference.apple.rawValue)
+        TPSection(language.text("음성 받아쓰기", "Voice dictation")) {
+            Picker(language.text("받아쓰기 엔진", "Dictation engine"), selection: $engine) {
+                Text(language.text("기본(Apple)", "Default (Apple)")).tag(DictationEnginePreference.apple.rawValue)
+                Text("TinyASR · 한국어").tag(DictationEnginePreference.tinyASR.rawValue)
+                if store.state != .unavailable {
                     Text("Cohere Nano").tag(DictationEnginePreference.cohereNano.rawValue)
                 }
-                if engine == DictationEnginePreference.cohereNano.rawValue { modelRows }
-                Text(language.text("말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.",
-                                   "Your voice and the transcribed text are processed on this device only."))
-                    .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
             }
-            .onAppear { store.refresh() }
+            if engine == DictationEnginePreference.cohereNano.rawValue { modelRows }
+            if engine == DictationEnginePreference.tinyASR.rawValue {
+                if tiny.downloading {
+                    ProgressView(language.text("한국어 모델 받는 중", "Downloading Korean model"))
+                } else if tiny.ready {
+                    Text(language.text("한국어는 TinyASR, 다른 언어는 Apple로 받아씁니다.", "TinyASR for Korean, Apple for other languages."))
+                    Button(language.text("한국어 모델 지우기", "Remove Korean model"), role: .destructive) {
+                        tiny.remove()
+                    }.disabled(tiny.downloading)
+                } else {
+                    Button(language.text("한국어 모델 받기 (약 40MB)", "Download Korean model (40 MB)")) {
+                        tiny.download()
+                    }
+                    Text(language.text("다운로드 전에는 Apple로 받아씁니다.", "Apple dictation is used until downloaded."))
+                }
+                if tiny.failed { Text(language.text("모델을 확인할 수 없어요. 다시 시도해 주세요.", "Could not verify the model. Try again.")) }
+            }
+            Text(language.text("말소리와 받아 적은 글은 이 기기 안에서만 처리합니다.",
+                               "Your voice and the transcribed text are processed on this device only."))
+                .font(.taptionStyle(.caption)).foregroundStyle(Color.tpSecondary)
         }
+        .onAppear { store.refresh(); tiny.refresh() }
     }
 
     @ViewBuilder private var modelRows: some View {

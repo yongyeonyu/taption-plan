@@ -117,7 +117,7 @@ struct DailyRecordMetric: Sendable {
         for d in sources.sealedDays where d.dayStart >= lower && d.dayStart < end {
             let day = calendar.startOfDay(for: d.dayStart)
             if day == today, totals[day] != nil { continue }
-            let value = kind == .steps ? Double(d.stepCount) : kind == .distance ? d.distanceMeters : d.metrics[kind.rawValue]
+            let value = kind == .steps ? Double(d.stepCount) : kind == .distance ? d.calendarDistanceMeters : d.metrics[kind.rawValue]
             if let value, value > 0 { totals[day] = value }
         }
         let days = totals.filter { matches($0.value) }.sorted { $0.key > $1.key }

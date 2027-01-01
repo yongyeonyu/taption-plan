@@ -195,6 +195,10 @@ final class MapHomeCounterTimelinePolicyTests: XCTestCase {
         // 똑같은 구간이 두 번 저장돼도 한 번만 센다.
         let twice = [segment(60, 120, meters: 1_000), segment(60, 120, meters: 1_000)]
         XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: twice, cutoff: nil, day: day), 1_000, accuracy: 0.5)
+        XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: twice, cutoff: nil, day: day, sealedMeters: 4_500), 4_500)
+        XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: [], cutoff: nil, day: day, sealedMeters: 4_500), 4_500)
+        XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: twice, cutoff: dayStart.addingTimeInterval(90 * 60),
+                                                                 day: day, sealedMeters: 4_500), 500, accuracy: 0.5)
         // 핸들이 첫 구간 절반에 있으면 그만큼만, 시작 전이면 0.
         XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: [segment(60, 120, meters: 1_000)], cutoff: dayStart.addingTimeInterval(90 * 60), day: day), 500, accuracy: 0.5)
         XCTAssertEqual(MapHomeCounterTimelinePolicy.travelMeters(segments: [segment(60, 120, meters: 1_000)], cutoff: dayStart, day: day), 0)

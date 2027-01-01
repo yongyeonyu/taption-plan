@@ -792,9 +792,10 @@ extension MapHomeView {
         ) {
             return MapHomeStickmanActionResolver.sleepStageAction(at: displayedLocationDate, actuals: actuals, sleepSessions: sleepSessions)
         }
-        let transitReadings = (currentDayDataSnapshot?.readings ?? routeReadings)
-            + homeLiveRoute.readings
-            + (homeLatestReading.map { [$0] } ?? [])
+        let transitReadings = mapRenderCache.movement(
+            at: displayedLocationDate, stored: currentDayDataSnapshot?.readings ?? routeReadings,
+            live: homeLiveRoute.readings, latest: homeLatestReading
+        )
         let hasManualRecord = actuals.contains {
             ($0.manuallyCorrected || $0.source == .manual) && $0.startedAt <= displayedLocationDate && displayedLocationDate < ($0.endedAt ?? .distantFuture)
         }

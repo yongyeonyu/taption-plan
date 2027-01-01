@@ -172,14 +172,26 @@ struct MiniActivityQuestion: Sendable {
                 guard let date = calendar.date(byAdding: .day, value: -2, to: now) else { return nil }
                 from = Engine.dayText(date, calendar)
                 to = from
-            } else if let date = text.prefixMatch(of: #/^(?:(\d{4})년)?(\d{1,2})월(\d{1,2})일(?:부터(?:(\d{1,2})월)?(\d{1,2})일까지)?/#) {
-                let year = Int(date.1 ?? "") ?? calendar.component(.year, from: now)
-                func key(_ month: Substring, _ day: Substring) -> String? {
+            } else if let date = text.prefixMatch(of: #/^(?:(\d{4})년)?(\d{1,2})월(\d{1,2})일(?:부터(?:(?:(\d{4})년)?(\d{1,2})월)?(\d{1,2})일까지)?/#) {
+                func key(_ year: Int, _ month: Substring, _ day: Substring) -> String? {
+                    guard (1...9999).contains(year) else { return nil }
                     let key = String(format: "%04d-%02d-%02d", year, Int(month) ?? 0, Int(day) ?? 0)
                     guard let d = Engine.VisitContext.date(key, calendar), Engine.dayText(d, calendar) == key else { return nil }
                     return key
                 }
-                guard let first = key(date.2, date.3), let last = key(date.4 ?? date.2, date.5 ?? date.3), last >= first else { return nil }
+                // 연도가 없는 12월~1월 질문은 가장 최근 시작한 연말을 기준으로 한다.
+                let crossesNewYear = date.2 == "12" && date.5.flatMap({ Int($0) }) == 1
+                let startYear = date.1.flatMap { Int($0) }
+                let endYear = date.4.flatMap { Int($0) }
+                let offset = crossesNewYear ? 1 : 0
+                var year = startYear ?? endYear.map { $0 - offset } ?? calendar.component(.year, from: now)
+                if crossesNewYear, startYear == nil, endYear == nil,
+                   let start = key(year, date.2, date.3), start > Engine.dayText(now, calendar) {
+                    year -= 1
+                }
+                guard let first = key(year, date.2, date.3),
+                      let last = key(endYear ?? (year + offset), date.5 ?? date.2, date.6 ?? date.3),
+                      last >= first else { return nil }
                 from = first
                 to = last
                 text.removeFirst(date.0.count)
@@ -430,7 +442,8 @@ extension MiniActivityQuestion {
     }
 
     func answer(_ result: Result, prefix: String, language: MapHomeLanguage) -> String {
-        let name = subject.title
+        let name = subject.category == "movement" && subject.behavior == nil
+            ? language.text("이동시간", "Travel time") : subject.title
         func duration(_ minutes: Double) -> String {
             let seconds = Int((minutes * 60).rounded())
             let hours = seconds / 3600, mins = seconds / 60 % 60, secs = seconds % 60
@@ -459,7 +472,7 @@ extension MiniActivityQuestion {
         }
         for item in result.items {
             let date = prefix.hasPrefix(item.date + " · ") ? "" : item.date + " · "
-            let clock = item.time ?? language.text("상세 시각 없음", "Time unavailable")
+            let clock = item.time ?? language.text("하루 합계 기준", "Daily total")
             let label = continuous ? language.text("최장 ", "Longest ") : ""
             lines.append(date + label + duration(item.value ?? 0) + " · " + clock)
         }

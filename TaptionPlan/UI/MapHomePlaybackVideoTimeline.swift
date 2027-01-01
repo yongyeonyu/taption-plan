@@ -69,7 +69,6 @@ struct MapHomePlaybackTimeline {
             at: date,
             frame: frame,
             normalizedReadings: inputs.readings,
-            travel: inputs.travel,
             lookup: lookup,
             expectedCoordinate: frame == nil ? expectedCoordinate(date) : nil
         )
@@ -81,7 +80,7 @@ struct MapHomePlaybackTimeline {
     /// 이 분의 목표 카메라 거리(스무딩 전).
     func targetDistance(atMinute minute: Double) -> Double {
         let date = inputs.dayStart.addingTimeInterval(minute * 60)
-        let speed = lookup.speed(at: date, travel: inputs.travel)
+        let speed = lookup.speed(at: date)
         return inputs.zoomPlan.targetDistance(atMinute: minute, speedMetersPerSecond: speed)
     }
 

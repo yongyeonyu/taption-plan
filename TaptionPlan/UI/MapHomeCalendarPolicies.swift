@@ -2,7 +2,16 @@ import CoreMotion
 import MapKit
 import Photos
 import SwiftUI
+import TaptionPlanStore
 import UserNotifications
+
+extension TaptionSealedDay {
+    /// 날짜 경계로 나눈 달력 값을 우선하고, 지표가 없는 옛 요약은 저장된 거리를 쓴다.
+    var calendarDistanceMeters: Double {
+        let meters = metrics[MapHomeCalendarTimeKind.distance.rawValue] ?? distanceMeters
+        return meters.isFinite && meters > 0 ? meters : 0
+    }
+}
 
 /// 달력 점: 기록은 있지만 미확인 활동이 남은 날(빨강), 기록이 끝난 날(초록). 기록이 없으면 점이 없다.
 enum MapHomeCalendarLogStatus: Equatable {
@@ -259,6 +268,9 @@ enum MapHomeCalendarTimeTotalsPolicy {
             // 확정한 날은 다시 계산하지 않는다.
             if let digest = sealed[calendar.startOfDay(for: day)] {
                 var values = digest.metrics.mapValues { TimeInterval($0) }
+                if digest.calendarDistanceMeters >= MapHomeDayTravelSummary.minimumMeters {
+                    values[MapHomeCalendarTimeKind.distance.rawValue] = digest.calendarDistanceMeters
+                }
                 for (id, seconds) in digest.categorySeconds where id != "unconfirmed" {
                     values[id] = TimeInterval(seconds)
                 }

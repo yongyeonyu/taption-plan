@@ -87,7 +87,7 @@ extension MapHomeView {
                 return MapHomeCounterDetailBuilder.distance(
                     segments: MapHomeCounterTimelinePolicy.visibleSegments(
                         displayDayDataSnapshot?.travel ?? [], cutoff: counterCutoffDate, day: selectedDaySpan
-                    ), total: total, language: language
+                    ), total: total, language: language, sealedMeters: sealedCounterMeters
                 )
             case .spending:
                 return LedgerDaySpending.detail(day: dayStart, cutoff: counterCutoffDate ?? now, total: total, language: language)
@@ -341,7 +341,8 @@ extension MapHomeView {
         ) { daySummaryCategorySeconds(asOf: $0, now: now) }
         let steps = MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: cutoff)
         let meters = MapHomeCounterTimelinePolicy.travelMeters(
-            segments: displayDayDataSnapshot?.travel ?? [], cutoff: cutoff, day: selectedDaySpan)
+            segments: displayDayDataSnapshot?.travel ?? [], cutoff: cutoff, day: selectedDaySpan,
+            sealedMeters: sealedCounterMeters)
         // 지출 칸을 켰을 때만 가계부를 훑는다(PRF1211A01).
         let spent = enabledCounterKinds.contains(.spending) ? LedgerDaySpending.total(day: model.selectedDate, cutoff: cutoff ?? now) : 0
         return enabledCounterKinds.compactMap { kind in
@@ -353,6 +354,11 @@ extension MapHomeView {
     /// 재생 중이면 재생 시각, 아니면 사이드바 핸들 시각. 핸들을 놓아 둔 게 없으면 nil(하루 전체 합계).
     var counterCutoffMinute: Double? {
         isDayPlaybackRunning ? dayPlaybackCurrentMinute : selectedTimelineMinute.map(Double.init)
+    }
+
+    private var sealedCounterMeters: Double? {
+        guard counterCutoffMinute == nil, !Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate) else { return nil }
+        return model.sealedDay(for: model.selectedDate)?.calendarDistanceMeters
     }
 
     var counterCutoffDate: Date? {

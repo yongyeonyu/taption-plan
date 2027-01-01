@@ -26,18 +26,19 @@ extension MapHomePlaybackLocation {
         expectedCoordinate: GeoPoint? = nil,
         calendar: Calendar = .autoupdatingCurrent
     ) -> Self? {
+        let gapPoint = frame?.date == date ? nil : sensorGapCoordinate(at: date, readings: normalizedReadings)
         if let resolved = resolve(
             at: date,
             frame: frame,
             normalizedReadings: normalizedReadings,
             confirmedTravel: travel,
             // 앞뒤 표본이 있는 시각에 예상 경로를 쓰면 출발지(집)로 튄다.
-            expectedCoordinate: sensorGapCoordinate(at: date, readings: normalizedReadings) == nil ? expectedCoordinate : nil,
+            expectedCoordinate: gapPoint == nil ? expectedCoordinate : nil,
             calendar: calendar
         ) {
             return resolved
         }
-        guard let point = sensorGapCoordinate(at: date, readings: normalizedReadings)
+        guard let point = gapPoint
                 ?? gapCoordinate(at: date, travel: travel, places: places) else {
             return nil
         }
@@ -66,21 +67,20 @@ extension MapHomePlaybackLocation {
         at date: Date,
         frame: MapHomeWBSPlaybackFrame?,
         normalizedReadings: [SensorReading],
-        travel: [TravelSegment],
         lookup: MapHomePlaybackLookup,
         expectedCoordinate: GeoPoint? = nil
     ) -> Self? {
+        let gapPoint = frame?.date == date ? nil : lookup.sensorGapCoordinate(at: date)
         if let resolved = resolve(
             at: date,
             frame: frame,
             normalizedReadings: normalizedReadings,
             confirmedTravel: lookup.subwayTravel,
-            expectedCoordinate: sensorGapCoordinate(at: date, readings: normalizedReadings) == nil ? expectedCoordinate : nil
+            expectedCoordinate: gapPoint == nil ? expectedCoordinate : nil
         ) {
             return resolved
         }
-        return (sensorGapCoordinate(at: date, readings: normalizedReadings)
-            ?? gapCoordinate(at: date, travel: travel, placePoints: lookup.placePoints)).map { Self(coordinate: $0) }
+        return (gapPoint ?? lookup.gapCoordinate(at: date)).map { Self(coordinate: $0) }
     }
 
     /// 이동 구간의 출발·도착 장소 좌표를 시각 비율로 잇는다. 여러 구간이 겹치면 늦게 시작한 쪽을 쓴다.
@@ -101,23 +101,29 @@ extension MapHomePlaybackLocation {
             .filter { $0.span.contains(date) }
             .sorted { $0.span.start < $1.span.start }
         for segment in active.reversed() {
-            guard let from = segment.fromPlaceID.flatMap({ points[$0] }),
-                  let to = segment.toPlaceID.flatMap({ points[$0] }),
-                  segment.span.duration > 0 else { continue }
-            let elapsed: TimeInterval = date.timeIntervalSince(segment.span.start)
-            let rawProgress: Double = elapsed / segment.span.duration
-            let progress: Double = min(1, max(0, rawProgress))
-            let latitude: Double = from.latitude + (to.latitude - from.latitude) * progress
-            let longitude: Double = from.longitude + (to.longitude - from.longitude) * progress
-            return GeoPoint(
-                latitude: latitude,
-                longitude: longitude,
-                altitude: from.altitude + (to.altitude - from.altitude) * progress,
-                horizontalAccuracy: max(from.horizontalAccuracy, to.horizontalAccuracy),
-                verticalAccuracy: max(from.verticalAccuracy, to.verticalAccuracy)
-            )
+            if let point = gapCoordinate(at: date, segment: segment, placePoints: points) { return point }
         }
         return nil
+    }
+
+    static func gapCoordinate(
+        at date: Date, segment: TravelSegment, placePoints points: [UUID: GeoPoint]
+    ) -> GeoPoint? {
+        guard let from = segment.fromPlaceID.flatMap({ points[$0] }),
+              let to = segment.toPlaceID.flatMap({ points[$0] }),
+              segment.span.duration > 0 else { return nil }
+        let elapsed: TimeInterval = date.timeIntervalSince(segment.span.start)
+        let rawProgress: Double = elapsed / segment.span.duration
+        let progress: Double = min(1, max(0, rawProgress))
+        let latitude: Double = from.latitude + (to.latitude - from.latitude) * progress
+        let longitude: Double = from.longitude + (to.longitude - from.longitude) * progress
+        return GeoPoint(
+            latitude: latitude,
+            longitude: longitude,
+            altitude: from.altitude + (to.altitude - from.altitude) * progress,
+            horizontalAccuracy: max(from.horizontalAccuracy, to.horizontalAccuracy),
+            verticalAccuracy: max(from.verticalAccuracy, to.verticalAccuracy)
+        )
     }
 
     /// 지하철 구간이면 **확정 여부와 상관없이** 노선 위의 점을 준다.
@@ -211,26 +217,33 @@ extension MapHomePlaybackLocation {
     private static let minimumPossibleVehicleSpeed = 4.0
     private static let adjacentWindow: TimeInterval = 10 * 60
 
+    static func isTrustedGapSample(_ reading: SensorReading) -> Bool {
+        reading.gpsAvailable && (reading.point?.horizontalAccuracy ?? .infinity) <= trustedAccuracyMeters
+    }
+
     private static func sensorGap(at date: Date, readings: [SensorReading]) -> (before: SensorReading, after: SensorReading)? {
         var lower = 0, upper = readings.count
         while lower < upper {
             let middle = (lower + upper) / 2
             if readings[middle].timestamp <= date { lower = middle + 1 } else { upper = middle }
         }
-        func trusted(_ reading: SensorReading) -> Bool {
-            reading.gpsAvailable && (reading.point?.horizontalAccuracy ?? .infinity) <= trustedAccuracyMeters
-        }
-        guard let before = readings[..<lower].last(where: trusted),
-              let after = readings[lower...].first(where: trusted) else { return nil }
+        guard let before = readings[..<lower].last(where: isTrustedGapSample),
+              let after = readings[lower...].first(where: isTrustedGapSample) else { return nil }
         return (before, after)
     }
 
     static func sensorGapCoordinate(at date: Date, readings: [SensorReading]) -> GeoPoint? {
         guard let gap = sensorGap(at: date, readings: readings),
               let from = gap.before.point, let to = gap.after.point else { return nil }
-        let duration = gap.after.timestamp.timeIntervalSince(gap.before.timestamp)
+        return interpolateGap(at: date, from: from, start: gap.before.timestamp, to: to, end: gap.after.timestamp)
+    }
+
+    static func interpolateGap(
+        at date: Date, from: GeoPoint, start: Date, to: GeoPoint, end: Date
+    ) -> GeoPoint {
+        let duration = end.timeIntervalSince(start)
         guard duration > 0 else { return from }
-        let t = min(1, max(0, date.timeIntervalSince(gap.before.timestamp) / duration))
+        let t = min(1, max(0, date.timeIntervalSince(start) / duration))
         return GeoPoint(
             latitude: from.latitude + (to.latitude - from.latitude) * t,
             longitude: from.longitude + (to.longitude - from.longitude) * t,

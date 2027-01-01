@@ -41,6 +41,33 @@ struct MapHomeVectorRouteContentKey: Equatable {
     let opacity: Double
 }
 
+// 한 세대의 불변 배열만 보유한다. 저장소가 달라지면 중간 구간까지 확인한다.
+struct MapHomeVectorRouteSnapshot: Equatable {
+    let historical: [MapHomeVectorRoute]
+    let active: MapHomeVectorRouteContentKey?
+    let expected: [MapHomeVectorRoute]
+    let subway: [MapHomeVectorRoute]
+    let segments: [MapHomeVectorRoute]
+
+    func canReuse(_ previous: Self?, sameStyle: Bool) -> Bool {
+        sameStyle && previous == self
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.active == rhs.active && same(lhs.segments, rhs.segments) &&
+            same(lhs.historical, rhs.historical) && same(lhs.expected, rhs.expected) &&
+            same(lhs.subway, rhs.subway)
+    }
+
+    private static func same(_ a: [MapHomeVectorRoute], _ b: [MapHomeVectorRoute]) -> Bool {
+        guard a.count == b.count else { return false }
+        if a.isEmpty || a.withUnsafeBufferPointer({ left in
+            b.withUnsafeBufferPointer { left.baseAddress == $0.baseAddress }
+        }) { return true }
+        return a.elementsEqual(b) { $0.contentKey == $1.contentKey }
+    }
+}
+
 struct MapHomeVectorContentKey: Equatable {
     let historical: [MapHomeVectorRouteContentKey]
     let active: MapHomeVectorRouteContentKey?
@@ -408,6 +435,8 @@ struct MapHomeVectorMap: UIViewRepresentable {
         }
         private weak var mapView: MLNMapView?
         private var lastCameraRevision = Int.min
+        private weak var renderedStyle: MLNStyle?
+        private var renderedRoutes: MapHomeVectorRouteSnapshot?
         private var lastContentSignature: MapHomeVectorContentKey?
         private var lastProjectedMarkers: [MapHomeVectorMarker] = []
         private var lastProjectionBounds = CGRect.zero
@@ -490,7 +519,21 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 }
             }
             guard let style else { return }
-            if installRouteLayers(in: style) { lastContentSignature = nil }
+            let routes = MapHomeVectorRouteSnapshot(
+                historical: parent.historicalRoutes, active: parent.activeRoute?.contentKey,
+                expected: parent.expectedRoutes, subway: parent.subwayRoutes, segments: parent.activeRouteSegments
+            )
+            // 카메라·마커 처리는 위에서 끝냈다. 경로가 그대로면 렌더러를 다시 조회하지 않는다.
+            if routes.canReuse(renderedRoutes, sameStyle: renderedStyle === style) { return }
+            let started = CACurrentMediaTime()
+            defer {
+                let elapsed = (CACurrentMediaTime() - started) * 1000
+                if elapsed >= 50 {
+                    TaptionDiagnosticsLog.record("map_route_update_slow", metrics: ["duration_ms": elapsed.rounded()])
+                }
+            }
+            let installed = installRouteLayers(in: style)
+            if renderedStyle !== style || installed { lastContentSignature = nil }
             let signature = MapHomeVectorContentKey(
                 historical: parent.historicalRoutes.map(\.contentKey),
                 active: parent.activeRoute?.contentKey,
@@ -531,6 +574,8 @@ struct MapHomeVectorMap: UIViewRepresentable {
                 }
             }
             lastContentSignature = signature
+            renderedStyle = style
+            renderedRoutes = routes
         }
 
         @discardableResult
@@ -630,6 +675,8 @@ struct MapHomeVectorMap: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             lastContentSignature = nil
+            renderedStyle = nil
+            renderedRoutes = nil
             lastSeasonKey = nil
             invalidateMarkerProjection()
             applySeasonColorsIfNeeded(to: mapView)

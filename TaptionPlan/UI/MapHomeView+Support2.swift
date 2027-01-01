@@ -332,6 +332,7 @@ extension MapHomeView {
                 ? language.text("메모 \(dayMemoCounts.total)개 · 지도 \(dayMemoCounts.map)개", "Memos \(dayMemoCounts.total) · map \(dayMemoCounts.map)")
                 : nil,
             routePoints: daySummaryRoutePoints,
+            routeBreaks: model.sealedDay(for: model.selectedDate)?.routeBreaks ?? [],
             homeLevel: MapHomeGrowthPolicy.level(on: model.selectedDate, in: homeGrowthHistory, calendar: MapHomeGrowthPolicy.localCalendar)
         )
     }

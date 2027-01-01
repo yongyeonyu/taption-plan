@@ -210,6 +210,9 @@ final class TaptionBackupV2Tests: XCTestCase {
         for day in 1...5 { sample += readings(day: date(2026, 10, day), count: 40, startIndex: day * 100) }
         sample.append(reading(date(2026, 10, 2, 15), 999, ssid: "카페 \"WiFi\"\n2층"))
         sample.append(SensorReading(timestamp: date(2026, 10, 3, 1), motion: .stationary))
+        let v = SensorVector3(x: 0.125, y: -0.25, z: 1)
+        sample[0].deviceMotion = DeviceMotionSnapshot(gravity: v, userAcceleration: v, rotationRate: v,
+            attitudeRadians: v, magneticFieldMicroteslas: v, magneticFieldAccuracy: 2, headingDegrees: 90)
         try await source.store.upsertReadings(sample)
         let records = [
             record("r1", start: date(2026, 10, 1, 9), ord: 0),

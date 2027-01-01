@@ -1,3 +1,4 @@
+import SQLite3
 import TaptionPlanStore
 import XCTest
 import CoreLocation
@@ -341,6 +342,118 @@ final class SensorDayStoreTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testSensorRangeReuseAndCompactMotionRoundTrip() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = try TaptionStoreV2(url: url)
+        let other = try TaptionStoreV2(url: url)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let end = start.addingTimeInterval(4000)
+        var samples: [SensorReading] = []
+        for i in 0..<2706 {
+            var sample = makeReading(start.addingTimeInterval(Double(i)), sequence: i)
+            let v = SensorVector3(x: Double(i) / 13, y: -0.25, z: 0.75)
+            sample.deviceMotion = DeviceMotionSnapshot(
+                gravity: v, userAcceleration: v, rotationRate: v, attitudeRadians: v,
+                magneticFieldMicroteslas: i & 1 == 0 ? nil : v,
+                magneticFieldAccuracy: i & 2 == 0 ? nil : -1,
+                headingDegrees: i & 4 == 0 ? nil : 270
+            )
+            samples.append(sample)
+        }
+        try await store.appendImmutableReadings(samples)
+        let begin = ProcessInfo.processInfo.systemUptime
+        let first = try await store.readingsLoadResult(from: start, through: end)
+        let middle = ProcessInfo.processInfo.systemUptime
+        let second = try await store.readingsLoadResult(from: start, through: end)
+        let finish = ProcessInfo.processInfo.systemUptime
+        XCTAssertTrue(first.isComplete && second.isComplete)
+        XCTAssertTrue(first.readings == samples && second.readings == samples)
+        print("PRF0101A03 cold_ms=\((middle - begin) * 1000) warm_ms=\((finish - middle) * 1000)")
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return XCTFail() }
+        defer { sqlite3_close(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT extra FROM readings ORDER BY ts", -1, &stmt, nil) == SQLITE_OK else { return XCTFail() }
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_ROW, let text = sqlite3_column_text(stmt, 0) else { return XCTFail() }
+        let packed = String(cString: text)
+        var row = try TaptionReadingRowCodec.row(for: samples[0], calendar: .current)
+        XCTAssertEqual(try TaptionReadingRowCodec.reading(from: row).deviceMotion, samples[0].deviceMotion)
+        let legacy = try XCTUnwrap(row.extra)
+        XCTAssertLessThan(packed.utf8.count, legacy.utf8.count)
+        var oldBytes = 0, newBytes = 0
+        var original: [TaptionReadingRowCodec.Row] = []
+        var compact: [TaptionReadingRowCodec.Row] = []
+        for (i, sample) in samples.enumerated() {
+            if i > 0, sqlite3_step(stmt) != SQLITE_ROW { return XCTFail() }
+            newBytes += Int(sqlite3_column_bytes(stmt, 0))
+            var item = try TaptionReadingRowCodec.row(for: sample, calendar: .current)
+            oldBytes += item.extra?.utf8.count ?? 0
+            original.append(item)
+            item.extra = String(cString: sqlite3_column_text(stmt, 0))
+            compact.append(item)
+        }
+        XCTAssertLessThan(newBytes, oldBytes)
+        print("PRF0101A03 motion_old=\(oldBytes) motion_new=\(newBytes)")
+        XCTAssertEqual(sqlite3_reset(stmt), SQLITE_OK)
+        for (index, rows) in [original, compact].enumerated() {
+            let t = ProcessInfo.processInfo.systemUptime
+            let decoded = try rows.map { try TaptionReadingRowCodec.reading(from: $0) }
+            print("PRF0101A03 decode_ms=\((ProcessInfo.processInfo.systemUptime - t) * 1000)")
+            if let i = samples.indices.first(where: { decoded[$0] != samples[$0] }) {
+                XCTAssertEqual(decoded[i].deviceMotion, samples[i].deviceMotion, "format=\(index)")
+                XCTFail("format=\(index) sample=\(i)")
+            }
+        }
+        row.extra = String(packed.prefix(14)) + "!" + String(packed.dropFirst(15))
+        XCTAssertThrowsError(try TaptionReadingRowCodec.reading(from: row))
+        samples[0].speedMetersPerSecond = 3
+        _ = try await other.upsertReadings([samples[0]])
+        let changed = try await store.readingsLoadResult(from: start, through: end)
+        XCTAssertEqual(changed.readings.first?.speedMetersPerSecond, 3)
+        try await store.deleteAll()
+        let cleared = try await store.readingsLoadResult(from: start, through: end)
+        XCTAssertTrue(cleared.readings.isEmpty)
+        await other.close()
+        await store.close()
+    }
+
+    func testSealedPathTimeErrorStopsAndGaps() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func sample(_ second: Int, _ meters: Double) -> SensorReading {
+            var r = SensorReading(timestamp: start.addingTimeInterval(Double(second)))
+            r.point = GeoPoint(latitude: 0, longitude: meters / 111320, altitude: 0,
+                               horizontalAccuracy: 5, verticalAccuracy: 5)
+            return r
+        }
+        func digest(_ input: [SensorReading]) -> TaptionSealedDay {
+            TaptionSealedDayBuilder.make(day: start, sealedAt: start, sourceFingerprint: nil,
+                categories: [:], steps: 0, distanceMeters: 0, readings: input, weather: nil,
+                memoCount: 0, actualCount: 0, travelCount: 0, placeCount: 0)
+        }
+        let straight = digest((0...2000).map { sample($0, Double($0) * 10) })
+        XCTAssertEqual(straight.routeMilliseconds, [0, 2_000_000])
+        XCTAssertEqual(straight.routePoints.count, 2)
+        for count in [63, 64, 65, 2706] {
+            let last = count - 1
+            let path = digest((0..<count).map { sample($0, Double(min($0, last - $0)) * 20) })
+            let turns = Set([0, last / 2, (last + 1) / 2, last]).sorted()
+            XCTAssertEqual(path.routeMilliseconds, turns.map { Int32($0 * 1000) })
+            XCTAssertEqual(path.routePoints.count, turns.count)
+        }
+        var missing = sample(10, 10)
+        missing.gpsAvailable = false
+        missing.point = nil
+        XCTAssertEqual(digest([sample(0, 0), missing, sample(20, 20)]).routeBreaks, [1])
+        let stopped = digest([sample(0, 0), sample(10, 100), sample(30, 100), sample(40, 200),
+                              sample(200, 300), sample(210, 400), sample(220, 300)])
+        XCTAssertEqual(stopped.routeMilliseconds, [0, 10000, 30000, 40000, 200000, 210000, 220000])
+        XCTAssertEqual(stopped.routeBreaks, [4])
+        let bytes = try PropertyListEncoder().encode(stopped)
+        XCTAssertEqual(try PropertyListDecoder().decode(TaptionSealedDay.self, from: bytes), stopped)
     }
 
     func testSensorArchiveReadWritePerformanceFixture() async throws {

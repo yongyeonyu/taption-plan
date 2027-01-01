@@ -67,6 +67,12 @@ final class MapHomeCounterDetailTests: XCTestCase {
         XCTAssertEqual(content.sections.count, 2)
         XCTAssertEqual(content.sections[0].rows.map(\.title), ["지하철", "걷기"])
         XCTAssertEqual(content.sections[1].rows.map(\.subtitle), ["지하철", "걷기"], "구간은 시간순, 10m 미만은 뺀다")
+        let partial = MapHomeCounterDetailBuilder.distance(
+            segments: [segment(.walking, hour: 9, meters: 700)], total: "5.9 km", language: .korean, sealedMeters: 5900)
+        XCTAssertEqual(partial.sections.count, 2)
+        XCTAssertTrue(partial.note?.contains("하루 합계") == true)
+        let summary = MapHomeCounterDetailBuilder.distance(segments: [], total: "5.9 km", language: .korean, sealedMeters: 5900)
+        XCTAssertEqual(summary.note, "하루 이동거리만 확인할 수 있어요.")
     }
 
     func testTimeCounterListsOnlyItsCategoryClipsToDayAndAddsRemainder() {

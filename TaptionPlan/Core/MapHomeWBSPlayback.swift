@@ -392,41 +392,10 @@ struct MapHomeWBSPlaybackProjection: Hashable, Sendable {
         guard elapsed >= 0 else { return nil }
         let minute = Int(elapsed / Self.frameIndexInterval)
         guard legIndicesByMinute.indices.contains(minute) else { return nil }
-        let active = legIndicesByMinute[minute].compactMap { index in
-            let leg = legs[index]
-            return date >= leg.startDate && date < leg.endDate ? leg : nil
-        }
-        let preferredForecast = active.filter {
-            $0.routePhase == .forecast
-                && $0.activity == .movement
-                && preferredForecastLegIDs.contains($0.id)
-        }
-        let sleepStays = active.filter {
-            $0.activity == .stay
-                && $0.categoryID == RouteTimelineCategory.sleep.rawValue
-        }
-        var candidates: [MapHomeWBSPlaybackLeg]
-        if let sleepStay = sleepStays.max(by: { $0.startDate < $1.startDate }) {
-            candidates = [sleepStay]
-        } else if preferredForecast.isEmpty {
-            candidates = active.filter { $0.activity == .stay || $0.routePhase != .forecast }
-            // 표시 중인 예상 경로가 없어도 그 시각에 움직이는 예상 구간밖에 없다면
-            // 화랑이를 숨기지 않는다. 확정된 장소가 아직 없는 미확정 경로에서 캐릭터가
-            // 통째로 사라지던 문제를 막는다. 확정 체류가 하나라도 있으면 위 후보가
-            // 비지 않으므로 숨은 경로를 걷는 동작은 그대로 유지된다.
-            if candidates.isEmpty {
-                candidates = active
-            }
-        } else {
-            candidates = preferredForecast
-        }
-        guard let leg = candidates.max(by: { lhs, rhs in
-            if lhs.startDate != rhs.startDate { return lhs.startDate < rhs.startDate }
-            let left = Self.priority(lhs)
-            let right = Self.priority(rhs)
-            if left != right { return left < right }
-            return lhs.id < rhs.id
-        }) else { return nil }
+        guard let leg = Self.selectedLeg(
+            at: date, legs: legs, indices: legIndicesByMinute[minute],
+            preferredForecastLegIDs: preferredForecastLegIDs
+        ) else { return nil }
         let duration = max(0.001, leg.endDate.timeIntervalSince(leg.startDate))
         let progress = min(1, max(0, date.timeIntervalSince(leg.startDate) / duration))
         let center = leg.coordinates.first ?? Self.zeroPoint
@@ -605,6 +574,46 @@ struct MapHomeWBSPlaybackProjection: Hashable, Sendable {
         return nil
     }
 
+
+    // 숨은 예상 이동은 다른 후보가 없을 때만 화랑이를 이어 준다.
+    private enum FrameGroup: Int {
+        case hiddenForecast, normal, visibleForecast, sleep
+    }
+
+    static func selectedLeg(
+        at date: Date, legs: [MapHomeWBSPlaybackLeg], indices: [Int],
+        preferredForecastLegIDs: Set<String>
+    ) -> MapHomeWBSPlaybackLeg? {
+        var best: Int?
+        var bestGroup = FrameGroup.hiddenForecast
+        for index in indices {
+            let leg = legs[index]
+            guard date >= leg.startDate, date < leg.endDate else { continue }
+            if indices.count == 1 { return leg }
+            let group: FrameGroup
+            if leg.activity == .stay && leg.categoryID == RouteTimelineCategory.sleep.rawValue {
+                group = .sleep
+            } else if leg.activity == .movement && leg.routePhase == .forecast {
+                group = preferredForecastLegIDs.contains(leg.id) ? .visibleForecast : .hiddenForecast
+            } else {
+                group = .normal
+            }
+            if group.rawValue < bestGroup.rawValue { continue }
+            if group == bestGroup, let best {
+                let current = legs[best]
+                if leg.startDate < current.startDate { continue }
+                if leg.startDate == current.startDate {
+                    // 같은 시각의 수면은 기존 max처럼 먼저 나온 항목을 유지한다.
+                    if group == .sleep { continue }
+                    let a = priority(leg), b = priority(current)
+                    if a < b || (a == b && leg.id <= current.id) { continue }
+                }
+            }
+            best = index
+            bestGroup = group
+        }
+        return best.map { legs[$0] }
+    }
 
     private static func priority(_ leg: MapHomeWBSPlaybackLeg) -> Int {
         if leg.routePhase == .actual { return 3 }

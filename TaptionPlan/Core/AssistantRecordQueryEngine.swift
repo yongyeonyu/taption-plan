@@ -534,7 +534,7 @@ enum AssistantRecordQueryEngine {
         let value: (TaptionSealedDay) -> Double
         switch metric {
         case .steps: unit = "steps"; value = { Double($0.stepCount) }
-        case .distance: unit = "meters"; value = { $0.distanceMeters }
+        case .distance: unit = "meters"; value = { $0.calendarDistanceMeters }
         case .driveDistance: unit = "meters"; value = { $0.metrics[MapHomeCalendarTimeKind.carDistance.rawValue] ?? 0 }
         case .sleepMinutes: unit = "minutes"; value = { Double($0.categorySeconds["sleep"] ?? 0) / 60 }
         case .minutes, .amount, .count:

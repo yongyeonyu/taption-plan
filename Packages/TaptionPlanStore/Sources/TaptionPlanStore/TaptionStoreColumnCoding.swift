@@ -414,6 +414,8 @@ private enum TaptionObjectPrimitive {
     static func double(_ any: Any?) -> Double? {
         guard let any else { return nil }
         switch any {
+        // 기존 JSON의 긴 소수는 NSDecimalNumber로 읽히며 doubleValue가 마지막 비트를 바꿀 수 있다.
+        case let value as NSDecimalNumber: return Double(value.stringValue)
         case let value as Double: return value
         case let value as Int: return Double(value)
         case let value as Int64: return Double(value)
@@ -760,16 +762,26 @@ extension TaptionReadingRowCodec {
     /// 저장된 행 → `SensorReading`. 사전을 만들지 않고 행의 열 값에서 바로 모델을 채운다.
     public static func reading(from row: Row) throws -> SensorReading {
         var extra: [String: Any] = [:]
-        if let text = row.extra {
+        var motion: DeviceMotionSnapshot?
+        var remainder = row.extra
+        if let text = remainder, text.hasPrefix("DM1:") {
+            let parts = text.dropFirst(4).split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2 else { throw TaptionStoreV2Error.corruptRow("motion fields") }
+            motion = try MotionFields.decode(parts[0])
+            remainder = parts[1].isEmpty ? nil : String(parts[1])
+        }
+        if let text = remainder {
             guard let parsed = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else {
                 throw TaptionStoreV2Error.corruptRow("extra is not an object")
             }
             extra = parsed
         }
         do {
-            return try SensorReading(
+            var reading = try SensorReading(
                 from: TaptionRowDecoder(row: row, extra: extra, scope: .root, codingPath: [])
             )
+            if let motion { reading.deviceMotion = motion }
+            return reading
         } catch {
             throw TaptionStoreV2Error.corruptRow("reading \(row.id): \(error)")
         }

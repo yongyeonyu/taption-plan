@@ -35,8 +35,9 @@ struct MiniChatLookup: Sendable {
                         review: ["삭제", "지워"].contains(String(match.3)) ? .delete : .edit)
         }
         for suffix in ["메모보여줘", "메모알려줘", "메모찾아줘", "메모조회해줘"] where s.contains("원") && s.hasSuffix(suffix) {
-            guard let dates = ExpenseDateQuestion.parse(String(s.dropLast(suffix.count)) + "알려줘") else { return nil }
-            return Self(query: .init(kind: .memos, relative: dates.relative), memoDates: dates)
+            guard let dates = ExpenseDateQuestion.parse(String(s.dropLast(suffix.count)) + "알려줘",
+                                                       now: now, calendar: calendar) else { return nil }
+            return Self(query: .init(kind: .memos, from: dates.from, to: dates.to, relative: dates.relative), memoDates: dates)
         }
         if let m = s.wholeMatch(of: #/^최근([1-9][0-9]?)일([가-힣]{1,8})기준으로(월말|다음달|내일|일주일|다음주|한달)(예상액알려줘|예상지출은|얼마나쓸까)$/#),
            let days = Int(m.1), days <= 90,

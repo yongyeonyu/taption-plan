@@ -113,7 +113,8 @@ enum MapHomeCounterDetailBuilder {
     static func distance(
         segments: [TravelSegment],
         total: String,
-        language: MapHomeLanguage
+        language: MapHomeLanguage,
+        sealedMeters: Double? = nil
     ) -> MapHomeCounterDetailContent {
         let entries = MapHomeDayTravelSummary.entries(from: segments)
         let totalMeters = entries.reduce(0) { $0 + $1.meters }
@@ -142,12 +143,20 @@ enum MapHomeCounterDetailBuilder {
         var sections: [MapHomeCounterDetailContent.Section] = []
         if !modes.isEmpty { sections.append(.init(id: 0, title: language.text("수단별", "By mode"), rows: modes)) }
         if !legs.isEmpty { sections.append(.init(id: 1, title: language.text("이동 구간", "Trips"), rows: legs)) }
+        let note: String?
+        if let sealedMeters, sealedMeters > 0, abs(sealedMeters - totalMeters) >= 1 {
+            note = sections.isEmpty
+                ? language.text("하루 이동거리만 확인할 수 있어요.", "Only the daily distance is available.")
+                : language.text("하루 합계와 확인 가능한 구간의 거리가 달라요.", "The daily total differs from the available trips.")
+        } else {
+            note = sections.isEmpty ? language.text("이 날 이동 기록이 없습니다.", "No trips for this day.") : nil
+        }
         return MapHomeCounterDetailContent(
             systemImage: MapHomeCounterKind.distance.systemImage,
             title: MapHomeCounterKind.distance.badgeTitle(language),
             value: total,
             sections: sections,
-            note: sections.isEmpty ? language.text("이 날 이동 기록이 없습니다.", "No trips for this day.") : nil,
+            note: note,
             caption: legs.isEmpty ? nil : language.text("이동 \(legs.count)회", "\(legs.count) trips")
         )
     }

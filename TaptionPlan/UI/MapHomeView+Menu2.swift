@@ -374,7 +374,7 @@ extension MapHomeView {
             isDayLoaded: routeReadingsLoadState.isLoaded(for: model.selectedDate),
             live: { liveFocusCoordinate },
             lastRecorded: {
-                MapHomePlaybackLocation.lastRecordedCoordinate(in: historicalPlaybackReadings, notAfter: displayedLocationDate)
+                mapRenderCache.lastCoordinate(historicalPlaybackReadings, through: displayedLocationDate)
             }
         )
     }
@@ -422,7 +422,7 @@ extension MapHomeView {
         return homeLatestReading?.speedMetersPerSecond
     }
 
-    /// 화랑이 동작. 한 화면을 그리는 동안 여러 번 불리고, 마지막 분기는 하루 기록 전체를 이어 붙여 복사한다. 입력이 같으면(초 단위)
+    /// 화랑이 동작. 한 화면을 그리는 동안 여러 번 불리고, 마지막 분기는 시간 인덱스에서 이동 근거만 읽는다. 입력이 같으면(초 단위)
     /// 이전 값을 쓴다(재생 중 3천 번 넘게 불렸다, ARC1030A01).
     var displayedStickmanAction: MapHomeStickmanAction {
         let probe = MapHomePlaybackProbe.begin("stickmanAction"); defer { MapHomePlaybackProbe.end(probe) }

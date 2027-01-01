@@ -987,6 +987,50 @@ extension AssistantRecordQueryEngineTests {
                                          custom: custom, now: now, calendar: calendar), text)
     }
 
+    func testYearEndIntervalUsesLocalMidnightAndPreservesFollowUp() async throws {
+        let january = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let anchor = try XCTUnwrap(calendar.date(byAdding: .day, value: 4, to: january))
+        let data = AssistantRecordQueryEngine.Sources(actuals: [
+            activity("sleep", at(12, 31, 23), january.addingTimeInterval(7200)),
+            activity("sleep", january.addingTimeInterval(86400), january.addingTimeInterval(90000))
+        ])
+        for range in ["12월 31일부터 1월 1일까지", "2026년 12월 31일부터 01월 1일까지",
+                      "12월 31일부터 2027년 1월 1일까지", "2026년 12월 31일부터 2027년 1월 1일까지"] {
+            let q = try XCTUnwrap(MiniChatLookup.parse(range + " 몇 시간 잤어?", now: anchor, calendar: calendar), range)
+            XCTAssertEqual(q.query.from, "2026-12-31")
+            XCTAssertEqual(q.query.to, "2027-01-01")
+            let answer = await q.search(data, now: anchor, calendar: calendar).0
+            XCTAssertEqual(answer.value, 180)
+            XCTAssertEqual(answer.items.map(\.date), ["2027-01-01", "2026-12-31"])
+            let next = try XCTUnwrap(MiniChatLookup.parse("그럼 1월 1일은?", previous: q.query, previousActivity: q.activity,
+                                                         now: anchor, calendar: calendar))
+            let nextResult = await next.search(data, now: anchor, calendar: calendar).0
+            XCTAssertEqual(nextResult.value, 120)
+        }
+        let onLastDay = try XCTUnwrap(MiniChatLookup.parse("12월 31일부터 1월 1일까지 몇 시간 잤어?",
+                                                         now: at(12, 31, 23), calendar: calendar))
+        XCTAssertEqual(onLastDay.query.from, "2026-12-31")
+        XCTAssertEqual(onLastDay.query.to, "2027-01-01")
+        for range in ["12월 32일부터 1월 1일까지", "12월 31일부터 30일까지", "2026년 12월 31일부터 2026년 1월 1일까지"] {
+            XCTAssertNil(MiniChatLookup.parse(range + " 몇 시간 잤어?", now: anchor, calendar: calendar), range)
+        }
+    }
+
+    func testYearEndPaymentMemoUsesSameCalendarAsQuestion() async throws {
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 3)))
+        var data = AssistantRecordQueryEngine.Sources()
+        for day in [30, 31] {
+            data.ledger.append(LedgerEntry(occurredAt: at(12, day), amount: 3000, title: "가상 지출"))
+            data.memos.append(ActionMemo(occurredAt: at(12, day), kind: .idea, text: "가상 메모"))
+        }
+        let q = try XCTUnwrap(MiniChatLookup.parse("12월 31일부터 1월 1일까지 삼천 원 쓴 날 메모 보여줘",
+                                                  now: anchor, calendar: calendar))
+        XCTAssertEqual(q.query.from, "2026-12-31")
+        XCTAssertEqual(q.query.to, "2027-01-01")
+        let result = await q.search(data, now: anchor, calendar: calendar).0
+        XCTAssertEqual(result.items.map(\.date), ["2026-12-31"])
+    }
+
     func testLiveSleepAndExplicitDateFollowUpsDoNotCopyAnswers() async throws {
         let data = AssistantRecordQueryEngine.Sources(actuals: [
             activity("sleep", at(11, 22, 1), at(11, 22, 4)),
@@ -1220,6 +1264,36 @@ extension AssistantRecordQueryEngineTests {
 }
 
 extension AssistantRecordQueryEngineTests {
+    func testDayDistanceAndTravelFollowUpMatchSealedCalendar() async throws {
+        var digest = sealed(11, 22, steps: 0, movement: 73)
+        let key = MapHomeCalendarTimeKind.distance.rawValue
+        digest.distanceMeters = 9_000
+        digest.metrics[key] = 4_500
+        let query = try lookup("어제 이동거리 얼마야?")
+        let duration = try lookup("그럼 시간은?", after: query)
+        let leg = TravelSegment(mode: .car, span: TimeSpan(start: at(11, 22, 10), end: at(11, 22, 11)),
+                                distanceMeters: 800, confidence: .high, evidence: [])
+        for meters in [4_500.0, 9_000.0] {
+            let data = AssistantRecordQueryEngine.Sources(sealedDays: [digest], travel: [leg])
+            let totals = MapHomeCalendarTimeTotalsPolicy.totals(
+                actuals: [], travel: [leg], stays: [], placeKinds: [:], month: now, asOf: now,
+                calendar: calendar, sealed: [digest.dayStart: digest])
+            XCTAssertEqual(totals[digest.dayStart]?[key], meters)
+            let answer = await query.search(data, now: now, calendar: calendar).0
+            XCTAssertEqual(answer.value, meters)
+            let metric = AssistantRecordQueryEngine.run(.init(kind: .activity, metric: .distance, aggregation: .sum),
+                                                        sources: data, now: now, calendar: calendar)
+            XCTAssertEqual(metric.value, meters)
+            let time = await duration.search(data, now: now, calendar: calendar).0
+            XCTAssertEqual(time.value, 73)
+            XCTAssertNil(time.items.first?.time)
+            let text = duration.answer(time, yesterday: nil, language: .korean, now: now, calendar: calendar)
+            XCTAssertTrue(text.contains("이동시간"))
+            XCTAssertTrue(text.contains("하루 합계 기준"))
+            digest.metrics[key] = nil
+        }
+    }
+
     func testSpokenRecordSearchUsesActualIntervalsAndIndependentMetrics() async throws {
         let span = TimeSpan(start: at(11, 22, 23, 30), end: at(11, 23, 0, 30))
         let data = AssistantRecordQueryEngine.Sources(actuals: [

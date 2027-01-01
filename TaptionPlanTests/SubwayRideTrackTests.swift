@@ -55,7 +55,7 @@ final class SubwayRideTrackTests: XCTestCase {
                 while date < ride.span.end {
                     let frame = projection.frame(at: date)
                     if let location = MapHomePlaybackLocation.resolveOrGap(at: date, frame: frame,
-                        normalizedReadings: readings, travel: travel, lookup: lookup) {
+                        normalizedReadings: readings, lookup: lookup) {
                         offsets.append(offTrack(location.coordinate, track))
                     }
                     date = date.addingTimeInterval(15)
@@ -169,7 +169,7 @@ final class SubwayRideTrackTests: XCTestCase {
         var checked = 0
         while date < value.ride.span.end {
             let location = try XCTUnwrap(MapHomePlaybackLocation.resolveOrGap(at: date, frame: projection.frame(at: date),
-                normalizedReadings: value.readings, travel: value.travel, lookup: lookup))
+                normalizedReadings: value.readings, lookup: lookup))
             XCTAssertLessThan(offTrack(location.coordinate, value.track), 5, "\(date)")
             checked += 1
             date = date.addingTimeInterval(20)
@@ -178,7 +178,7 @@ final class SubwayRideTrackTests: XCTestCase {
         // 내린 뒤 걷기는 GPS 그대로다.
         let after = value.ride.span.end.addingTimeInterval(150)
         let walk = try XCTUnwrap(MapHomePlaybackLocation.resolveOrGap(at: after, frame: projection.frame(at: after),
-            normalizedReadings: value.readings, travel: value.travel, lookup: lookup))
+            normalizedReadings: value.readings, lookup: lookup))
         XCTAssertGreaterThan(offTrack(walk.coordinate, value.track), 100)
     }
 
