@@ -92,6 +92,19 @@ Watch 앱은 백그라운드 수집과 시계 페이스 중심이고 상세 설�
 - `RestoreStaging/restore-journal.sqlite`에는 target snapshot digest·세션·필요 저장소·삭제 generation을 기록합니다. 원본 삽입과 `restore_receipts`/`raw_restore_receipts`는 같은 SQLite 트랜잭션입니다. bootstrap은 snapshot 공개 전에 pending 복원을 확정하거나 동일한 신규 원본만 rollback하며, 필요한 저장소가 없으면 journal을 지우지 않습니다. 원본 DB·App Group 경로·facade는 바꾸지 않습니다.
 - 과거 snapshot에 연결된 V1–V3 월은 수동 백업에서 보호된 migration journal을 사용해 V4 불변 세대로 변환하며 원본을 유지합니다. raw-only legacy 월, V1–V3 단일 GCM의 strict streaming, 실제 peak memory는 아직 별도 미완료 기준입니다. CloudKit은 Debug Development만 자동 활성화되며, CAS의 본문 재병합·pending 참조·보존 정책은 실제 두 기기 검증과 구분합니다.
 
+## 445와 446 실기기 비교
+
+TFB0101A03 · 같은 11 Pro의 같은 날짜 쌍과 지도 중심·확대율을 사용한다. 무선 화면 관측값에는 전송 지연이 포함된다. 기기 내부 시간과 별도 열에 적는다.
+
+| 항목 | 측정과 판정 |
+| --- | --- |
+| 날짜 왕복 | 같은 날짜를 양방향으로 각각 3회 이상 전환한다. 탭부터 선택·집계·우측 배지가 새 날짜와 일치하는 첫 프레임까지 각각 기록한다. 이전 활동 시간이 잠깐 보이는지도 확인한다. |
+| 지도 재방문 | 첫 진입 후 다른 날짜로 이동했다 돌아온다. 경로·주석과 도로·지명 표시를 분리하고 같은 방향의 중앙값과 횟수를 비교한다. 자연 종료 뒤 첫 실행과 재방문을 섞지 않는다. |
+| 대기 CPU | 같은 날씨 효과·줌·전면 상태에서 재생과 입력을 멈춘다. 공용 Mac 계측 시간에 Activity Monitor로 각 20초간 Plan 프로세스의 평균 CPU를 비교한다. 연결 중단·프로세스 누락은 결측으로 남긴다. 그리기 주기만으로 CPU 감소율을 추정하지 않는다. |
+| 기록 보존 | 갱신 직전과 검증 직후 WBSArchive 3으로 두 DB와 존재하는 WAL을 각 두 벌 확보한다. 원본 전후 해시와 사본을 대조하고 별도 작업 사본에서 SQLite 무결성, 거래 5건의 중복 여부와 메모 전체 필드를 비교한다. 자동 활동 변동은 분리한다. |
+
+사전 불일치 시 설치를 멈추고 사후 불일치 시 복원·재삽입 없이 사본을 보존한다. 공개 기록에는 집계와 판정만 남긴다. [실기기 확인 목록](test.md#실기기-확인-목록)에 미측정 항목을 유지한다.
+
 ## 비용이 큰 경로를 찾을 때
 
 전체 snapshot의 변경 여부는 연결의 변경 토큰으로 먼저 확인합니다. 다른 연결은 `PRAGMA data_version`, 같은 연결은 `sqlite3_total_changes64`로 감지하며 연결 간 토큰을 비교하지 않습니다. 토큰은 SELECT 전에 읽습니다. `repository_local_load`는 SQL 읽기·작은 영역 검증·모델 생성 시간과 `actual_rows_read`를 기록합니다. `repository_local_save`는 읽기·모델 변환·SQL 쓰기·작은 영역 검증 시간, `compared_actual_records`·`written_actual_records`를 기록합니다. 대량 가져오기의 `write_ms`는 바인딩용 evidence 변환과 인덱스 구성도 포함합니다. 개별 시간 필드를 실제 디스크 I/O나 UI 지연과 동일시하지 않습니다.
