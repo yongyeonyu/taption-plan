@@ -38,12 +38,40 @@ enum MapHomeRouteReadingsPolicy {
         calendar.startOfDay(for: date)
     }
 
+    // 이미 정렬된 과거 하루는 실시간 표본이 다른 날이면 원래 배열을 공유한다.
+    static func normalized(_ readings: [SensorReading], in span: TimeSpan) -> Bool {
+        var seen = Set<UUID>()
+        seen.reserveCapacity(readings.count)
+        for i in readings.indices {
+            let time = readings[i].timestamp
+            guard RouteTimelineTimestamp.isValid(time), span.contains(time),
+                  seen.insert(readings[i].id).inserted else { return false }
+            if i > 0 {
+                let prior = readings[i - 1].timestamp
+                if prior > time || (prior == time && readings[i - 1].id.uuidString >= readings[i].id.uuidString) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
     static func merging(
         existing: [SensorReading],
         loaded: [SensorReading],
         in span: TimeSpan,
         replacingPhotoLocations: Bool = false
     ) -> [SensorReading] {
+        if !replacingPhotoLocations, !existing.isEmpty,
+           !loaded.contains(where: { span.contains($0.timestamp) }),
+           normalized(existing, in: span) { return existing }
+        if existing.isEmpty, normalized(loaded, in: span) { return loaded }
+        return mergeAndSort(existing: existing, loaded: loaded, in: span,
+                            replacingPhotoLocations: replacingPhotoLocations)
+    }
+
+    static func mergeAndSort(existing: [SensorReading], loaded: [SensorReading],
+                             in span: TimeSpan, replacingPhotoLocations: Bool) -> [SensorReading] {
         // 같은 id는 나중 것(loaded)이 이긴다. 사전의 값 순서는 뒤섞여 정렬이 처음부터 다시 했는데,
         // 들어온 순서(이미 시간순인 두 묶음)를 지키면 정렬이 거의 한 번 훑기로 끝난다. id가 겹치지 않아
         // (시각, id) 순서는 하나뿐이라 결과는 같다(PRF1213A06).

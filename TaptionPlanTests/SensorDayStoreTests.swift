@@ -421,6 +421,48 @@ final class SensorDayStoreTests: XCTestCase {
         await store.close()
     }
 
+    func testCompactSealedRoutePreservesTimesBreaksAndCoordinates() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(TaptionStoreV2.fileName)
+        let store = try TaptionStoreV2(url: url)
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
+        var digest = TaptionSealedDayBuilder.make(day: day, sealedAt: day, sourceFingerprint: nil,
+            categories: [:], steps: 0, distanceMeters: 0, readings: [], weather: nil,
+            memoCount: 0, actualCount: 0, travelCount: 0, placeCount: 0)
+        var coordinates: [Int32] = []
+        var times: [Int32] = []
+        for index in 0..<2706 {
+            coordinates.append(Int32((index * 7919) % 16001 - 8000))
+            coordinates.append(Int32((index * 2371) % 12001 - 6000))
+            times.append(Int32(index * 1103 + (index % 31)))
+        }
+        coordinates[0] = .min
+        coordinates[1] = .max
+        times[0] = .min
+        times[1] = .max
+        for count in [31, 32, 2706] {
+            digest.polyline = Array(coordinates.prefix(count * 2))
+            digest.routeMilliseconds = Array(times.prefix(count))
+            digest.routeBreaks = count == 2706 ? Array(stride(from: 1, to: count, by: 2)) : [1, 2, count - 1]
+            digest.readingCount = count
+            try await store.upsertSealedDays([digest])
+            let restored = try await store.sealedDay(for: day)
+            XCTAssertEqual(restored, digest)
+        }
+        let legacy = try TaptionPlanCanonicalStorage.envelope(for: TaptionPlanCanonicalStorage.encode(digest))
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return XCTFail() }
+        defer { sqlite3_close(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT length(payload) FROM sealed_days", -1, &stmt, nil) == SQLITE_OK else { return XCTFail() }
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return XCTFail() }
+        let stored = Int(sqlite3_column_int(stmt, 0))
+        print("PRF0101A04 bytes", legacy.count, stored)
+        XCTAssertLessThan(stored, legacy.count)
+    }
+
     func testSealedPathTimeErrorStopsAndGaps() throws {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         func sample(_ second: Int, _ meters: Double) -> SensorReading {

@@ -451,6 +451,24 @@ struct MapHomeCatSpeechBubble: View {
 
     @Environment(\.colorScheme) private var scheme
 
+    private var pawColor: Color {
+        scheme == .dark ? Color(red: 1, green: 0.72, blue: 0.67)
+                        : Color(red: 0.78, green: 0.36, blue: 0.34)
+    }
+
+    // 이모지는 글자색을 따르지 않으므로 어두운 종이에서만 같은 크기의 기호로 표시한다.
+    private func phrase(_ value: String) -> Text {
+        guard scheme == .dark, value.unicodeScalars.contains("🐾") else { return Text(verbatim: value) }
+        let paw = Text(Image(systemName: "pawprint.fill")).foregroundStyle(pawColor)
+        var result = Text(verbatim: "")
+        var start = value.startIndex
+        for index in value.indices where value[index].unicodeScalars.first == "🐾" {
+            result = Text("\(result)\(value[start..<index])\(paw)")
+            start = value.index(after: index)
+        }
+        return Text("\(result)\(value[start...])")
+    }
+
     private var paper: Color {
         scheme == .dark ? Color(red: 0.22, green: 0.16, blue: 0.14)
                         : Color(red: 1, green: 0.98, blue: 0.95)
@@ -468,12 +486,10 @@ struct MapHomeCatSpeechBubble: View {
                 if collapsed {
                     Image(systemName: "pawprint.fill")
                         .font(.system(size: 12))
-                        .foregroundStyle(scheme == .dark
-                            ? Color(red: 1, green: 0.72, blue: 0.67)
-                            : Color(red: 0.78, green: 0.36, blue: 0.34))
+                        .foregroundStyle(pawColor)
                         .frame(width: 9, height: 14)
                 } else {
-                    Text(shown.text)
+                    phrase(shown.text)
                         .font(.tp(11, .semibold))
                         .foregroundStyle(scheme == .dark ? Color(red: 1, green: 0.95, blue: 0.89)
                                                         : Color(red: 0.29, green: 0.18, blue: 0.13))

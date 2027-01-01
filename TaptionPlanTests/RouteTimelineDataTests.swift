@@ -157,6 +157,38 @@ final class RouteTimelineDataTests: XCTestCase {
         )
     }
 
+    func testPastDayReusesOrderedStorageAndDeduplicatesChangedTimes() {
+        let span = TimeSpan(start: date(0), end: date(1440))
+        let rows = (0..<2706).map { index -> SensorReading in
+            var value = reading(0, latitude: 0)
+            value.timestamp = span.start.addingTimeInterval(Double(index))
+            return value
+        }
+        let live = [reading(1500, latitude: 0)]
+        var before = [Double]()
+        var after = [Double]()
+        for _ in 0..<5 {
+            let start = ProcessInfo.processInfo.systemUptime
+            let reference = MapHomeRouteReadingsPolicy.mergeAndSort(existing: rows, loaded: live, in: span,
+                                                                    replacingPhotoLocations: false)
+            let middle = ProcessInfo.processInfo.systemUptime
+            let result = MapHomeRouteReadingsPolicy.merging(existing: rows, loaded: live, in: span)
+            let end = ProcessInfo.processInfo.systemUptime
+            before.append((middle - start) * 1000)
+            after.append((end - middle) * 1000)
+            XCTAssertEqual(result, reference)
+            rows.withUnsafeBufferPointer { original in
+                result.withUnsafeBufferPointer { XCTAssertEqual(original.baseAddress, $0.baseAddress) }
+            }
+        }
+        print("PRF0101A04 merge-ms", before.sorted()[2], after.sorted()[2])
+        var later = rows[0]
+        later.timestamp = rows[2].timestamp
+        let duplicates = [rows[0], rows[1], later]
+        XCTAssertEqual(MapHomeRouteReadingsPolicy.merging(existing: [], loaded: duplicates, in: span), [rows[1], later])
+        XCTAssertEqual(MapHomeRouteReadingsPolicy.merging(existing: duplicates, loaded: live, in: span), [rows[1], later])
+    }
+
     func testPlaybackAndScrubbingStayAtOfficeAfterEarlierHomeMovement() throws {
         let readings = [reading(30, latitude: 37), reading(31, latitude: 37.0001),
             reading(600, latitude: 37.1), reading(601, latitude: 37.1)]

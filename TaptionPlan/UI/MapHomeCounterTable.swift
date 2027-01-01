@@ -205,18 +205,33 @@ enum MapHomeCounterTimelinePolicy {
 /// 버킷이 같아도 다시 센다.
 @MainActor
 final class MapHomeCounterValueCache {
+    struct Source: Equatable {
+        let day: Date
+        var updatedAt: Date?
+        var fingerprint: String?
+        var complete = false
+        var preview = false
+        var sealedAt: Date?
+    }
+
+    private var source: Source?
+    private var hasCutoff = false
     private var bucket: Int?
     private var revision: UInt64?
     private var cached: [String: TimeInterval] = [:]
 
     func categorySeconds(
+        source: Source,
         cutoff: Date?,
         now: Date,
         revision: UInt64,
         compute: (Date?) -> [String: TimeInterval]
     ) -> [String: TimeInterval] {
         let key = Int((cutoff ?? now).timeIntervalSince1970 / MapHomeCounterTimelinePolicy.bucketSeconds)
-        if key == bucket, revision == self.revision { return cached }
+        if source == self.source, hasCutoff == (cutoff != nil),
+           key == bucket, revision == self.revision { return cached }
+        self.source = source
+        hasCutoff = cutoff != nil
         let value = compute(cutoff)
         bucket = key
         self.revision = revision
@@ -244,6 +259,7 @@ final class MapHomeCounterBadgeThrottle {
         var handleMinute: Int? = nil
         /// 가계부가 바뀌면 지출 카운터를 다시 센다(SPD1111A01).
         var ledgerRevision = 0
+        var source: MapHomeCounterValueCache.Source? = nil
     }
 
     private var lastKey: Key?

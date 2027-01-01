@@ -11,6 +11,21 @@ import TaptionPlanCore
 final class MapHomeCounterTimelinePolicyTests: XCTestCase {
     private let dayStart = Date(timeIntervalSince1970: 1_700_000_000)
 
+    func testSameMinuteSwitchAndPreviewReplacement() {
+        let cache = MapHomeCounterValueCache()
+        func read(_ day: Date, _ complete: Bool, _ seconds: Double, cutoff: Date? = nil) -> Double? {
+            cache.categorySeconds(source: .init(day: day, complete: complete),
+                                  cutoff: cutoff, now: dayStart, revision: 7) { _ in ["work": seconds] }["work"]
+        }
+        let earlier = dayStart.addingTimeInterval(-86400)
+        XCTAssertEqual(read(earlier, true, 1800), 1800)
+        XCTAssertEqual(read(dayStart, true, 120), 120)
+        XCTAssertEqual(read(earlier, false, 0), 0)
+        XCTAssertEqual(read(earlier, true, 1800), 1800)
+        XCTAssertEqual(read(dayStart, true, 120), 120)
+        XCTAssertEqual(read(dayStart, true, 60, cutoff: dayStart), 60)
+    }
+
     func testCutoffFollowsGivenMinute() {
         XCTAssertNil(MapHomeCounterTimelinePolicy.cutoff(dayStart: dayStart, minute: nil))
         XCTAssertNil(MapHomeCounterTimelinePolicy.cutoff(dayStart: dayStart, minute: .nan))
@@ -101,7 +116,7 @@ final class MapHomeCounterTimelinePolicyTests: XCTestCase {
         let minuteStart = Date(timeIntervalSince1970: (1_700_000_000.0 / 60).rounded(.down) * 60)
         var computed = 0
         func read(_ now: Date) -> [String: TimeInterval] {
-            cache.categorySeconds(cutoff: nil, now: now, revision: 7) { _ in
+            cache.categorySeconds(source: .init(day: dayStart), cutoff: nil, now: now, revision: 7) { _ in
                 computed += 1
                 return ["work": 60]
             }
@@ -119,7 +134,7 @@ final class MapHomeCounterTimelinePolicyTests: XCTestCase {
         var computed = 0
         func read(_ revision: UInt64) -> [String: TimeInterval] {
             cache.categorySeconds(
-                cutoff: nil,
+                source: .init(day: dayStart), cutoff: nil,
                 now: dayStart.addingTimeInterval(10),
                 revision: revision
             ) { _ in
@@ -141,7 +156,7 @@ final class MapHomeCounterTimelinePolicyTests: XCTestCase {
         let cutoff = Date(timeIntervalSince1970: (1_700_000_000.0 / 60).rounded(.down) * 60 + 3_600)
         var computed = 0
         func read(_ playback: Date?, _ now: Date) -> [String: TimeInterval] {
-            cache.categorySeconds(cutoff: playback, now: now, revision: 1) { date in
+            cache.categorySeconds(source: .init(day: dayStart), cutoff: playback, now: now, revision: 1) { date in
                 computed += 1
                 // 재생 시각을 그대로 받았는지 확인하려고 값에 표시를 남긴다.
                 return ["work": date == cutoff ? 60 : -1]

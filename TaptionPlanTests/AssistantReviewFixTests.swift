@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import TaptionLedgerCore
 import TaptionPlanCore
@@ -756,6 +757,52 @@ final class AssistantReviewFixTests: XCTestCase {
         XCTAssertFalse(state.isCollapsed)
         state.publish(frame: nil)
         XCTAssertFalse(state.toggleIfTapped(viewportPoint: CGPoint(x: 150, y: 261)), "no bubble on screen")
+    }
+
+    func testMapBubbleRendersLongTextAndPawInBothSchemes() throws {
+        let board = AssistantBubbleBoard.current
+        let state = MapHomeCatBubbleState.shared
+        let saved = (board.searchPhrase, state.isCollapsed)
+        defer { board.searchPhrase = saved.0; state.isCollapsed = saved.1 }
+        let message = "새해 첫날이야! 오늘도 함께 걸으며 반짝이는 추억을 차곡차곡 모아 보자. 작은 발걸음도 모두 소중해요 🐾"
+        board.searchPhrase = message
+        for scheme in [ColorScheme.light, .dark] {
+            for collapsed in [false, true] {
+                state.isCollapsed = collapsed
+                let bubble = MapHomeCatSpeechBubble(text: "산책", side: collapsed ? .right : .left)
+                    .environment(\.colorScheme, scheme)
+                let renderer = ImageRenderer(content: bubble.padding(10)
+                    .background(scheme == .dark ? Color.black : Color.gray))
+                renderer.scale = 3
+                let image = try XCTUnwrap(renderer.uiImage)
+                XCTAssertLessThan(image.size.width, 250)
+                if collapsed {
+                    XCTAssertLessThan(image.size.width, 60)
+                } else {
+                    XCTAssertGreaterThan(image.size.height, 65)
+                }
+                if scheme == .dark {
+                    // 어두운 바탕과 크림색 본문을 제외한 밝은 분홍 기호가 실제로 그려져야 한다.
+                    let pixels = try XCTUnwrap(image.cgImage)
+                    let w = pixels.width, h = pixels.height
+                    let context = try XCTUnwrap(CGContext(data: nil, width: w, height: h,
+                        bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+                    context.draw(pixels, in: CGRect(x: 0, y: 0, width: w, height: h))
+                    let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+                    var pink = 0
+                    for i in stride(from: 0, to: w * h * 4, by: 4) {
+                        if bytes[i] > 210, bytes[i+1] > 135, bytes[i+1] < 211,
+                           bytes[i+2] > 115, Int(bytes[i]) - Int(bytes[i+1]) > 40 { pink += 1 }
+                    }
+                    XCTAssertGreaterThan(pink, 20)
+                }
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "bubble-\(scheme)-\(collapsed)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
     }
 
     // MARK: - 주소 거르기 (16)

@@ -222,27 +222,6 @@ extension MapHomeView {
         in span: TimeSpan,
         replacingPhotoLocations: Bool
     ) -> [SensorReading] {
-        if existing.isEmpty {
-            if loaded.isEmpty { return [] }
-            var isAlreadyNormalized = true
-            var previous: SensorReading?
-            for reading in loaded {
-                guard RouteTimelineTimestamp.isValid(reading.timestamp),
-                      span.contains(reading.timestamp) else {
-                    isAlreadyNormalized = false
-                    break
-                }
-                if let previous,
-                   previous.timestamp > reading.timestamp
-                    || (previous.timestamp == reading.timestamp
-                        && previous.id.uuidString >= reading.id.uuidString) {
-                    isAlreadyNormalized = false
-                    break
-                }
-                previous = reading
-            }
-            if isAlreadyNormalized { return loaded }
-        }
         return MapHomeRouteReadingsPolicy.merging(
             existing: existing,
             loaded: loaded,

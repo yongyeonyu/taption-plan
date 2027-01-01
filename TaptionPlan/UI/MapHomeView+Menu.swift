@@ -242,6 +242,8 @@ extension MapHomeView {
                     }
                 }
             })
+            .id(model.selectedDate)
+            .transition(.identity)
             .frame(width: 240, height: 320, alignment: .bottom)
         }
         .onDisappear {
@@ -317,35 +319,43 @@ extension MapHomeView {
     /// 잘라 센다. 이 값이 매번 새로 계산되더라도 분 버킷 캐시가 하루 전체 재계산을 막는다.
     func mapCounterBadges(asOf now: Date) -> [MapHomeCounterBadge] {
         let probe = MapHomePlaybackProbe.begin("counterBadges"); defer { MapHomePlaybackProbe.end(probe) }
+        let kinds = enabledCounterKinds
+        guard !kinds.isEmpty else { return [] }
+        let snap = displayDayDataSnapshot
+        let seal = model.sealedDay(for: model.selectedDate)
+        let source = MapHomeCounterValueCache.Source(
+            day: model.selectedDate, updatedAt: snap?.sourceUpdatedAt, fingerprint: snap?.sourceFingerprint,
+            complete: snap?.isComplete == true, preview: dayDataIsPreview, sealedAt: seal?.sealedAt
+        )
         let key = MapHomeCounterBadgeThrottle.Key(
             revision: model.dayProjectionRevision,
             day: model.selectedDate,
-            kinds: enabledCounterKinds,
+            kinds: kinds,
             english: language == .english,
             handleMinute: isDayPlaybackRunning ? nil : selectedTimelineMinute,
-            ledgerRevision: enabledCounterKinds.contains(.spending) ? LedgerBook.shared.revision : 0
+            ledgerRevision: kinds.contains(.spending) ? LedgerBook.shared.revision : 0,
+            source: source
         )
         return counterBadgeThrottle.badges(
             key: key,
             isPlaying: isDayPlaybackRunning,
             uptime: ProcessInfo.processInfo.systemUptime
-        ) { computeMapCounterBadges(asOf: now) }
+        ) { computeMapCounterBadges(asOf: now, kinds: kinds, source: source) }
     }
 
-    func computeMapCounterBadges(asOf now: Date) -> [MapHomeCounterBadge] {
+    func computeMapCounterBadges(asOf now: Date, kinds: [MapHomeCounterKind],
+                                 source: MapHomeCounterValueCache.Source) -> [MapHomeCounterBadge] {
         let cutoff = counterCutoffDate
-        let seconds = counterValueCache.categorySeconds(
-            cutoff: cutoff,
-            now: now,
-            revision: model.dayProjectionRevision
-        ) { daySummaryCategorySeconds(asOf: $0, now: now) }
-        let steps = MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: cutoff)
-        let meters = MapHomeCounterTimelinePolicy.travelMeters(
+        let seconds = kinds.contains { $0.categoryID != nil } ? counterValueCache.categorySeconds(
+            source: source, cutoff: cutoff, now: now, revision: model.dayProjectionRevision
+        ) { daySummaryCategorySeconds(asOf: $0, now: now) } : [:]
+        let steps = kinds.contains(.steps)
+            ? MapHomeCounterTimelinePolicy.stepCount(readings: currentDayReadings, cutoff: cutoff) : nil
+        let meters = kinds.contains(.distance) ? MapHomeCounterTimelinePolicy.travelMeters(
             segments: displayDayDataSnapshot?.travel ?? [], cutoff: cutoff, day: selectedDaySpan,
-            sealedMeters: sealedCounterMeters)
-        // 지출 칸을 켰을 때만 가계부를 훑는다(PRF1211A01).
-        let spent = enabledCounterKinds.contains(.spending) ? LedgerDaySpending.total(day: model.selectedDate, cutoff: cutoff ?? now) : 0
-        return enabledCounterKinds.compactMap { kind in
+            sealedMeters: sealedCounterMeters) : 0
+        let spent = kinds.contains(.spending) ? LedgerDaySpending.total(day: model.selectedDate, cutoff: cutoff ?? now) : 0
+        return kinds.compactMap { kind in
             counterText(kind, seconds: seconds, steps: steps, meters: meters, spent: spent, showsZero: cutoff != nil)
                 .map { MapHomeCounterBadge(kind: kind, text: $0) }
         }
