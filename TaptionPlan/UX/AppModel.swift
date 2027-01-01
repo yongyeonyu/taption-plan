@@ -161,7 +161,7 @@ final class AppModel {
     var rawDayRevisionSignal: UInt64 = 0
     @ObservationIgnored var rawDayRevisions: [Date: UInt64] = [:]
     @ObservationIgnored var daySourceFingerprintCache = TaptionBoundedCache<
-        Date, (revision: UInt64, value: String?)
+        TimeSpan, (revision: UInt64, value: String?)
     >(capacity: 42)
     @ObservationIgnored var timelineRevision: UInt64 = 0
     var backupRestoreRevision: UInt64 = 0

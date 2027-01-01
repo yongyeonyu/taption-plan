@@ -36,13 +36,17 @@ struct MapHomeHomeArtClock<Content: View>: View {
     var minimumInterval = 1.0 / 24
     var progress: MapHomePlaybackProgress? = nil
     @ViewBuilder let content: (_ date: Date, _ sec: Double) -> Content
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         Group {
-            if reduceMotion || isLuminanceReduced || isLowPower {
+            if !MapHomeCoverSet.isHomeLive(isSceneActive: scenePhase == .active,
+                                           isCovered: MapHomeLiveGate.shared.isCovered) {
+                content(.now, 1)
+            } else if reduceMotion || isLuminanceReduced || isLowPower {
                 // 시계가 멈춰 있어도 시간을 고르거나 재생하면 그 시각으로 다시 그린다.
                 let _ = progress?.selectedMinute
                 let _ = progress?.coarseTick
@@ -50,7 +54,7 @@ struct MapHomeHomeArtClock<Content: View>: View {
                     content(context.date, 1)
                 }
             } else {
-                TimelineView(.animation(minimumInterval: minimumInterval, paused: MapHomeLiveGate.shared.isCovered)) { context in
+                TimelineView(.animation(minimumInterval: minimumInterval)) { context in
                     content(context.date, HwarangClock.seconds(at: context.date))
                 }
             }

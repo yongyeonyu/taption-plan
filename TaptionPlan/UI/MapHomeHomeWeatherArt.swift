@@ -69,11 +69,19 @@ extension MapHomeHomeWeatherKind {
 }
 
 extension MapHomeHomeWeatherKind {
+    func frameInterval(playing: Bool, windSpeed: Double) -> TimeInterval {
+        if playing || windSpeed >= MapHomeHomeWeatherFrame.visibleWindSpeed { return 1.0 / 24 }
+        switch self {
+        case .partlyCloudy, .cloud, .fog: return 1.0 / 8
+        default: return 1.0 / 24
+        }
+    }
+
     /// 해·달은 하늘 그림이 맡으므로 맑으면 겹칠 것이 없다.
     var isClear: Bool { self == .sun || self == .moon }
 }
 
-/// 날씨 애니메이션. 집 위에 겹치며 화랑이와 같은 시계·같은 갱신 간격으로 움직인다.
+/// 날씨 애니메이션. 집 위에 겹치며 잔잔한 구름과 안개는 하늘과 같은 주기로 움직인다.
 struct MapHomeHomeWeatherArt: View {
     let kind: MapHomeHomeWeatherKind
     var windSpeed: Double = 0
@@ -82,7 +90,10 @@ struct MapHomeHomeWeatherArt: View {
 
     var body: some View {
         if !kind.isClear || windSpeed >= MapHomeHomeWeatherFrame.visibleWindSpeed {
-            MapHomeHomeArtClock(progress: sky?.progress) { date, sec in
+            MapHomeHomeArtClock(
+                minimumInterval: kind.frameInterval(playing: sky?.isPlaybackRunning == true, windSpeed: windSpeed),
+                progress: sky?.progress
+            ) { date, sec in
                 MapHomeHomeWeatherFrame(
                     kind: kind,
                     sec: sec,

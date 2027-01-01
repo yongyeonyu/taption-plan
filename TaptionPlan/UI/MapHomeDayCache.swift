@@ -6,36 +6,6 @@ import SwiftUI
 import UIKit
 import TaptionPlanCore
 
-struct MapHomeCachedCoordinate: Codable, Sendable {
-    let latitude: Double
-    let longitude: Double
-}
-
-struct MapHomeCachedRouteOverlay: Codable, Sendable {
-    let id: String
-    let categoryID: String
-    let opacity: Double
-    let speedMetersPerSecond: Double?
-    let coordinates: [MapHomeCachedCoordinate]
-    let coordinateTimestamps: [Date]
-}
-
-struct MapHomeCachedExpectedRouteOverlay: Codable, Sendable {
-    let id: UUID
-    let segmentID: UUID
-    let modeRawValue: String
-    let departureDate: Date
-    let arrivalDate: Date
-    let coordinates: [MapHomeCachedCoordinate]
-}
-
-struct MapHomeCachedSubwayRouteOverlay: Codable, Sendable {
-    let id: UUID
-    let estimated: Bool
-    let coordinates: [MapHomeCachedCoordinate]
-    var travelID: UUID? = nil
-}
-
 struct MapHomeCachedTemporaryLocation: Codable, Sendable {
     let id: UUID
     let timestamp: Date
@@ -113,71 +83,30 @@ enum MapHomeDayCacheEviction {
     }
 }
 
-struct MapHomeDayCachePayload: Codable, Sendable {
+struct MapHomeDayCachePayload: Sendable {
     let sourceUpdatedAt: Date?
-    let sourceRevision: UInt64
+    let rawRevision: UInt64
     let sourceFingerprint: String?
     let readingsFingerprint: MapHomeDayCacheReadingsFingerprint?
     let centerLatitude: Double
     let centerLongitude: Double
     let latitudeDelta: Double
     let longitudeDelta: Double
-    let timeline: [MapHomeCachedRouteOverlay]
-    let expected: [MapHomeCachedExpectedRouteOverlay]?
-    let subway: [MapHomeCachedSubwayRouteOverlay]?
+    let timeline: [MapHomeTimelineRouteOverlay]
+    let expected: [MapHomeExpectedRouteOverlay]
+    let subway: [MapHomeSubwayRouteOverlay]
     let subwayMinute: Int?
     let temporaryLocations: [MapHomeCachedTemporaryLocation]?
 
-    private enum CodingKeys: String, CodingKey {
-        case sourceUpdatedAt, sourceRevision, sourceFingerprint
-        case readingsFingerprint
-        case centerLatitude, centerLongitude, latitudeDelta, longitudeDelta
-        case timeline, expected, subway, subwayMinute, temporaryLocations
+    // 메모리 전용 캐시다. 유효한 원본 배열과 미리 계산한 경로 서명을 그대로 공유한다.
+    static func validPath(_ points: [CLLocationCoordinate2D]) -> Bool {
+        points.count >= 2 && points.allSatisfy { CLLocationCoordinate2DIsValid($0) }
     }
 
-    init(sourceUpdatedAt: Date? = nil, sourceRevision: UInt64,
-         sourceFingerprint: String? = nil,
-         readingsFingerprint: MapHomeDayCacheReadingsFingerprint? = nil,
-         centerLatitude: Double, centerLongitude: Double, latitudeDelta: Double, longitudeDelta: Double,
-         timeline: [MapHomeCachedRouteOverlay], expected: [MapHomeCachedExpectedRouteOverlay]?,
-         subway: [MapHomeCachedSubwayRouteOverlay]?, subwayMinute: Int?,
-         temporaryLocations: [MapHomeCachedTemporaryLocation]? = nil) {
-        self.sourceUpdatedAt = sourceUpdatedAt
-        self.sourceRevision = sourceRevision
-        self.sourceFingerprint = sourceFingerprint
-        self.readingsFingerprint = readingsFingerprint
-        self.centerLatitude = centerLatitude
-        self.centerLongitude = centerLongitude
-        self.latitudeDelta = latitudeDelta
-        self.longitudeDelta = longitudeDelta
-        self.timeline = timeline
-        self.expected = expected
-        self.subway = subway
-        self.subwayMinute = subwayMinute
-        self.temporaryLocations = temporaryLocations
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        sourceUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .sourceUpdatedAt)
-        sourceRevision = try container.decode(UInt64.self, forKey: .sourceRevision)
-        sourceFingerprint = try container.decodeIfPresent(
-            String.self,
-            forKey: .sourceFingerprint
-        )
-        readingsFingerprint = try container.decodeIfPresent(
-            MapHomeDayCacheReadingsFingerprint.self,
-            forKey: .readingsFingerprint
-        )
-        centerLatitude = try container.decode(Double.self, forKey: .centerLatitude)
-        centerLongitude = try container.decode(Double.self, forKey: .centerLongitude)
-        latitudeDelta = try container.decode(Double.self, forKey: .latitudeDelta)
-        longitudeDelta = try container.decode(Double.self, forKey: .longitudeDelta)
-        timeline = try container.decode([MapHomeCachedRouteOverlay].self, forKey: .timeline)
-        expected = try container.decodeIfPresent([MapHomeCachedExpectedRouteOverlay].self, forKey: .expected)
-        subway = try container.decodeIfPresent([MapHomeCachedSubwayRouteOverlay].self, forKey: .subway)
-        subwayMinute = try container.decodeIfPresent(Int.self, forKey: .subwayMinute)
-        temporaryLocations = try container.decodeIfPresent([MapHomeCachedTemporaryLocation].self, forKey: .temporaryLocations)
+    static func validTimeline(_ route: MapHomeTimelineRouteOverlay) -> Bool {
+        route.coordinates.count == route.coordinateTimestamps.count
+            && validPath(route.coordinates)
+            && route.coordinateTimestamps.allSatisfy(RouteTimelineTimestamp.isValid)
     }
 }
 

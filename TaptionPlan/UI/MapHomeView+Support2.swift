@@ -479,6 +479,11 @@ extension MapHomeView {
                 .foregroundStyle(Color.tpInk)
                 .monospacedDigit()
         }
+        // 날짜 줄의 이동 애니메이션은 유지하되 배지 글자는 집계와 같은 갱신에서 교체한다.
+        .transaction { transaction in
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
         .frame(width: timeRailWidth, height: Layout.dateBadgeSize)
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         // 한 번 탭하면 날짜 줄을 왼쪽으로 펼친다.
@@ -536,7 +541,6 @@ extension MapHomeView {
             }
             badge
         }
-        .animation(reduceMotion ? nil : MapHomeView.dateBadgeSpring, value: Calendar.autoupdatingCurrent.isDateInToday(model.selectedDate))
     }
 
     /// 메모나 계획이 있는 날(하루의 시작 시각). 날짜 줄에 점으로 보여 준다.
@@ -1019,19 +1023,6 @@ extension MapHomeView {
                 selectedDate: model.selectedDate
               ), selection.minute == selectedTimelineMinute else { return nil }
         return wbsGeoPoint(coordinate)
-    }
-
-    func cachedCoordinate(
-        _ coordinate: MapHomeCachedCoordinate
-    ) -> CLLocationCoordinate2D? {
-        guard coordinate.latitude.isFinite,
-              coordinate.longitude.isFinite,
-              (-90...90).contains(coordinate.latitude),
-              (-180...180).contains(coordinate.longitude) else { return nil }
-        return CLLocationCoordinate2D(
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude
-        )
     }
 
     #if DEBUG && targetEnvironment(simulator)

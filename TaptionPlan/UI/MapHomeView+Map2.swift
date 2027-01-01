@@ -215,6 +215,8 @@ extension MapHomeView {
         var signature = Hasher()
         signature.combine(generation)
         signature.combine(dayStart.timeIntervalSinceReferenceDate.bitPattern)
+        let rawRevision = model.rawDataRevision(for: dayStart)
+        signature.combine(rawRevision)
         signature.combine(dayData.sourceFingerprint)
         signature.combine(readingsFingerprint.count)
         signature.combine(readingsFingerprint.firstID)
@@ -269,59 +271,18 @@ extension MapHomeView {
         let writeSignature = signature.finalize()
         guard writeSignature != mapDayCacheWriteSignature else { return }
         mapDayCacheWriteSignature = writeSignature
-        let cachedSubwayRoutes = subwayRouteOverlays
         let payload = MapHomeDayCachePayload(
             sourceUpdatedAt: dayData.sourceUpdatedAt,
-            sourceRevision: dayData.sourceRevision,
+            rawRevision: rawRevision,
             sourceFingerprint: dayData.sourceFingerprint,
             readingsFingerprint: readingsFingerprint,
             centerLatitude: visibleMapCenter.latitude,
             centerLongitude: visibleMapCenter.longitude,
             latitudeDelta: visibleMapSpan.latitudeDelta,
             longitudeDelta: visibleMapSpan.longitudeDelta,
-            timeline: timelineRouteOverlays.map { overlay in
-                MapHomeCachedRouteOverlay(
-                    id: overlay.id,
-                    categoryID: overlay.categoryID,
-                    opacity: overlay.opacity,
-                    speedMetersPerSecond: overlay.speedMetersPerSecond,
-                    coordinates: overlay.coordinates.map {
-                        MapHomeCachedCoordinate(
-                            latitude: $0.latitude,
-                            longitude: $0.longitude
-                        )
-                    },
-                    coordinateTimestamps: overlay.coordinateTimestamps
-                )
-            },
-            expected: expectedRouteOverlays.map { overlay in
-                MapHomeCachedExpectedRouteOverlay(
-                    id: overlay.id,
-                    segmentID: overlay.segmentID,
-                    modeRawValue: overlay.mode.rawValue,
-                    departureDate: overlay.departureDate,
-                    arrivalDate: overlay.arrivalDate,
-                    coordinates: overlay.coordinates.map {
-                        MapHomeCachedCoordinate(
-                            latitude: $0.latitude,
-                            longitude: $0.longitude
-                        )
-                    }
-                )
-            },
-            subway: cachedSubwayRoutes.map { overlay in
-                MapHomeCachedSubwayRouteOverlay(
-                    id: overlay.id,
-                    estimated: overlay.estimated,
-                    coordinates: overlay.coordinates.map {
-                        MapHomeCachedCoordinate(
-                            latitude: $0.latitude,
-                            longitude: $0.longitude
-                        )
-                    },
-                    travelID: overlay.travelID
-                )
-            },
+            timeline: timelineRouteOverlays,
+            expected: expectedRouteOverlays,
+            subway: subwayRouteOverlays,
             subwayMinute: subwayMinute,
             temporaryLocations: temporaryLocationAnnotations.map { location in
                 MapHomeCachedTemporaryLocation(

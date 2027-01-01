@@ -4,6 +4,98 @@ import XCTest
 
 final class RouteTimelineDataTests: XCTestCase {
     @MainActor
+    func testIdleWeatherBudget() {
+        for kind in [MapHomeHomeWeatherKind.cloud, .partlyCloudy, .fog] {
+            XCTAssertEqual(kind.frameInterval(playing: false, windSpeed: 2), 1.0 / 8)
+            XCTAssertEqual(kind.frameInterval(playing: true, windSpeed: 2), 1.0 / 24)
+            XCTAssertEqual(kind.frameInterval(playing: false, windSpeed: 7), 1.0 / 24)
+        }
+        XCTAssertEqual(MapHomeHomeWeatherKind.rain.frameInterval(playing: false, windSpeed: 0), 1.0 / 24)
+    }
+
+    @MainActor
+    func testDayCacheReusesGeometryAndRejectsInvalidPaths() throws {
+        let day = TaptionPlanDayKey(date: date(0))
+        let points = (0..<4096).map { CLLocationCoordinate2D(latitude: 1, longitude: Double($0) / 10000) }
+        let times = points.indices.map { date(0).addingTimeInterval(Double($0)) }
+        func route(_ stamps: [Date]) -> MapHomeTimelineRouteOverlay {
+            MapHomeTimelineRouteOverlay(id: "test", categoryID: "test", opacity: 1, speedMetersPerSecond: nil,
+                                        coordinates: points, coordinateTimestamps: stamps)
+        }
+        let payload = MapHomeDayCachePayload(sourceUpdatedAt: nil, rawRevision: 7, sourceFingerprint: "test",
+            readingsFingerprint: nil, centerLatitude: 1, centerLongitude: 0, latitudeDelta: 1, longitudeDelta: 1,
+            timeline: [route(times)], expected: [], subway: [], subwayMinute: nil, temporaryLocations: nil)
+        MapHomeDayCacheMemory.store(payload, day: day, algorithmKey: "test", styleKey: "test", generation: 1)
+        let hit = try XCTUnwrap(MapHomeDayCacheMemory.payload(day: day, algorithmKey: "test", styleKey: "test", generation: 1))
+        let cached = try XCTUnwrap(hit.timeline.first)
+        XCTAssertTrue(MapHomeDayCachePayload.validTimeline(cached))
+        points.withUnsafeBufferPointer { original in
+            cached.coordinates.withUnsafeBufferPointer { XCTAssertEqual($0.baseAddress, original.baseAddress) }
+        }
+        XCTAssertFalse(MapHomeDayCachePayload.validTimeline(route([])))
+        XCTAssertFalse(MapHomeDayCachePayload.validPath([points[0], .init(latitude: 91, longitude: 0)]))
+        XCTAssertNil(MapHomeDayCacheMemory.payload(day: day, algorithmKey: "test", styleKey: "test", generation: 2))
+    }
+
+    func testPhotoMergeMatchesStableSortAndCancels() throws {
+        let invalid = SensorReading(timestamp: Date(timeIntervalSinceReferenceDate: .nan))
+        let readings = [1, 3, 3, 7].map { SensorReading(timestamp: date($0)) }
+        let photos = [8, 3, 0, 3, 5].map { SensorReading(timestamp: date($0)) } + [invalid]
+        for raw in [[], readings, Array(readings.reversed()), readings + [invalid]] {
+            for additions in [[], photos] {
+                let expected = (raw + additions).filter { RouteTimelineTimestamp.isValid($0.timestamp) }
+                    .sorted { $0.timestamp < $1.timestamp }
+                let actual = try AppModel.mergePhotoReadings(additions, into: raw)
+                XCTAssertEqual(actual.map(\.id), expected.map(\.id))
+            }
+        }
+        var checks = 0
+        let raw = Array(repeating: readings[0], count: 1024)
+        XCTAssertThrowsError(try AppModel.mergePhotoReadings(photos, into: raw) {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+    }
+
+    func testPhotoBackfillBoundariesAndUnorderedLocations() {
+        let point = GeoPoint(latitude: 0, longitude: 0, altitude: 0, horizontalAccuracy: 1, verticalAccuracy: 1)
+        let span = TimeSpan(start: date(0), end: date(60))
+        let raw = [40, 10].map { minute in
+            var reading = SensorReading(timestamp: date(minute))
+            reading.point = point
+            return reading
+        } + [SensorReading(timestamp: date(20))]
+        let photos = [-1, 0, 5, 15, 16, 20, 25, 35, 45, 46, 60].map { minute in
+            PhotoMoment(id: String(minute), capturedAt: date(minute), pixelWidth: 2, pixelHeight: 2,
+                        isFavorite: false, isHiddenFromTimeline: minute == 25, location: point)
+        }
+        for input in [raw, Array(raw.reversed())] {
+            let result = AppModel.photoBackfillReadings(in: span, existingReadings: input, photos: photos)
+            XCTAssertEqual(result.map(\.timestamp), [0, 16, 20, 46].map { date($0) })
+        }
+    }
+
+    func testPhotoMergeLargeSortedArchive() throws {
+        let start = date(0)
+        let raw = (0..<2706).map { SensorReading(timestamp: start.addingTimeInterval(Double($0) * 20)) }
+        let photos = (0..<12).reversed().map { SensorReading(timestamp: start.addingTimeInterval(Double($0) * 4050)) }
+        var old: [Double] = [], new: [Double] = []
+        for _ in 0..<5 {
+            let t = ProcessInfo.processInfo.systemUptime
+            let baseline = try RouteTimelineCancellableSort.sorted(
+                (raw + photos).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
+                by: { $0.timestamp < $1.timestamp }, cancellationCheck: { try Task.checkCancellation() })
+            let u = ProcessInfo.processInfo.systemUptime
+            let result = try AppModel.mergePhotoReadings(photos, into: raw)
+            let v = ProcessInfo.processInfo.systemUptime
+            old.append((u - t) * 1000)
+            new.append((v - u) * 1000)
+            XCTAssertEqual(result.map(\.id), baseline.map(\.id))
+        }
+        print("PRF0101A06 median_ms", old.sorted()[2], new.sorted()[2])
+    }
+
+    @MainActor
     func testEarlyHistorySourceRequiresSameSpanRevisionAndZone() {
         let span = TimeSpan(start: date(0), end: date(1440))
         let read = AppModel.HistorySourceRead(span: span, revision: 3, zone: "UTC",
@@ -38,6 +130,9 @@ final class RouteTimelineDataTests: XCTestCase {
                 distanceMeters: 100, confidence: .high, evidence: [], isConfirmed: false)
         ]
         let narrowed = PlanDayDataSnapshot.sourceForDay(source, in: day)
+        XCTAssertEqual(PlanDayDataSnapshot.fingerprintOfDaySource(narrowed, cancellationCheck: {}),
+                       PlanDayDataSnapshot.sourceFingerprint(date: day.start, source: source, calendar: calendar))
+        XCTAssertThrowsError(try PlanDayDataSnapshot.fingerprintOfDaySource(narrowed) { throw CancellationError() })
         XCTAssertEqual(narrowed.actuals.count, 1)
         XCTAssertEqual(narrowed.places.count, 1)
         XCTAssertEqual(narrowed.travel.count, 1)

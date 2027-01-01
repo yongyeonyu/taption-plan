@@ -297,6 +297,15 @@ public struct PlanDayDataSnapshot: Equatable, Sendable {
         return result
     }
 
+    /// sourceForDay로 이미 선택한 구간만 전달한다. 날짜 경계를 다시 계산하거나 배열을 복사하지 않는다.
+    public static func fingerprintOfDaySource(
+        _ day: TaptionDataSnapshot, cancellationCheck: () throws -> Void
+    ) rethrows -> String? {
+        try cancellationCheck()
+        return try sourceFingerprint(actuals: day.actuals, places: day.places, travel: day.travel,
+                                     cancellationCheck: cancellationCheck)
+    }
+
     public static func sourceFingerprint(
         date: Date,
         source: TaptionDataSnapshot,

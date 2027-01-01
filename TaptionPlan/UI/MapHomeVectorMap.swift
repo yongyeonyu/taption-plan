@@ -166,6 +166,10 @@ struct MapHomeVectorViewport: Equatable {
         )
     }
 
+    static func canRender(_ bounds: CGRect) -> Bool {
+        bounds.width > 0 && bounds.height > 0 && bounds.width.isFinite && bounds.height.isFinite
+    }
+
     static func needsContentProjection(
         cameraMoved: Bool, hasStyle: Bool, forceViewport: Bool,
         previousMarkers: [MapHomeVectorMarker], markers: [MapHomeVectorMarker],
@@ -434,6 +438,8 @@ struct MapHomeVectorMap: UIViewRepresentable {
             )
         }
         private weak var mapView: MLNMapView?
+        private var pendingInitialContent = false
+        private var firstRenderStart: TimeInterval? = ProcessInfo.processInfo.systemUptime
         private var lastCameraRevision = Int.min
         private weak var renderedStyle: MLNStyle?
         private var renderedRoutes: MapHomeVectorRouteSnapshot?
@@ -505,6 +511,12 @@ struct MapHomeVectorMap: UIViewRepresentable {
         }
 
         func updateContent(in mapView: MLNMapView, cameraMoved: Bool = false, forceViewport: Bool = false) {
+            // 크기 0인 뷰에 경로를 쓰면 첫 카메라 배치 전에 렌더 잠금을 기다리게 된다.
+            guard MapHomeVectorViewport.canRender(mapView.bounds) else {
+                pendingInitialContent = true
+                return
+            }
+            pendingInitialContent = false
             let style = mapView.style
             // 마커 투영은 경로 source.shape와 독립이다. 먼저 범위를 읽어 렌더 잠금 대기를 피한다.
             do {
@@ -711,9 +723,23 @@ struct MapHomeVectorMap: UIViewRepresentable {
 
         func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
             if parent.playbackDriver != nil { MapHomePlaybackFrameStats.mapRenderedFrames &+= 1 }
-            guard lastCameraRevision != parent.cameraRevision else { return }
-            applyCameraCommandIfNeeded(to: mapView)
+            if let start = firstRenderStart, fullyRendered, !pendingInitialContent,
+               lastCameraRevision == parent.cameraRevision, mapView.style != nil,
+               MapHomeVectorViewport.canRender(mapView.bounds), mapView.window != nil {
+                firstRenderStart = nil
+                let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1_000
+                var metrics = ["duration_ms": elapsed.rounded()]
+                if let processMS = PlanAnalytics.sinceProcessStartMS() {
+                    metrics["process_ms"] = Double(processMS)
+                }
+                TaptionDiagnosticsLog.record("map_first_full_frame", metrics: metrics)
+            }
+            guard lastCameraRevision != parent.cameraRevision || pendingInitialContent else { return }
+            let moved = applyCameraCommandIfNeeded(to: mapView)
             applyHeadingIfNeeded(to: mapView)
+            if pendingInitialContent && MapHomeVectorViewport.canRender(mapView.bounds) {
+                updateContent(in: mapView, cameraMoved: moved, forceViewport: true)
+            }
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {

@@ -11,6 +11,19 @@ import TaptionPlanCore
 final class MapHomeCounterTimelinePolicyTests: XCTestCase {
     private let dayStart = Date(timeIntervalSince1970: 1_700_000_000)
 
+    func testInitialMapSizeAndDateBadgeRoundTrip() {
+        XCTAssertFalse(MapHomeVectorViewport.canRender(.zero))
+        XCTAssertFalse(MapHomeVectorViewport.canRender(CGRect(x: 0, y: 0, width: 390, height: 0)))
+        XCTAssertTrue(MapHomeVectorViewport.canRender(CGRect(x: 0, y: 0, width: 390, height: 844)))
+        let calendar = TimelineAxisGrid.normalizedCalendar()
+        let previous = calendar.date(byAdding: .day, value: -1, to: dayStart)!
+        for date in [dayStart, previous, dayStart] {
+            let info = MapHomeDateBadgeInfo.resolve(date: date, localeIdentifier: "ko_KR")
+            XCTAssertEqual(info.day, calendar.component(.day, from: date))
+            XCTAssertEqual(info.weekday, calendar.component(.weekday, from: date))
+        }
+    }
+
     func testSameMinuteSwitchAndPreviewReplacement() {
         let cache = MapHomeCounterValueCache()
         func read(_ day: Date, _ complete: Bool, _ seconds: Double, cutoff: Date? = nil) -> Double? {

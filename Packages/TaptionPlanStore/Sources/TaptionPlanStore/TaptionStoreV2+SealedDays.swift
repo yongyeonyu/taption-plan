@@ -8,6 +8,22 @@ extension TaptionStoreV2 {
     /// 확정한 하루를 저장한다. 같은 날짜가 있으면 덮어쓴다(다시 확정한 경우).
     public func upsertSealedDays(_ days: [TaptionSealedDay]) throws {
         guard !days.isEmpty else { return }
+        if days.count == 1 {
+            _ = try storeSealedDay(days[0])
+        } else {
+            try writeSealedDays(days, prepared: nil)
+        }
+    }
+
+    /// 단일 날짜의 후보 인코딩은 SQLite 쓰기 잠금 전에 끝낸다. 커밋 후에만 결과를 반환한다.
+    public func storeSealedDay(_ day: TaptionSealedDay) throws -> (packed: Bool, bytes: Int, savedBytes: Int) {
+        let result = try StoredDay.smallestPayload(day)
+        let envelope = TaptionPlanCanonicalStorage.envelope(for: result.payload)
+        try writeSealedDays([day], prepared: envelope)
+        return (result.packed, envelope.count, result.savedBytes)
+    }
+
+    private func writeSealedDays(_ days: [TaptionSealedDay], prepared: Data?) throws {
         let db = try handle()
         try exec(db, "BEGIN IMMEDIATE")
         do {
@@ -25,7 +41,7 @@ extension TaptionStoreV2 {
                 bind(statement, 1, .int(Int64(Self.dayNumber(for: day.dayStart, calendar: calendar))))
                 bind(statement, 2, .real(day.sealedAt.timeIntervalSince1970))
                 bind(statement, 3, day.sourceFingerprint.map { .text($0) } ?? .null)
-                bind(statement, 4, .blob(try Self.sealedPayload(day)))
+                bind(statement, 4, .blob(try prepared ?? Self.sealedPayload(day)))
                 try step(db, statement)
             }
             try exec(db, "COMMIT")
@@ -95,7 +111,7 @@ extension TaptionStoreV2 {
     }
 
     private static func sealedPayload(_ day: TaptionSealedDay) throws -> Data {
-        let encoded = try StoredDay.smallestPayload(day)
+        let encoded = try StoredDay.smallestPayload(day).payload
         return TaptionPlanCanonicalStorage.envelope(for: encoded)
     }
 
@@ -121,16 +137,16 @@ private struct StoredDay: Codable {
     init(_ day: TaptionSealedDay) { value = day }
 
     // 드문 표본에서는 압축 전 배열이 더 작기도 하다. 외피 크기가 같은 두 후보의 실제 저장량을 비교한다.
-    static func smallestPayload(_ day: TaptionSealedDay) throws -> TaptionPlanEncodedPayload {
+    static func smallestPayload(_ day: TaptionSealedDay) throws -> (payload: TaptionPlanEncodedPayload, packed: Bool, savedBytes: Int) {
         guard let times = day.routeMilliseconds, times.count >= 32,
               times.count <= TaptionPlanCanonicalStorage.maximumUncompressedSize / 12,
               day.polyline.count == times.count * 2 else {
-            return try TaptionPlanCanonicalStorage.encode(day)
+            return (try TaptionPlanCanonicalStorage.encode(day), false, 0)
         }
         let packed = try TaptionPlanCanonicalStorage.encode(StoredDay(day))
-        guard let plain = try? TaptionPlanCanonicalStorage.encode(day),
-              plain.data.count <= packed.data.count else { return packed }
-        return plain
+        guard let plain = try? TaptionPlanCanonicalStorage.encode(day) else { return (packed, true, 0) }
+        let saved = plain.data.count - packed.data.count
+        return saved > 0 ? (packed, true, saved) : (plain, false, 0)
     }
 
     func encode(to encoder: Encoder) throws {

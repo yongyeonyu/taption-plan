@@ -1010,6 +1010,7 @@ extension MapHomeView {
         guard dayData.isComplete,
               let sourceFingerprint = dayData.sourceFingerprint,
               payload.sourceFingerprint == sourceFingerprint,
+              payload.rawRevision == model.rawDataRevision(for: date),
               payload.readingsFingerprint
                 == MapHomeDayCacheReadingsFingerprint(
                     readings: dayData.readings
@@ -1020,30 +1021,11 @@ extension MapHomeView {
             )
             return false
         }
-        timelineRouteOverlays = payload.timeline.compactMap { overlay in
-            let coordinates = overlay.coordinates.compactMap { coordinate -> CLLocationCoordinate2D? in
-                guard coordinate.latitude.isFinite,
-                      coordinate.longitude.isFinite,
-                      (-90...90).contains(coordinate.latitude),
-                      (-180...180).contains(coordinate.longitude) else { return nil }
-                return CLLocationCoordinate2D(
-                    latitude: coordinate.latitude,
-                    longitude: coordinate.longitude
-                )
-            }
-            guard coordinates.count >= 2,
-                  coordinates.count == overlay.coordinateTimestamps.count,
-                  overlay.coordinateTimestamps.allSatisfy(RouteTimelineTimestamp.isValid)
-            else { return nil }
-            return MapHomeTimelineRouteOverlay(
-                id: overlay.id,
-                categoryID: overlay.categoryID,
-                opacity: overlay.opacity,
-                speedMetersPerSecond: overlay.speedMetersPerSecond,
-                coordinates: coordinates,
-                coordinateTimestamps: overlay.coordinateTimestamps
-            )
-        }
+        guard payload.timeline.allSatisfy(MapHomeDayCachePayload.validTimeline),
+              payload.expected.allSatisfy({ MapHomeDayCachePayload.validPath($0.coordinates) }),
+              payload.subway.allSatisfy({ $0.estimated || MapHomeDayCachePayload.validPath($0.coordinates) })
+        else { return false }
+        timelineRouteOverlays = payload.timeline
         cachedTemporaryLocations = (payload.temporaryLocations ?? []).compactMap { item in
             guard item.latitude.isFinite, item.longitude.isFinite,
                   (-90...90).contains(item.latitude), (-180...180).contains(item.longitude)
@@ -1057,40 +1039,11 @@ extension MapHomeView {
             )
         }
         work.expectedRouteRefreshGate.invalidate()
-        expectedRouteOverlays = (payload.expected ?? []).compactMap { overlay in
-            guard let mode = TravelMode(rawValue: overlay.modeRawValue)
-            else { return nil }
-            let coordinates = overlay.coordinates.compactMap {
-                cachedCoordinate($0)
-            }
-            guard coordinates.count >= 2 else { return nil }
-            return MapHomeExpectedRouteOverlay(
-                id: overlay.id,
-                segmentID: overlay.segmentID,
-                mode: mode,
-                departureDate: overlay.departureDate,
-                arrivalDate: overlay.arrivalDate,
-                coordinates: coordinates
-            )
-        }
+        expectedRouteOverlays = payload.expected
         // 재생 투영은 호출부가 센서 배열을 준비한 뒤 갱신한다.
         mapRenderCache.invalidateExpectedRoutes()
         if let subwayMinute = payload.subwayMinute {
-            let overlays: [MapHomeSubwayRouteOverlay] =
-                (payload.subway ?? []).compactMap { overlay in
-                let coordinates = overlay.coordinates.compactMap {
-                    cachedCoordinate($0)
-                }
-                guard !overlay.estimated, coordinates.count >= 2 else {
-                    return nil
-                }
-                return MapHomeSubwayRouteOverlay(
-                    id: overlay.id,
-                    coordinates: coordinates,
-                    estimated: overlay.estimated,
-                    travelID: overlay.travelID
-                )
-            }
+            let overlays = payload.subway.filter { !$0.estimated }
             mapRenderCache.restoreSubwayRoutes(
                 day: Calendar.autoupdatingCurrent.startOfDay(for: date),
                 minute: subwayMinute,
@@ -1108,7 +1061,7 @@ extension MapHomeView {
                 "timeline_overlay_count": String(timelineRouteOverlays.count),
                 "expected_overlay_count": String(expectedRouteOverlays.count),
                 "temporary_location_count": String(cachedTemporaryLocations.count),
-                "subway_overlay_count": String((payload.subway ?? []).count),
+                "subway_overlay_count": String(payload.subway.count),
                 "source_updated_at": payload.sourceUpdatedAt.map {
                     String($0.timeIntervalSince1970)
                 } ?? "none",

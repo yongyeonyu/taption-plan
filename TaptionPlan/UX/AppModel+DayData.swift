@@ -132,27 +132,54 @@ extension AppModel {
                 ])
             }
         }
-        let photoReadings = photoBackfillReadings(in: span, existingReadings: archived, photos: photos)
         do {
             try Task.checkCancellation()
-            // SQLite가 이미 시각순으로 반환한 경우 센서 구조체 배열을 복사하거나 재정렬하지 않는다.
-            let readings: [SensorReading]
-            if photoReadings.isEmpty, archived.indices.allSatisfy({ i in
-                RouteTimelineTimestamp.isValid(archived[i].timestamp)
-                    && (i == 0 || archived[i - 1].timestamp <= archived[i].timestamp)
-            }) {
-                readings = archived
-            } else {
-                readings = try RouteTimelineCancellableSort.sorted(
-                    (archived + photoReadings).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
-                    by: { $0.timestamp < $1.timestamp }, cancellationCheck: { try Task.checkCancellation() })
-            }
+            let photoReadings = photoBackfillReadings(in: span, existingReadings: archived, photos: photos)
+            let readings = try mergePhotoReadings(photoReadings, into: archived)
             try Task.checkCancellation()
             return SensorReadingsLoadResult(readings: readings, isComplete: isComplete,
                 watchSummaries: watchData.summaries, watchAccelerationChunks: watchData.accelerationChunks)
         } catch {
             return SensorReadingsLoadResult(readings: [], isComplete: false)
         }
+    }
+
+    /// 원본 순서가 같으면 센서가 사진보다 먼저 온다. 같은 시각의 서로 다른 원본은 모두 보존한다.
+    nonisolated static func mergePhotoReadings(
+        _ photos: [SensorReading], into archived: [SensorReading],
+        check: () throws -> Void = { try Task.checkCancellation() }
+    ) throws -> [SensorReading] {
+        try check()
+        for i in archived.indices {
+            if i.isMultiple(of: 256) { try check() }
+            let stamp = archived[i].timestamp
+            if !RouteTimelineTimestamp.isValid(stamp) || (i > 0 && stamp < archived[i - 1].timestamp) {
+                return try RouteTimelineCancellableSort.sorted(
+                    (archived + photos).filter { RouteTimelineTimestamp.isValid($0.timestamp) },
+                    by: { $0.timestamp < $1.timestamp }, cancellationCheck: check)
+            }
+        }
+        guard !photos.isEmpty else { return archived }
+        let sorted = try RouteTimelineCancellableSort.sorted(
+            photos.filter { RouteTimelineTimestamp.isValid($0.timestamp) },
+            by: { $0.timestamp < $1.timestamp }, cancellationCheck: check)
+        guard !sorted.isEmpty else { return archived }
+        var result: [SensorReading] = []
+        result.reserveCapacity(archived.count + sorted.count)
+        var cursor = 0
+        for photo in sorted {
+            try check()
+            let start = cursor
+            while cursor < archived.count && archived[cursor].timestamp <= photo.timestamp {
+                if cursor.isMultiple(of: 256) { try check() }
+                cursor += 1
+            }
+            result.append(contentsOf: archived[start..<cursor])
+            result.append(photo)
+        }
+        try check()
+        result.append(contentsOf: archived[cursor...])
+        return result
     }
 
     /// 여러 날 영상용 위치 읽기(PLR1104A02). 하루 읽기를 1년치 되풀이하므로 쓰지 않는 워치 가속도 묶음은 읽지 않는다.
@@ -224,7 +251,7 @@ extension AppModel {
             #endif
             let span = daySpan(containing: date)
             let zone = TimeZone.current.identifier
-            let cached = daySourceFingerprintCache.value(for: span.start)
+            let cached = daySourceFingerprintCache.value(for: span)
             let verify = reuseVerifiedHistory && !forceReload && refreshRawReadings
                 && date < Calendar.current.startOfDay(for: .now)
             let input = snapshot
@@ -259,7 +286,7 @@ extension AppModel {
             let fingerprint = source.fingerprint
             guard !Task.isCancelled, acceptsDataMutation(), zone == TimeZone.current.identifier else { return empty() }
             if sourceRevision == dayProjectionRevision, cached?.revision != sourceRevision {
-                daySourceFingerprintCache.insert((sourceRevision, fingerprint), for: span.start)
+                daySourceFingerprintCache.insert((sourceRevision, fingerprint), for: span)
             }
             let loaded = await dayLoadCoordinator.load(
                 day: date, source: source.snapshot, sourceRevision: sourceRevision, sourceFingerprint: fingerprint,
@@ -512,7 +539,7 @@ extension AppModel {
         digest.routeRegionsV1 = await StayRegionIndex.indexedRegions(digest)
         guard !Task.isCancelled, hasCurrentDataGeneration, revision == dayProjectionRevision, sealedDays[start]?.sealedAt == previous else { return }
         do {
-            try await daySealStore.upsertSealedDays([digest])
+            let stored = try await daySealStore.storeSealedDay(digest)
             sealedDays[start] = digest
             TaptionDiagnosticsLog.record(
                 "day_sealed",
@@ -521,7 +548,9 @@ extension AppModel {
                     "readings": String(digest.readingCount),
                     "polyline": String(digest.polyline.count / 2),
                     "categories": String(digest.categorySeconds.count),
-                ]
+                    "route_format": stored.packed ? "packed" : "plain",
+                ],
+                metrics: ["payload_bytes": Double(stored.bytes), "saved_bytes": Double(stored.savedBytes)]
             )
         } catch {
             TaptionDiagnosticsLog.record(
@@ -797,16 +826,16 @@ extension AppModel {
     }
 
     func daySourceFingerprint(for date: Date) -> String? {
-        let day = Calendar.autoupdatingCurrent.startOfDay(for: date)
-        if let cached = daySourceFingerprintCache.value(for: day),
+        let span = daySpan(containing: date)
+        if let cached = daySourceFingerprintCache.value(for: span),
            cached.revision == dayProjectionRevision {
             return cached.value
         }
         let value = PlanDayDataSnapshot.sourceFingerprint(
-            date: day,
+            date: span.start,
             source: snapshot
         )
-        daySourceFingerprintCache.insert((dayProjectionRevision, value), for: day)
+        daySourceFingerprintCache.insert((dayProjectionRevision, value), for: span)
         return value
     }
 
@@ -815,7 +844,7 @@ extension AppModel {
         let span = daySpan(containing: day)
         let revision = dayProjectionRevision
         let zone = TimeZone.current.identifier
-        let cached = daySourceFingerprintCache.value(for: span.start)
+        let cached = daySourceFingerprintCache.value(for: span)
         let fingerprint = cached?.revision == revision ? cached?.value : nil
         // 완성본이 있으면 DB 표식 조회를 화면 재평가와 겹쳐 시작한다. 달라졌으면 본 조회에서 원본을 다시 읽는다.
         if let fingerprint, dayLoadCoordinator.hasHistoryCandidate(day: day, fingerprint: fingerprint,
@@ -823,7 +852,7 @@ extension AppModel {
             let stampTask = Self.startHistoryStamp(sensorService, dayDatabase, revision: revision, zone: zone)
             return (nil, HistoryStampRead(revision: revision, zone: zone, task: stampTask))
         }
-        let task = Self.startHistoryRead(snapshot, span: span, repository: repository)
+        let task = Self.startHistoryRead(snapshot, span: span, repository: repository, fingerprint: fingerprint)
         let raw = Self.startHistorySensors(span, sensorService, dayDatabase, snapshot.photos, revision, zone)
         return (HistorySourceRead(span: span, revision: revision, zone: zone, task: task, readings: raw), nil)
     }
@@ -866,10 +895,10 @@ extension AppModel {
     }
 
     nonisolated private static func startHistoryRead(
-        _ input: TaptionDataSnapshot, span: TimeSpan, repository: any PlanDataRepository
+        _ input: TaptionDataSnapshot, span: TimeSpan, repository: any PlanDataRepository, fingerprint: String?
     ) -> Task<(snapshot: TaptionDataSnapshot, fingerprint: String?), Never> {
         Task(priority: .userInitiated) {
-            await indexedDaySource(input, in: span, repository: repository, cachedFingerprint: nil)
+            await indexedDaySource(input, in: span, repository: repository, cachedFingerprint: fingerprint)
         }
     }
 
@@ -879,7 +908,7 @@ extension AppModel {
     ) async -> (snapshot: TaptionDataSnapshot, fingerprint: String?) {
         let value = await indexedSource(source, in: span, repository: repository)
         if let cachedFingerprint { return (value, cachedFingerprint) }
-        let fingerprint = try? PlanDayDataSnapshot.sourceFingerprint(date: span.start, source: value,
+        let fingerprint = try? PlanDayDataSnapshot.fingerprintOfDaySource(value,
             cancellationCheck: { try Task.checkCancellation() })
         return (value, fingerprint)
     }
@@ -945,7 +974,7 @@ extension AppModel {
         Self.photoBackfillReadings(in: span, existingReadings: existingReadings, photos: snapshot.photos)
     }
 
-    nonisolated private static func photoBackfillReadings(
+    nonisolated static func photoBackfillReadings(
         in span: TimeSpan, existingReadings: [SensorReading], photos: [PhotoMoment]
     ) -> [SensorReading] {
         let dayPhotos = photos.filter {
@@ -956,15 +985,21 @@ extension AppModel {
         guard !dayPhotos.isEmpty else { return [] }
         let locationGap: TimeInterval = 5 * 60
         // 사진마다 그날 위치 전체를 훑지 않게 시각을 정렬해 두고 가까운 것만 본다(PRF1211A01).
-        let existingLocationTimes = existingReadings
-            .filter { $0.point != nil }
-            .map(\.timestamp)
-            .sorted()
+        var existingLocationTimes: [Date] = []
+        var ordered = true
+        for i in existingReadings.indices where existingReadings[i].point != nil {
+            let stamp = existingReadings[i].timestamp
+            guard RouteTimelineTimestamp.isValid(stamp) else { continue }
+            if let last = existingLocationTimes.last, stamp < last { ordered = false }
+            existingLocationTimes.append(stamp)
+        }
+        if !ordered { existingLocationTimes.sort() }
         func hasLocation(near date: Date) -> Bool {
+            let lower = date.addingTimeInterval(-locationGap)
             var low = 0, high = existingLocationTimes.count
             while low < high {
                 let middle = (low + high) / 2
-                if existingLocationTimes[middle] < date.addingTimeInterval(-locationGap) { low = middle + 1 } else { high = middle }
+                if existingLocationTimes[middle] < lower { low = middle + 1 } else { high = middle }
             }
             return low < existingLocationTimes.count && existingLocationTimes[low] <= date.addingTimeInterval(locationGap)
         }

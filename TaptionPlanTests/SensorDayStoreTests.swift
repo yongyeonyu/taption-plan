@@ -441,12 +441,19 @@ final class SensorDayStoreTests: XCTestCase {
         coordinates[1] = .max
         times[0] = .min
         times[1] = .max
+        var committedBytes = 0
         for count in [31, 32, 2706] {
             digest.polyline = Array(coordinates.prefix(count * 2))
             digest.routeMilliseconds = Array(times.prefix(count))
             digest.routeBreaks = count == 2706 ? Array(stride(from: 1, to: count, by: 2)) : [1, 2, count - 1]
             digest.readingCount = count
-            try await store.upsertSealedDays([digest])
+            let result = try await store.storeSealedDay(digest)
+            let baseline = try TaptionPlanCanonicalStorage.envelope(for: TaptionPlanCanonicalStorage.encode(digest))
+            committedBytes = result.bytes
+            XCTAssertEqual(result.bytes + result.savedBytes, baseline.count)
+            XCTAssertEqual(result.packed, result.savedBytes > 0)
+            if count < 32 { XCTAssertFalse(result.packed) }
+            if count == 2706 { XCTAssertTrue(result.packed) }
             let restored = try await store.sealedDay(for: day)
             XCTAssertEqual(restored, digest)
         }
@@ -459,6 +466,7 @@ final class SensorDayStoreTests: XCTestCase {
         defer { sqlite3_finalize(stmt) }
         guard sqlite3_step(stmt) == SQLITE_ROW else { return XCTFail() }
         let stored = Int(sqlite3_column_int(stmt, 0))
+        XCTAssertEqual(stored, committedBytes)
         print("PRF0101A04 bytes", legacy.count, stored)
         XCTAssertLessThan(stored, legacy.count)
     }
